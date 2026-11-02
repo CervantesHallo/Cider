@@ -10,9 +10,7 @@ import Testing
 private final class ActivityResult: @unchecked Sendable {
     private let lock = NSLock()
     private var value: Swift.Result<Void, Error>?
-    private let ready = DispatchSemaphore(value: 0)
-    func set(_ result: Swift.Result<Void, Error>) { lock.lock(); value = result; lock.unlock(); ready.signal() }
-    func wait() -> Bool { ready.wait(timeout: .now() + 2) == .success }
+    func set(_ result: Swift.Result<Void, Error>) { lock.lock(); value = result; lock.unlock() }
     var finished: Bool { lock.lock(); defer { lock.unlock() }; return value != nil }
     var cancelled: Bool {
         lock.lock(); defer { lock.unlock() }
@@ -20,6 +18,64 @@ private final class ActivityResult: @unchecked Sendable {
         return false
     }
     var succeeded: Bool { lock.lock(); defer { lock.unlock() }; if case .success = value { return true }; return false }
+}
+
+private final class ActivityWorker {
+    let result: ActivityResult
+    private let thread: Thread
+    private let cancellation: CommandObservation
+    private let onCancel: @Sendable () -> Void
+
+    init(onCancel: @escaping @Sendable () -> Void,
+         work: @escaping @Sendable (CommandObservation) throws -> Void) {
+        let result = ActivityResult(), cancellation = CommandObservation()
+        self.result = result; self.cancellation = cancellation; self.onCancel = onCancel
+        thread = Thread { result.set(Swift.Result { try work(cancellation) }) }
+        thread.start()
+    }
+
+    func cancel() { cancellation.detach(); onCancel() }
+    func wait(now: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) -> Bool {
+        let deadline = now() + 2
+        while !thread.isFinished {
+            if now() >= deadline { return false }
+            Thread.sleep(forTimeInterval: 0.001)
+        }
+        let completed = result.finished
+        return completed && now() < deadline
+    }
+    var finished: Bool { thread.isFinished }
+    var cancelled: Bool { result.cancelled }
+    var succeeded: Bool { result.succeeded }
+}
+
+private final class ActivityFixture {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    private var workers: [ActivityWorker] = []
+
+    func start(onCancel: @escaping @Sendable () -> Void = {},
+               work: @escaping @Sendable (CommandObservation) throws -> Void) -> ActivityWorker {
+        let worker = ActivityWorker(onCancel: onCancel, work: work)
+        workers.append(worker)
+        return worker
+    }
+
+    var hasWorkersInFlight: Bool { workers.contains { !$0.finished } }
+
+    @discardableResult
+    func close() -> Bool {
+        workers.forEach { $0.cancel() }
+        let joined = workers.map { $0.wait() }.allSatisfy { $0 }
+        #expect(joined, "owned test workers did not finish; fixture directory retained")
+        guard joined else { return false }
+        do {
+            if FileManager.default.fileExists(atPath: root.path) { try FileManager.default.removeItem(at: root) }
+        } catch {
+            Issue.record(error)
+            return false
+        }
+        return true
+    }
 }
 
 private final class CompletionError: @unchecked Sendable {
@@ -37,59 +93,66 @@ private final class CompletionError: @unchecked Sendable {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return Bottle(config: config, directory: directory)
     }
-    private func start(_ bottle: Bottle, failure: Bool = false) throws -> ActivityResult {
-        let entered = DispatchSemaphore(value: 0), result = ActivityResult()
-        DispatchQueue.global().async {
-            result.set(Swift.Result {
-                try InstallationActivity.perform(in: bottle, onStop: {}) { () throws -> Void in
-                    entered.signal()
-                    while !InstallationActivity.isCancelled { Thread.sleep(forTimeInterval: 0.01) }
-                    if failure { throw CiderError.invalid("owned cleanup failure") }
-                    try InstallationActivity.checkCancellation()
-                }
-            })
+    private func start(_ bottle: Bottle, in fixture: ActivityFixture, failure: Bool = false,
+                       startupGate: DispatchSemaphore? = nil,
+                       waitForEntry: (DispatchSemaphore) -> Bool = { $0.wait(timeout: .now() + 2) == .success }) throws -> ActivityWorker {
+        let entered = DispatchSemaphore(value: 0)
+        let worker = fixture.start(onCancel: { startupGate?.signal() }) { cancellation in
+            if let startupGate, startupGate.wait(timeout: .now() + 2) != .success {
+                throw CiderError.invalid("test startup gate timed out")
+            }
+            if cancellation.isDetached { throw CancellationError() }
+            try InstallationActivity.perform(in: bottle, onStop: {}) { () throws -> Void in
+                entered.signal()
+                while !InstallationActivity.isCancelled && !cancellation.isDetached { Thread.sleep(forTimeInterval: 0.01) }
+                if failure { throw CiderError.invalid("owned cleanup failure") }
+                if cancellation.isDetached { throw CancellationError() }
+                try InstallationActivity.checkCancellation()
+            }
         }
-        guard entered.wait(timeout: .now() + 2) == .success else { throw CiderError.invalid("test work did not start") }
-        return result
+        guard waitForEntry(entered) else { throw CiderError.invalid("test work did not start") }
+        return worker
     }
 
     @Test func stopDrainsAllMatchingWorkAndPreservesOtherRoots() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = ActivityFixture(), root = fixture.root
+        defer { fixture.close() }
         let a = try bottle(root, "a"), b = try bottle(root, "b")
-        let first = try start(a), second = try start(a), foreign = try start(b)
+        let first = try start(a, in: fixture), second = try start(a, in: fixture), foreign = try start(b, in: fixture)
         #expect(try RecipeInstaller.stoppingInstallations(in: a, timeout: 2) { 17 } == 17)
-        #expect(first.wait() && second.wait())
+        try #require(first.wait() && second.wait())
         #expect(first.finished && second.finished && first.cancelled && second.cancelled)
         #expect(!foreign.finished)
         try RecipeInstaller.stoppingInstallations(in: b, timeout: 2) {}
-        #expect(foreign.wait())
+        try #require(foreign.wait())
         #expect(foreign.cancelled)
         #expect(try InstallationActivity.perform(in: a, onStop: {}) { 7 } == 7)
     }
 
     @Test func cleanupErrorIsNotConvertedIntoStoppedSuccess() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = ActivityFixture(), root = fixture.root
+        defer { fixture.close() }
         let target = try bottle(root, "a")
-        let work = try start(target, failure: true)
+        let work = try start(target, in: fixture, failure: true)
         #expect(throws: CiderError.self) { try RecipeInstaller.stoppingInstallations(in: target, timeout: 2) {} }
-        #expect(work.wait())
+        try #require(work.wait())
         #expect(work.finished && !work.cancelled)
     }
 
     @Test func stopBarrierAndUnfinishedCancellationRejectNewWork() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = ActivityFixture(), root = fixture.root
+        defer { fixture.close() }
         let target = try bottle(root, "a"), entered = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0)
-        let done = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async {
-            _ = try? InstallationActivity.perform(in: target, onStop: {}) {
-                entered.signal(); _ = release.wait(timeout: .now() + 5)
+        let work = fixture.start(onCancel: { release.signal() }) { cancellation in
+            if cancellation.isDetached { throw CancellationError() }
+            try InstallationActivity.perform(in: target, onStop: {}) {
+                entered.signal()
+                guard release.wait(timeout: .now() + 5) == .success else {
+                    throw CiderError.invalid("test release timed out")
+                }
             }
-            done.signal()
         }
-        #expect(entered.wait(timeout: .now() + 2) == .success)
+        try #require(entered.wait(timeout: .now() + 2) == .success)
         var rejectedDuringStop = false
         #expect(throws: CiderError.self) {
             try RecipeInstaller.stoppingInstallations(in: target, timeout: 0.05) {
@@ -100,13 +163,14 @@ private final class CompletionError: @unchecked Sendable {
         #expect(rejectedDuringStop)
         #expect(throws: CiderError.self) { try InstallationActivity.perform(in: target, onStop: {}) {} }
         release.signal()
-        #expect(done.wait(timeout: .now() + 2) == .success)
+        try #require(work.wait())
+        #expect(work.cancelled)
         #expect(try InstallationActivity.perform(in: target, onStop: {}) { true })
     }
 
     @Test func selfJoinIsRejectedAndScopeAliasesMatch() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = ActivityFixture(), root = fixture.root
+        defer { fixture.close() }
         let target = try bottle(root, "a")
         let alias = root.appendingPathComponent("alias")
         try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: target.directory)
@@ -118,13 +182,20 @@ private final class CompletionError: @unchecked Sendable {
     }
 
     @Test func hostToolChecksCooperativeCancellation() throws {
+        let fixture = ActivityFixture()
+        defer { fixture.close() }
         let observation = CommandObservation()
-        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { observation.detach() }
+        let control = fixture.start(onCancel: { observation.detach() }) { _ in
+            Thread.sleep(forTimeInterval: 0.05)
+            observation.detach()
+        }
         let start = ProcessInfo.processInfo.systemUptime
         #expect(throws: CancellationError.self) {
             try Command.runCancellable("/bin/sleep", ["5"], cancellationRequested: { observation.isDetached })
         }
         #expect(ProcessInfo.processInfo.systemUptime - start < 2)
+        try #require(control.wait())
+        #expect(control.succeeded)
     }
 
     @Test func cancellationAndSuccessHaveOneAtomicWinner() {
@@ -140,46 +211,46 @@ private final class CompletionError: @unchecked Sendable {
     }
 
     @Test func ownershipSurvivesInnerInstallAndRefreshHandoff() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = ActivityFixture(), root = fixture.root
+        defer { fixture.close() }
         let target = try bottle(root, "a"), activity = try RecipeInstaller.beginActivity(in: target)
         let refreshEntered = DispatchSemaphore(value: 0), resumeRefresh = DispatchSemaphore(value: 0)
         let nativeStopEntered = DispatchSemaphore(value: 0), lateLaunch = CommandObservation()
-        let workflow = ActivityResult(), control = ActivityResult()
-        DispatchQueue.global().async {
+        let workflow = fixture.start(onCancel: { activity.cancel(); resumeRefresh.signal() }) { cancellation in
             let result = Swift.Result {
+                if cancellation.isDetached { throw CancellationError() }
                 try InstallationActivity.perform(in: target, onStop: {}) {}
-                refreshEntered.signal(); _ = resumeRefresh.wait(timeout: .now() + 5)
+                refreshEntered.signal()
+                guard resumeRefresh.wait(timeout: .now() + 5) == .success else {
+                    throw CiderError.invalid("test refresh timed out")
+                }
                 try activity.checkCancellation()
                 lateLaunch.detach()
                 try activity.finish()
             }
             if case .failure(let error) = result { try? activity.finish(error: error) }
-            workflow.set(result)
+            try result.get()
         }
-        #expect(refreshEntered.wait(timeout: .now() + 2) == .success)
-        DispatchQueue.global().async {
-            control.set(Swift.Result {
-                try RecipeInstaller.stoppingInstallations(in: target, timeout: 2) { _ = nativeStopEntered.signal() }
-            })
+        try #require(refreshEntered.wait(timeout: .now() + 2) == .success)
+        let control = fixture.start { _ in
+            try RecipeInstaller.stoppingInstallations(in: target, timeout: 2) { _ = nativeStopEntered.signal() }
         }
-        #expect(nativeStopEntered.wait(timeout: .now() + 2) == .success)
+        try #require(nativeStopEntered.wait(timeout: .now() + 2) == .success)
         resumeRefresh.signal()
-        #expect(workflow.wait() && control.wait())
+        try #require(workflow.wait() && control.wait())
         #expect(workflow.cancelled && control.succeeded && !lateLaunch.isDetached)
     }
 
     @Test func stopBeforeInnerRegistrationIsCancellationRatherThanCleanupFailure() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = ActivityFixture(), root = fixture.root
+        defer { fixture.close() }
         let target = try bottle(root, "a"), activity = try RecipeInstaller.beginActivity(in: target)
-        let stopEntered = DispatchSemaphore(value: 0), control = ActivityResult()
-        DispatchQueue.global().async {
-            control.set(Swift.Result {
-                try RecipeInstaller.stoppingInstallations(in: target, timeout: 2) { _ = stopEntered.signal() }
-            })
+        defer { activity.cancel(); try? activity.finish(error: CancellationError()) }
+        let stopEntered = DispatchSemaphore(value: 0)
+        let control = fixture.start { _ in
+            try RecipeInstaller.stoppingInstallations(in: target, timeout: 2) { _ = stopEntered.signal() }
         }
-        #expect(stopEntered.wait(timeout: .now() + 2) == .success)
+        try #require(stopEntered.wait(timeout: .now() + 2) == .success)
         do {
             _ = try activity.performing {
                 try InstallationActivity.perform(in: target, onStop: {}) { Issue.record("cancelled inner work started") }
@@ -189,15 +260,52 @@ private final class CompletionError: @unchecked Sendable {
             #expect(error is CancellationError)
             try? activity.finish(error: error)
         }
-        #expect(control.wait() && control.succeeded)
+        try #require(control.wait())
+        #expect(control.succeeded)
     }
 
     @Test func completedOwnershipCannotBeReusedForAnotherLaunch() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: root) }
+        let fixture = ActivityFixture(), root = fixture.root
+        defer { fixture.close() }
         let target = try bottle(root, "a"), activity = try RecipeInstaller.beginActivity(in: target)
         try activity.finish()
         #expect(throws: CiderError.self) { try activity.checkCancellation() }
         #expect(throws: CiderError.self) { try activity.performing {} }
+    }
+
+    @Test func failedStartupPreconditionCancelsAndJoinsBeforeRemovingDirectory() throws {
+        let fixture = ActivityFixture(), root = fixture.root
+        defer { fixture.close() }
+        let target = try bottle(root, "a"), gate = DispatchSemaphore(value: 0)
+        #expect(throws: CiderError.self) {
+            _ = try start(target, in: fixture, startupGate: gate, waitForEntry: { _ in false })
+        }
+        #expect(FileManager.default.fileExists(atPath: root.path))
+        try #require(fixture.close())
+        #expect(!fixture.hasWorkersInFlight)
+        #expect(!RecipeInstaller.hasActiveActivity(in: target))
+        #expect(!FileManager.default.fileExists(atPath: root.path))
+    }
+
+    @Test func completedWorkerObservedAfterDeadlineIsRejected() throws {
+        let fixture = ActivityFixture()
+        defer { fixture.close() }
+        let worker = fixture.start { _ in }
+        try #require(worker.wait())
+        try #require(worker.finished && worker.result.finished)
+        func withoutFinalDeadline(now: () -> TimeInterval) -> Bool {
+            let deadline = now() + 2
+            while !worker.finished {
+                if now() >= deadline { return false }
+                Thread.sleep(forTimeInterval: 0.001)
+            }
+            return worker.result.finished
+        }
+        var oldReads = 0
+        #expect(withoutFinalDeadline(now: { oldReads += 1; return oldReads == 1 ? 0 : 2.001 }))
+        #expect(oldReads == 1)
+        var reads = 0
+        #expect(!worker.wait(now: { reads += 1; return reads == 1 ? 0 : 2.001 }))
+        #expect(reads == 2)
     }
 }

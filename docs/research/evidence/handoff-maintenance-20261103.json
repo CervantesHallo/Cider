@@ -1,0 +1,61 @@
+{
+  "schema": "cider.handoff-maintenance/v1",
+  "date": "2026-11-03",
+  "scope": "Source policy and bounded application/test repairs; no engine, M1 or game acceptance",
+  "sourceComments": {
+    "filesInitiallyEdited": 299,
+    "commentsAndDocstringsRemoved": 2533,
+    "generatedSourceCommentsRemoved": 7,
+    "maintainedSourceFilesChecked": 438,
+    "historicalPatchInputsRetainedByUser": 144,
+    "patchBaselineSourceCommit": "9153c2323f055a3512b106c776d64ee81c7d17c3",
+    "policyTests": 10,
+    "passed": true
+  },
+  "verification": {
+    "firstFullSuite": {
+      "tests": 146,
+      "suites": 37,
+      "issues": 20,
+      "passed": false
+    },
+    "fullSerialAfterApplicationRepairs": {
+      "tests": 150,
+      "suites": 37,
+      "passed": true
+    },
+    "appBuild": true,
+    "laterInstallationFixture": {
+      "tests": 11,
+      "passed": true,
+      "fullSuiteRerun": false
+    }
+  },
+  "independentReview": {
+    "sourcePolicy": "closed after fragment, directive, lexer and generated-source corrections",
+    "applicationRepairs": "closed; public stop remains mandatory",
+    "installationFixture": "closed after final deadline correction"
+  },
+  "sourceSHA256": {
+    "AGENTS.md": "30ec721ee6dfc8bd0227eb7d51f962c5479db2d5af1ef6d8d8cc557003278546",
+    "CLAUDE.md": "47803af369edc5ef06277544c6066d4d8af6aae625f467ca1c595b5db1a578cc",
+    "scripts/check-source-comments.py": "5d4cd369ed7ad350bc6fdbd96d2fb4403dd22624e66b9065dc383e8afd0b4ada",
+    "scripts/comment-tools-requirements.txt": "bf46f3324a55b51a3d65efc801dd54de90e81fb53f62ea539e19a1c5c3095e70",
+    "scripts/source-comment-patch-baseline.json": "5d43a3d4b7fb9722c79a43e65a739077f5cba7c2d96801479d3938249f1def44",
+    "tests/control/test_source_comments.py": "0dd84c17758b311119f2372e1f289e30680c69e00b8867ca13d8b9a4571675d7",
+    "Packages/CiderKit/Tests/CiderKitTests/InstallationActivityTests.swift": "fc1f86d2268077927bea946e7500f83eccfd3d25eb7af7e6adf93782a2444d20"
+  },
+  "rawSHA256": {
+    "out/comment-removal-20261103/removal.json": "ea9984f8dacbbbd721c6d30bb481e1cc9b3e1c1d258e5e5e7bfb181123b2d61c",
+    "out/comment-removal-20261103/swift-tests.log": "51bf3ca0705cb6e4003976f2be57b17f6dd8c315430cc215aeb25c1d10c4903a",
+    "out/comment-removal-20261103/swift-tests-final.log": "f742744ab5bceffdd9a925fb9169334a3be1608dd84e79306d18520fefd27204",
+    "out/comment-removal-20261103/app-build.log": "a07231ff8104b56cb80049a9a8040310e99165edf7bd7f951ae0a89c115cb760",
+    "out/comment-removal-20261103/app-build-final.log": "7459a90ada0d42ab6a0090d30f226caecfb37033200be73d63ba847aa83dfd23",
+    "out/comment-removal-20261103/installation-fixture/result-v2.json": "1a496d0a9b06c6a6e2d8634733e13625cba33bbbb92d200e43b795a7c5f696a1",
+    "out/comment-removal-20261103/installation-fixture/tests-v2.log": "add272207f4c02c2c9119f578eecdbdbdaac720256ca60284f09dfa0a202faed"
+  },
+  "windowsOperations": 0,
+  "remoteActionsTriggered": 0,
+  "productionAppReplaced": false,
+  "gameVerdictsChanged": false
+}
