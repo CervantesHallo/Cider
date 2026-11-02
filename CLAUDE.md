@@ -32,6 +32,9 @@ Runtime data: `~/Library/Application Support/Cider/{Engines,Bottles}`, logs per 
 
 ## Rules
 
+- User decision (2026-11-03): no explanatory source comments or docstrings. Put rationale and contracts in project documents; retain machine-required directives and exact historical evidence. Follow AGENTS.md for the current process model and operational rules.
+- Every completed task requires independent adversarial review, primary-agent verification, and follow-up review of actionable fixes before delivery.
+- The user explicitly retained the 144 historical patch inputs on 2026-11-03; future patch changes must not add explanatory comments or refresh the historical exception baseline.
 - Engines are x86_64 Wine under Rosetta for now (Engine R); keep code architecture-neutral (`cpu_backend`), Engine A (arm64 + FEX) comes later.
 - Only 64-bit (new WoW64) bottles. 32-bit programs run inside them.
 - Build Wine environments explicitly; never pass the caller's environment through wholesale (no stray `DYLD_*`, locale).

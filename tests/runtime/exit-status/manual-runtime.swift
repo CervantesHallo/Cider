@@ -40,8 +40,8 @@ private final class Pending: @unchecked Sendable {
             observations.append(["case":name,"captured":report,"succeeded":succeeded,"error":detail])
         }
 
-        // A new self-authored MSI has no interactive UI sequence. Exercise the
-        // actual manual /i path; recipe /qn results alone do not cover this path.
+
+
         let package = fixtures.appendingPathComponent("manual-" + UUID().uuidString + ".msi")
         let runner = try store.runner(for: bottle)
         let made = try runner.runToCompletion(runner.plan(program: base.appendingPathComponent("exit-status/make-msi.exe").path,

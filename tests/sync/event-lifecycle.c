@@ -1,28 +1,28 @@
-/* Public Win32 single-event lifecycle probe for MinGW i686 / x86_64.
- *   event-lifecycle.exe [--iterations 64]       (1..256)
- *
- * Reuses ONE initially unsignaled manual-reset subject across all rounds.
- * Each round terminates an owned ready/live worker after suspend/context/resume,
- * checks that the subject remains unsignaled, then wakes a fresh owned worker
- * with SetEvent, checks retained manual signaling, and resets the same subject.
- * Ready + Sleep(2) + a live-thread sample DOES NOT prove native/kernel wait
- * registration or identify an internal transaction boundary.
- *
- * A worker only signals its ready event and waits on subject with INFINITE.
- * Workers never use stdio, malloc or a CRT lock. The main-stack worker context,
- * ready and subject handles survive until its exact thread has been reaped.
- * Failed joins trigger bounded cleanup of that owned thread. If reaping cannot
- * be confirmed, terminate THIS process without returning/unwinding that stack.
- * No other process is opened, enumerated, signaled or terminated.
- *
- * Ready/join/cleanup waits are bounded at 5000 ms. An external host watchdog is
- * still required if an API itself or output I/O hangs; the intentional worker
- * INFINITE wait is not an acceptance timeout extension. After closing handles,
- * an idle row precedes a 1500 ms observation hold and the unique complete row.
- * Acceptance requires exit 0, complete.ok/passed=true and intact JSONL output.
- * These are public API observations, not native registration, Windows kernel
- * equivalence, performance, or game compatibility evidence.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0600
 #endif
@@ -61,7 +61,7 @@ static counts totals;
 
 static void flush_output(void)
 {
-    /* ferror is sticky: a later successful flush must not erase an earlier loss. */
+
     if (fflush(stdout) != 0 || ferror(stdout)) output_failed = 1;
 }
 
@@ -93,7 +93,7 @@ static void close_handle(HANDLE *handle, const char *name)
     if (*handle) {
         BOOL closed = CloseHandle(*handle);
         (void)api(name, closed);
-        /* Lifetime follows the actual API result even when logging failed. */
+
         if (closed) *handle = NULL;
     }
 }
@@ -128,7 +128,7 @@ static int complete(int cleanup_checked)
 
 static void fatal_cleanup(void)
 {
-    /* Do not release a live worker's handles or return through its stack owner. */
+
     (void)check("cleanup.unreapable_owned_thread", 0, 1, 0);
     (void)complete(0);
     (void)TerminateProcess(GetCurrentProcess(), CLEANUP_CODE);
@@ -166,7 +166,7 @@ static int start_worker(worker *w, HANDLE subject)
     if (w->thread) ++totals.created;
     if (!api("worker.CreateThread", w->thread != NULL)) return 0;
     if (!equal("worker.ready", WaitForSingleObject(w->ready, WAIT_MS), WAIT_OBJECT_0)) return 0;
-    /* This deliberately is NOT a handshake into native/kernel registration. */
+
     Sleep(READY_SETTLE_MS);
     return equal("worker.live_sample", WaitForSingleObject(w->thread, 0), WAIT_TIMEOUT);
 }
@@ -175,7 +175,7 @@ static int join_worker(worker *w, DWORD expected_code)
 {
     DWORD result, code = STILL_ACTIVE;
     result = WaitForSingleObject(w->thread, WAIT_MS);
-    /* Reaping remains true even when the subsequent output or exit check fails. */
+
     if (result == WAIT_OBJECT_0) note_reaped(w);
     if (!equal("worker.bounded_join", result, WAIT_OBJECT_0)) return 0;
     if (!api("worker.GetExitCodeThread", GetExitCodeThread(w->thread, &code))) return 0;
@@ -203,7 +203,7 @@ static void cleanup_worker(worker *w)
                 fatal_cleanup();
         }
     }
-    /* No worker can access this context/ready event after confirmed reaping. */
+
     if (w->thread && !w->reaped) fatal_cleanup();
     close_handle(&w->thread, "cleanup.thread.CloseHandle");
     close_handle(&w->ready, "cleanup.ready.CloseHandle");

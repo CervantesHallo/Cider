@@ -5,16 +5,16 @@ import CryptoKit
 import Darwin
 import Foundation
 
-/// An explicitly owned collector invocation. Preparing/reading does not execute Wine
-/// or prove that installer descendants have stopped.
+
+
 public struct PreparedWindowsExitCapture: Sendable {
     public let plan: LaunchPlan
     public let directory: URL
     public let resultURL: URL
     fileprivate let sessionRoot: URL
 
-    /// Attach only bounded JSON to the real Wine session; the PE/scratch directory
-    /// is separate and never competes with timestamped sessions in support bundles.
+
+
     public func recordEvidence(in session: SessionHandle) throws {
         let destination = try Self.evidenceDestination(sessionDirectory: session.directory, root: sessionRoot)
         for (name, target, limit) in [("request.json", "exit-capture-request.json", 16 << 10),
@@ -33,7 +33,7 @@ public struct PreparedWindowsExitCapture: Sendable {
         return destination
     }
 
-    /// A zero Unix status is necessary for the collector, never sufficient for its child.
+
     public func readStatus(afterCollectorUnixStatus code: Int32) throws -> WindowsExitStatus {
         let decoded = Result { () throws -> WindowsExitStatus in
             let file = try FileSafety.child("result.json", in: directory, rejectSymlinks: true)
@@ -56,9 +56,9 @@ public struct PreparedWindowsExitCapture: Sendable {
 }
 
 extension WineRunner {
-    /// The caller supplies a known collector digest, performs
-    /// a normal runner.launch(plan), observe completion, and handle installer detection.
-    /// Scratch is deliberately retained; descendants' cleanup must not be inferred.
+
+
+
     public func prepareWindowsExitCapture(_ target: LaunchPlan, collector: URL,
                                           expectedSHA256: String, timeoutMilliseconds: UInt32) throws -> PreparedWindowsExitCapture {
         try Task.checkCancellation()
@@ -136,8 +136,8 @@ extension WineRunner {
     }
 }
 
-/// Helpers belong to this App's signed resources, independently of compatibility
-/// data overlays. The runner rechecks the selected digest before making a private copy.
+
+
 public struct WindowsExitCollector: Sendable {
     public let executable: URL
     public let sha256: String

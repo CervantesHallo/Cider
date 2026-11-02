@@ -33,7 +33,7 @@ int main(void)
     check(event != NULL, "event");
     if (!event) goto done;
     hr = IDXGIAdapter3_RegisterHardwareContentProtectionTeardownStatusEvent(adapter, event, &cookie);
-    /* This asserts the candidate's explicit failure, not a Windows reference result. */
+
     check(hr == E_NOTIMPL, "explicit-not-implemented");
     check(cookie == 0x13572468, "no-cookie-issued");
     check(WaitForSingleObject(event, 0) == WAIT_TIMEOUT, "event-not-signalled");

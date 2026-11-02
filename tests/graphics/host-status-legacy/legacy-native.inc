@@ -1,6 +1,6 @@
-/* Legacy generation zero has no managed host/producer resource owner. Keep
- * the caller's original context/window until its separate checked retirement
- * and an independent actual model-absence probe both complete. */
+
+
+
 #include "legacy.h"
 extern void macdrv_legacy_handoff_probe(void *,unsigned int,uint64_t,struct legacy_frame *);
 static struct
@@ -25,7 +25,7 @@ static DWORD legacy_create(void)
     BOOL result;
     if(legacy_owner.used||!live_host.setup_done||!live_host.context||!live_host.window||live_host.prepare_sent)
         return ERROR_INVALID_STATE;
-    legacy_owner.used=legacy_owner.attempted=TRUE; /* before unknown import effects */
+    legacy_owner.used=legacy_owner.attempted=TRUE;
     result=macdrv_window_create_remote_host(live_host.window,live_host.context_id,0,
         CGRectNull,CGRectNull,0.0,false);
     legacy_owner.create_result=result;
@@ -50,7 +50,7 @@ static DWORD legacy_collect_drop(void)
             live_host.context_id,0,legacy_drop_complete,&legacy_owner);
         return ERROR_IO_PENDING;
     }
-    if(!live_host.window)return ERROR_IO_PENDING; /* never infer model absence from a lost observer */
+    if(!live_host.window)return ERROR_IO_PENDING;
     macdrv_legacy_handoff_probe(live_host.window,live_host.context_id,live_host.ticket,&observation);
     if(!observation.cocoa_valid||observation.legacy_attached||observation.legacy_ledger||observation.legacy_indexed)
         return ERROR_IO_PENDING;
@@ -99,7 +99,7 @@ NTSTATUS macdrv_host_legacy_fixture(void *args)
         error=legacy_collect_drop();
         if(!error)
         {
-            error=live_host_cleanup(&cleanup); /* existing managed/producer SAFE and NT obligations */
+            error=live_host_cleanup(&cleanup);
             if(!error&&!live_host.context&&!live_host.host_reader&&!live_host.producer_reader&&!live_host.window)
                 legacy_owner.cleanup_done=TRUE;
         }

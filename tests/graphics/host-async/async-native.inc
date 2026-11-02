@@ -107,11 +107,11 @@ static DWORD async_run(void)
     if(async_fixture.used||!host||host->state!=HOST_INSTALLED||host->model_jobs)
     {pthread_mutex_unlock(&remote_lock);return ERROR_INVALID_STATE;}
     async_fixture.used=async_fixture.scheduled=TRUE;async_fixture.host=host;async_fixture.caller=pthread_self();
-    InterlockedIncrement(&host->refs); /* lifetime observer only */
+    InterlockedIncrement(&host->refs);
     pthread_mutex_unlock(&remote_lock);
     macdrv_async_fixture_schedule_hold();
     pthread_mutex_lock(&remote_lock);
-    /* hold_started is a uint32_t wire fact; use a real BOOL wait predicate. */
+
     started=async_fixture.record.hold_started!=0;
     if(!started)
     {

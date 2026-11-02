@@ -19,12 +19,12 @@ enum partial_model_flag
     PARTIAL_MODEL_REVOKE_CALLED = 16u, PARTIAL_MODEL_SUBMIT_CALLED = 32u,
     PARTIAL_MODEL_CONTEXT_RELEASED = 64u, PARTIAL_MODEL_FINISHED = 128u
 };
-/* Private synchronous slot7/count8 ABI, unrelated to USER96. Unavailable
- * producer/Cocoa observations are UINT32_MAX with their valid field zero.
- * witness_* is frozen by the actual checked Cocoa retirement, immediately
- * before its real completion callback; live observations are separate samples.
- * install_result is the ACTUAL host_install return, not fixture status.
- */
+
+
+
+
+
+
 struct partial_model_fixture
 {
     uint32_t size, version, operation, status;

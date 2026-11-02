@@ -91,7 +91,7 @@ static BOOL within(const struct deadline *d)
 static BOOL pause_poll(const struct deadline *d)
 {
     if (!within(d)) return FALSE;
-    Sleep(5); /* pacing only: never supplies readiness or drives recovery */
+    Sleep(5);
     return within(d);
 }
 static BOOL shape(const struct client *c, unsigned op)
@@ -118,8 +118,8 @@ static BOOL operation(struct client *c, unsigned op, const struct deadline *d, B
     if (op == RECOVERY_EPOCH_CLEAR) { c->clear_attempted = TRUE; c->clear_retryable = FALSE; }
     status = c->fixture(f);
     valid = shape(c, op);
-    /* Record ownership/effects BEFORE rejecting a late call. No cleanup replay
-     * of a successful flag clear, and no retry of a definitive/unknown error. */
+
+
     if (!status && valid)
     {
         if ((f->flags & RECOVERY_EPOCH_EMPTY_RETURNED) && !c->root_epoch)
@@ -185,7 +185,7 @@ static BOOL poll_snapshot(struct client *c, enum poll_kind kind)
         const struct recovery_epoch_fixture *f = &c->frame;
         BOOL ready;
         if (!operation(c, RECOVERY_EPOCH_SNAPSHOT, &d, FALSE)) return FALSE;
-        /* Process-watch creation disqualifies this no-PE-watch experiment. */
+
         if (f->pe_watches && !c->failures) return FALSE;
         if (kind == POLL_HELD) ready = selected_held(f) && native_zero(f);
         else if (kind == POLL_RETAINED_HELD)
@@ -219,8 +219,8 @@ static BOOL cleanup_gate(struct client *c)
     BOOL first = TRUE;
     for (;;)
     {
-        /* The first cleanup attempt must release a blocked callback even if
-         * the local clock failed. It is never accepted as timely in that case. */
+
+
         BOOL ok = operation(c, RECOVERY_EPOCH_CLEANUP, &d, first);
         first = FALSE;
         if (!ok) return FALSE;
@@ -258,88 +258,88 @@ int main(int argc, char **argv)
     BOOL ok, clean = TRUE;
     (void)argv;
     memset(&c, 0, sizeof(c)); memset(&cls, 0, sizeof(cls));
-    if (!check(&c, argc == 1, "one-fresh-case-no-options")) goto cleanup;              /* 1 */
+    if (!check(&c, argc == 1, "one-fresh-case-no-options")) goto cleanup;
     ok = QueryPerformanceFrequency(&frequency) && frequency.QuadPart > 0 && frequency.QuadPart <= LLONG_MAX / 4;
     if (ok) c.frequency = frequency.QuadPart;
-    if (!check(&c, ok, "monotonic-clock")) goto cleanup;                              /* 2 */
+    if (!check(&c, ok, "monotonic-clock")) goto cleanup;
     cls.hInstance = instance; cls.lpfnWndProc = DefWindowProcW; cls.lpszClassName = class_name;
     atom = RegisterClassW(&cls);
-    if (!check(&c, atom != 0, "register-root-class")) goto cleanup;                   /* 3 */
+    if (!check(&c, atom != 0, "register-root-class")) goto cleanup;
     c.root = CreateWindowW(class_name, L"Cider recovery epoch", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                            20, 20, 360, 240, NULL, NULL, instance, NULL);
     if (c.root) c.root_value = (UINT32)(uintptr_t)c.root;
-    if (!check(&c, c.root != NULL, "create-real-root")) goto cleanup;                 /* 4 */
+    if (!check(&c, c.root != NULL, "create-real-root")) goto cleanup;
     tid = GetWindowThreadProcessId(c.root, &pid);
     ok = pid == GetCurrentProcessId() && tid == GetCurrentThreadId() && GetAncestor(c.root, GA_ROOT) == c.root &&
         GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user);
     if (ok) c.birth = (UINT64)created.dwLowDateTime | ((UINT64)created.dwHighDateTime << 32);
-    if (!check(&c, ok && c.birth != 0, "actual-self-pid-tid-birth")) goto cleanup;     /* 5 */
+    if (!check(&c, ok && c.birth != 0, "actual-self-pid-tid-birth")) goto cleanup;
     c.module = LoadLibraryW(L"winemac.drv");
-    if (!check(&c, c.module != NULL, "load-private-driver")) goto cleanup;            /* 6 */
+    if (!check(&c, c.module != NULL, "load-private-driver")) goto cleanup;
     c.fixture = (fixture_fn)(uintptr_t)GetProcAddress(c.module, "cider_recovery_epoch_fixture");
-    if (!check(&c, c.fixture != NULL, "resolve-private-fixture")) goto cleanup;       /* 7 */
+    if (!check(&c, c.fixture != NULL, "resolve-private-fixture")) goto cleanup;
     ok = once(&c, RECOVERY_EPOCH_SNAPSHOT) && native_zero(&c.frame) &&
         !c.frame.pe_watches && !c.frame.pe_timers && !c.frame.event_owners && !c.frame.hook_users &&
         !c.frame.pe_state && c.frame.live_epoch >= RECOVERY_EPOCH_HIGH && c.frame.live_epoch < UINT64_MAX - 2;
     c.initial_epoch = c.frame.live_epoch;
-    if (!check(&c, ok, "fresh-owners-and-actual-high-epoch")) goto cleanup;            /* 8 */
+    if (!check(&c, ok, "fresh-owners-and-actual-high-epoch")) goto cleanup;
     ok = once(&c, RECOVERY_EPOCH_ARM_EMPTY) && !c.frame.arm_error &&
         (c.frame.flags & RECOVERY_EPOCH_EMPTY_RETURNED) && native_zero(&c.frame);
-    if (!check(&c, ok, "ordinary-empty-setup-actual-arm-and-end")) goto cleanup;      /* 9 */
+    if (!check(&c, ok, "ordinary-empty-setup-actual-arm-and-end")) goto cleanup;
     ok = c.empty_id >= RECOVERY_EPOCH_HIGH && c.root_epoch >= RECOVERY_EPOCH_HIGH &&
         c.frame.live_epoch == c.initial_epoch + 1;
-    if (!check(&c, ok, "actual-high-identities-and-first-epoch-increment")) goto cleanup; /* 10 */
-    if (!check(&c, poll_snapshot(&c, POLL_HELD), "selected-actual-zero-tick-held")) goto cleanup; /* 11 */
+    if (!check(&c, ok, "actual-high-identities-and-first-epoch-increment")) goto cleanup;
+    if (!check(&c, poll_snapshot(&c, POLL_HELD), "selected-actual-zero-tick-held")) goto cleanup;
     c.held = c.frame; c.held_seen = TRUE;
     ok = !c.frame.recover_status && !c.frame.recover_pending && !c.frame.pe_watches &&
         c.frame.selected_epoch == c.initial_epoch + 1 &&
         c.frame.live_epoch == c.frame.selected_epoch && c.frame.wait_frequency == (UINT64)c.frequency;
-    if (!check(&c, ok, "real-zero-return-bound-to-selected-old-epoch")) goto cleanup; /* 12 */
+    if (!check(&c, ok, "real-zero-return-bound-to-selected-old-epoch")) goto cleanup;
     ok = once(&c, RECOVERY_EPOCH_ACQUIRE) && !c.frame.returned_lease &&
         c.frame.acquire_error == RtlNtStatusToDosError(STATUS_HANDLE_NOT_CLOSABLE) &&
         (c.frame.flags & RECOVERY_EPOCH_OWNER_CAPTURED) && c.owner_id > c.empty_id;
-    if (!check(&c, ok, "real-protected-thread-acquire-failure")) goto cleanup;         /* 13 */
+    if (!check(&c, ok, "real-protected-thread-acquire-failure")) goto cleanup;
     ok = poll_snapshot(&c, POLL_RETAINED_HELD) &&
         c.frame.live_epoch == c.held.selected_epoch + 1 && (c.frame.pe_state & RECOVERY_EPOCH_LIVE_NEEDED);
-    if (!check(&c, ok, "new-arm-advanced-epoch-with-no-pe-watch")) goto cleanup;      /* 14 */
-    if (!check(&c, DestroyWindow(c.root), "destroy-root-before-release-and-clear")) goto cleanup; /* 15 */
+    if (!check(&c, ok, "new-arm-advanced-epoch-with-no-pe-watch")) goto cleanup;
+    if (!check(&c, DestroyWindow(c.root), "destroy-root-before-release-and-clear")) goto cleanup;
     c.root = NULL; c.root_destroyed = TRUE;
-    if (!check(&c, poll_snapshot(&c, POLL_RETAINED_HELD), "exact-root-epoch-absent-owner-held")) goto cleanup; /* 16 */
+    if (!check(&c, poll_snapshot(&c, POLL_RETAINED_HELD), "exact-root-epoch-absent-owner-held")) goto cleanup;
     ok = once(&c, RECOVERY_EPOCH_RELEASE_TICK) && c.released && !c.frame.signal_error;
-    if (!check(&c, ok, "actual-event-release-outside-watch-lock")) goto cleanup;      /* 17 */
-    if (!check(&c, poll_snapshot(&c, POLL_DECISION), "selected-post-guard-decision-returned")) goto cleanup; /* 18 */
-    if (!check(&c, bound_decision(&c), "coherent-stale-zero-decision-and-real-retained-owner")) goto cleanup; /* 19 */
+    if (!check(&c, ok, "actual-event-release-outside-watch-lock")) goto cleanup;
+    if (!check(&c, poll_snapshot(&c, POLL_DECISION), "selected-post-guard-decision-returned")) goto cleanup;
+    if (!check(&c, bound_decision(&c), "coherent-stale-zero-decision-and-real-retained-owner")) goto cleanup;
     c.primary = c.frame; c.primary_seen = TRUE;
-    /* Single primary. A later tick's live needed value cannot repair this
-     * frozen actual ordinary decision. Continue cleanup after a negative. */
-    check(&c, c.primary.decision_needed == 1, "stale-zero-preserves-new-native-recovery-needed"); /* 20 */
-    if (!check(&c, clear_owned(&c, FALSE), "actual-first-clear-within-4s")) goto cleanup; /* 21 */
+
+
+    check(&c, c.primary.decision_needed == 1, "stale-zero-preserves-new-native-recovery-needed");
+    if (!check(&c, clear_owned(&c, FALSE), "actual-first-clear-within-4s")) goto cleanup;
     ok = c.cleared && (c.frame.flags & (RECOVERY_EPOCH_CLEARED | RECOVERY_EPOCH_QUERY_ATTEMPTED |
         RECOVERY_EPOCH_SET_ATTEMPTED | RECOVERY_EPOCH_WAS_PROTECTED)) ==
         (RECOVERY_EPOCH_CLEARED | RECOVERY_EPOCH_QUERY_ATTEMPTED |
          RECOVERY_EPOCH_SET_ATTEMPTED | RECOVERY_EPOCH_WAS_PROTECTED) &&
         !c.frame.query_status && !c.frame.set_status && !c.frame.pe_watches;
-    if (!check(&c, ok, "actual-query-set-protected-handle-success")) goto cleanup;     /* 22 */
+    if (!check(&c, ok, "actual-query-set-protected-handle-success")) goto cleanup;
     c.settled = poll_snapshot(&c, POLL_ZERO);
-    if (!check(&c, c.settled, "autonomous-native-and-pe-timer-zero")) goto cleanup;   /* 23 */
+    if (!check(&c, c.settled, "autonomous-native-and-pe-timer-zero")) goto cleanup;
     ok = c.frame.owner_id == c.owner_id && c.frame.empty_setup_id == c.empty_id &&
         c.frame.root_epoch == c.root_epoch && c.root_destroyed && c.frame.decision_seen &&
         c.frame.decision_epoch == c.primary.decision_epoch &&
         c.frame.decision_needed == c.primary.decision_needed && (c.frame.flags & RECOVERY_EPOCH_CLEARED);
-    if (!check(&c, ok, "same-high-identities-and-frozen-decision-through-drain")) goto cleanup; /* 24 */
-    if (!check(&c, cleanup_gate(&c), "close-owned-gate-after-callback-left")) goto cleanup; /* 25 */
+    if (!check(&c, ok, "same-high-identities-and-frozen-decision-through-drain")) goto cleanup;
+    if (!check(&c, cleanup_gate(&c), "close-owned-gate-after-callback-left")) goto cleanup;
     ok = once(&c, RECOVERY_EPOCH_SNAPSHOT) && native_zero(&c.frame) && !c.frame.pe_watches && !c.frame.pe_timers &&
         !c.frame.event_owners && !c.frame.hook_users && (c.frame.pe_state & RECOVERY_EPOCH_EVENT_CLOSED) &&
         !(c.frame.flags & RECOVERY_EPOCH_TARGET_ROOT_PRESENT);
-    if (!check(&c, ok, "final-pure-snapshot-all-observed-owners-zero")) goto cleanup; /* 26 */
-    if (!check(&c, FreeLibrary(c.module), "release-driver")) goto cleanup;            /* 27 */
+    if (!check(&c, ok, "final-pure-snapshot-all-observed-owners-zero")) goto cleanup;
+    if (!check(&c, FreeLibrary(c.module), "release-driver")) goto cleanup;
     c.module = NULL;
-    if (!check(&c, UnregisterClassW(class_name, instance), "unregister-root-class")) goto cleanup; /* 28 */
+    if (!check(&c, UnregisterClassW(class_name, instance), "unregister-root-class")) goto cleanup;
     atom = 0;
-    check(&c, !c.io_failed, "json-output-healthy");                                  /* 29 */
+    check(&c, !c.io_failed, "json-output-healthy");
 
 cleanup:
-    /* Unblock before any further window cleanup can wait for another thread. */
+
     if (c.module && c.fixture && c.armed && !c.gate_closed)
         clean = cleanup_gate(&c) && clean;
     if (c.root)
@@ -349,8 +349,8 @@ cleanup:
     }
     if (c.module && c.fixture && c.armed)
     {
-        /* Gate cleanup above runs even before owner discovery. Root destruction
-         * still precedes the only NT flag clear, including failed-case cleanup. */
+
+
         if (c.owner_id && !c.cleared)
         {
             if (!c.root_destroyed || (c.clear_attempted && !c.clear_retryable)) clean = FALSE;

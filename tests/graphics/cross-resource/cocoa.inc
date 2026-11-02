@@ -1,4 +1,4 @@
-/* Pure main-thread observation; no fault injection, removal or completion. */
+
 #include "fixture.h"
 @interface WineContentView (CiderLiveHostFixture)
 - (void)ciderLiveHostProbe:(struct live_host_fixture *)frame context:(unsigned int)cid ticket:(uint64_t)ticket;

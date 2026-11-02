@@ -3,8 +3,8 @@ import CiderCore
 import CiderSchema
 import Foundation
 
-/// Product-level ownership from exclusive directory reservation through prefix
-/// initialization, then transferred to the caller's install/launch workflow.
+
+
 public enum BottlePreparation {
     public struct Prepared: Sendable {
         public let bottle: Bottle

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile/run exact WinMM metadata bodies with local deterministic doubles.
+PROGRAM_DESCRIPTION = """Compile/run exact WinMM metadata bodies with local deterministic doubles.
 
 This is algorithm/ownership evidence only, not CoreAudio, PE ABI, InitOnce
 concurrency, actual callback concurrency or worker-thread runtime acceptance.
@@ -30,7 +30,7 @@ live_harness=Path(__file__).with_name('winmm-metadata-harness.c')
 harness_bytes=live_harness.read_bytes();harness=out/'harness.c';harness.write_bytes(harness_bytes)
 runner_bytes=Path(__file__).read_bytes()
 assert not (out/'result.json').exists()
-result=dict(scope=__doc__,source=str(source),sourceSHA256=hashlib.sha256(source_bytes).hexdigest(),harnessSHA256=hashlib.sha256(harness_bytes).hexdigest(),runnerSHA256=hashlib.sha256(runner_bytes).hexdigest(),includeSHA256=hashlib.sha256((out/'metadata-under-test.inc').read_bytes()).hexdigest(),functions=[{k:v for k,v in f.items()if k!='body'}for f in functions],formatConstants=formats,runs=[])
+result=dict(scope=PROGRAM_DESCRIPTION,source=str(source),sourceSHA256=hashlib.sha256(source_bytes).hexdigest(),harnessSHA256=hashlib.sha256(harness_bytes).hexdigest(),runnerSHA256=hashlib.sha256(runner_bytes).hexdigest(),includeSHA256=hashlib.sha256((out/'metadata-under-test.inc').read_bytes()).hexdigest(),functions=[{k:v for k,v in f.items()if k!='body'}for f in functions],formatConstants=formats,runs=[])
 provider_bytes=None
 if a.provider_source:
     provider=a.provider_source.resolve(strict=True);provider_bytes=provider.read_bytes();provider_text=provider_bytes.decode('utf-8');provider_functions=[]

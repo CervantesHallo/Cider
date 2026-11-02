@@ -1,5 +1,5 @@
-/* DIAGNOSTIC ONLY, included after ordinary remote_coordinator.c. All objects
- * are real and process-local; no native pointer is returned to PE. */
+
+
 #include "fixture.h"
 extern bool macdrv_fixture_retirement_model(void *window, UINT context_id, UINT64 generation);
 static struct
@@ -22,7 +22,7 @@ static bool retirement_fixture_hold(struct remote_host *host)
     {
         assert(!retirement_fixture_slot.held);
         retirement_fixture_slot.held = host;
-        held = TRUE; /* the actual retired-list owner transfers to this slot */
+        held = TRUE;
     }
     pthread_mutex_unlock(&remote_lock);
     if (held) WARN("retirement-fixture held actual host ticket %#llx\n", (unsigned long long)host->ticket);
@@ -67,7 +67,7 @@ static void retirement_fixture_submit_held(void)
     retirement_fixture_slot.held = NULL;
     if (host) retirement_fixture_slot.submitted = TRUE;
     pthread_mutex_unlock(&remote_lock);
-    if (host) submit_retirement(host); /* original owner now belongs to Cocoa */
+    if (host) submit_retirement(host);
 }
 NTSTATUS macdrv_retirement_fixture(void *args)
 {
@@ -157,5 +157,5 @@ NTSTATUS macdrv_retirement_fixture(void *args)
 done:
     retirement_fixture_snapshot(frame);
     frame->status = error;
-    return STATUS_SUCCESS; /* operation error remains in the owned fixed frame */
+    return STATUS_SUCCESS;
 }

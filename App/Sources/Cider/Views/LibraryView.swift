@@ -68,7 +68,7 @@ struct SearchField: View {
     }
 }
 
-/// Loads local artwork synchronously (Steam's cache, extracted icons) and remote artwork asynchronously.
+
 struct ArtImage: View {
     let url: URL?
     var body: some View {
@@ -84,7 +84,7 @@ struct ArtImage: View {
     }
 }
 
-/// The app's own icon on a rounded tile, or its initial when there is none.
+
 struct AppIcon: View {
     let item: LibraryItem
     var size: CGFloat = 36
@@ -104,7 +104,7 @@ struct AppIcon: View {
     }
 }
 
-/// Wide artwork with a typeset placeholder; programs without artwork show their icon large instead.
+
 struct Artwork: View {
     let item: LibraryItem
     let url: URL?
@@ -112,7 +112,7 @@ struct Artwork: View {
 
     var body: some View {
         let (bg, fg) = Theme.poster(for: item.title)
-        // Everything sits in overlays so a large image can never widen the layout (it only fills and clips).
+
         bg
             .overlay(alignment: .bottomLeading) {
                 if url == nil, item.iconURL != nil {
@@ -157,7 +157,7 @@ struct LibraryTile: View {
                     .disabled(!model.isRunning(item) || model.busy.contains(item.id))
             }
             .dropDestination(for: URL.self) { urls, _ in
-                // Dropping files on a game tile installs them into the game folder (e.g. a patch).
+
                 guard !urls.isEmpty, item.installDirectory != nil, item.kind != .steamClient else { return false }
                 model.installPatch(urls, for: item)
                 return true
@@ -179,7 +179,7 @@ struct LibraryTile: View {
     }
 }
 
-/// Running → "运行中" + a stop button; downloading → progress; otherwise the compatibility verdict.
+
 struct StatusControl: View {
     @Environment(AppModel.self) private var model
     let item: LibraryItem

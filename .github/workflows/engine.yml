@@ -1,4 +1,4 @@
-# Cold engine build from a recipe (docs/plan/02). Manual until the first CI build matches the local one.
+
 name: engine
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
         default: "cider-cx26.json"
 jobs:
   build:
-    # macOS 15 SDK on purpose (docs/plan/02): a newer SDK exposes functions older macOS lacks (pipe2 on 27).
+
     runs-on: macos-15
     timeout-minutes: 360
     env:

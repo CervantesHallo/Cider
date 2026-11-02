@@ -25,7 +25,7 @@ static void *coord_slot(unsigned idx,int map) {
  return idx==1?&event:NULL;
 }
 static void before_wake(void) { if(pthread_setcancelstate(PTHREAD_CANCEL_DISABLE,NULL))_exit(4);calls++; }
-/* Deliberate test double of native control bookkeeping; no Wine signal replay. */
+
 static void coord_depart(struct thread_data *d) {
  __atomic_store_n(&d->msync_in_transaction,0,__ATOMIC_SEQ_CST);
  if(__atomic_load_n(&coord_forking,__ATOMIC_SEQ_CST)) { before_wake();__ulock_wake(1|MSYNC_COORD_UL_WAKE_ALL,&d->msync_in_transaction,0); }

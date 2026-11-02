@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// Boundaries for imported metadata and cooperative filesystem transactions.
+
 public enum FileSafety {
     public static func component(_ value: String) throws -> String {
         guard !value.isEmpty, value.utf8.count <= 128, !value.hasPrefix("."),
@@ -21,8 +21,8 @@ public enum FileSafety {
         return value
     }
 
-    /// Resolve existing ancestors too. Game-file mutations additionally reject all symlink components.
-    /// This guards metadata and cooperating operations; it is not isolation from hostile native processes.
+
+
     public static func child(_ relative: String, in root: URL, rejectSymlinks: Bool = false) throws -> URL {
         let path = try relativePath(relative)
         if rejectSymlinks, (try? FileManager.default.attributesOfItem(atPath: root.path)[.type] as? FileAttributeType) == .typeSymbolicLink {
@@ -48,7 +48,7 @@ public enum FileSafety {
         (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil
     }
 
-    /// mkdir is exclusive. Only a successful caller owns and may clean up this directory.
+
     public static func reserveDirectory(in root: URL, name: () -> String) throws -> URL {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         for _ in 0..<16 {
@@ -60,7 +60,7 @@ public enum FileSafety {
         throw CiderError.invalid("无法创建独立目录，请重试。")
     }
 
-    /// Same-filesystem atomic commit. Existing content remains recoverable in staging after a swap.
+
     @discardableResult
     public static func commit(_ staging: URL, to destination: URL) throws -> URL? {
         if exists(destination) {
@@ -86,7 +86,7 @@ public enum FileSafety {
     }
 }
 
-/// Recursive within a synchronous thread, serialized between threads and independent GUI/CLI processes.
+
 public enum FileOperationLock {
     private final class Registry: @unchecked Sendable {
         let guardLock = NSLock()

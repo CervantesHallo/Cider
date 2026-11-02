@@ -1,5 +1,5 @@
-/* Pure actual model observation. Each test Root creates exactly one context;
- * attached generation-zero layers are counted independently of its ledger. */
+
+
 #include "legacy.h"
 @interface WineContentView (CiderLegacyHandoffFixture)
 - (void)ciderLegacyHandoffProbe:(struct legacy_frame *)f context:(unsigned int)cid ticket:(uint64_t)ticket;

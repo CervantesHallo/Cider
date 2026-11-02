@@ -1,5 +1,5 @@
-/* DIAGNOSTIC ONLY. Hold a real admitted request pin before host dispatch.
- * No synthetic counts or terminal status; no actual Cocoa install reentry claim. */
+
+
 #include "fixture.h"
 static struct
 {
@@ -10,8 +10,8 @@ static struct
     BOOL initialized;
 } request_fixture_slot;
 static struct request_fixture request_fixture_decision;
-/* Called after the ordinary finalizer decision while its remote_lock is held.
- * Select the held pin's zero-other-resource epoch, never restate its verdict. */
+
+
 static void request_fixture_decision_locked(struct remote_producer *producer, BOOL detached)
 {
     if(request_fixture_decision.decision_seen||request_fixture_slot.held!=producer||
@@ -95,7 +95,7 @@ NTSTATUS macdrv_request_fixture(void *args)
         {
             pthread_mutex_lock(&remote_lock);
             assert(!request_fixture_slot.held);
-            request_fixture_slot.held=producer; /* transfer the one admitted request reference */
+            request_fixture_slot.held=producer;
             pthread_mutex_unlock(&remote_lock);
         }
         if(!error)WARN("request-fixture actual admitted pin lease %#llx sequence %#llx context %u\n",

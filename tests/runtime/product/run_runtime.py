@@ -418,8 +418,8 @@ def completed_creation():
    stopped=cli(['kill','-b',config['id']],timeout=20);require(stopped.returncode==0,'completed creation cleanup failed')
    archive=BASE/'exit-status/creation-prefix-archive';archive.mkdir(exist_ok=True);file.parent.rename(archive/config['id'])
 def kernel_objects():
- # This fixture refuses native Windows and operates only on its own Wine service,
- # events and device. No K2/token observation or third-party driver is invoked.
+
+
  started_ns=time.time_ns()
  suffix='-i386' if '--32' in sys.argv else ''
  driver='Z:'+str(BASE/('cider-owned-objects'+suffix+'.sys')).replace('/','\\')
@@ -478,8 +478,8 @@ def owned_token_runtime():
  return results
 def reject_mixed_native_pair():
  import shutil
- # Replace only this private engine's on-disk server with the recorded old
- # server; product policy must reject it before a Windows process is spawned.
+
+
  server=Path(OWNER['engine_copy'])/'engine/bin/wineserver'
  original=server.with_name('wineserver.owned-pair-check')
  source=Path(OWNER['engine_source'])/'engine/bin/wineserver'
@@ -597,8 +597,8 @@ finally:
   require(engine_host.resolve().is_relative_to(BASE),'engine host cleanup escaped private root')
   p=run([support,'-u',engine_host],timeout=10);RESULT['engineLaunchServicesUnregister']={'exitCode':p.returncode,'stderr':p.stderr}
   if p.returncode:
-   # Console Wine may never register this App. -10814 means not found; verify
-   # the exact private path is absent instead of treating it as a live registration.
+
+
    dump=run([support,'-dump'],timeout=30)
    absent=dump.returncode==0 and str(engine_host) not in dump.stdout and str(engine_host.resolve()) not in dump.stdout
    RESULT['engineLaunchServicesUnregister']['notFoundAndExactPathAbsent']='-10814' in p.stderr and absent

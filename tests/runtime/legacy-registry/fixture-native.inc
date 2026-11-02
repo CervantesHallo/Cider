@@ -1,4 +1,4 @@
-/* Diagnostic-only code, absent from the ordinary candidate. */
+
 #include "fixture.h"
 #include <stdio.h>
 

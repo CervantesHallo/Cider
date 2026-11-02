@@ -1,5 +1,5 @@
-/* Read-only, own-process public API contract observations. No driver, token
- * mutation, privilege adjustment, impersonation, foreign PID or private RPC. */
+
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Poor man's profiler for Wine processes under Rosetta (docs/plan/02 P-2/P-3).
 
-`sample` cannot unwind translated x86_64 code, but lldb can attach to a Rosetta process and print x86 backtraces.
-This script stops the process N times, collects the backtrace of the busiest thread (or all threads), and
-prints the hottest leaf functions and call paths. Frames in Windows DLLs are resolved with the mingw addr2line
-from Cider's toolchain, using the module ranges from vmmap — Cider's own engines keep DWARF in their PE files.
 
-    scripts/wine-profile.py <pid> [--samples 40] [--interval 0.05] [--thread <tid>|all]
-"""
+
+
+
+
+
+
+
 import argparse, collections, os, re, subprocess, sys, tempfile
 
 TOOLCHAIN = os.path.expanduser("~/Library/Caches/Cider/toolchain/mingw")
@@ -24,7 +24,7 @@ def prof(debugger, command, result, internal_dict):
     out = []
     for i in range(samples):
         process.Continue(); time.sleep(interval); process.Stop()
-        # wait until stopped
+
         for _ in range(100):
             if process.GetState() == lldb.eStateStopped: break
             time.sleep(0.01)
@@ -44,14 +44,14 @@ IDLE = re.compile(r"mach_msg|__ulock_wait|__workq_kernreturn|__psynch|kevent|sel
 
 
 def vmmap_modules(pid):
-    """(start, end, path) for mapped files; PE images show up as their .dll/.exe paths."""
+
     out = subprocess.run(["vmmap", "-wide", str(pid)], capture_output=True, text=True).stdout
     mods = []
     for line in out.splitlines():
         m = re.search(r"([0-9a-f]{9,})-([0-9a-f]{9,})\s.*?(/\S.*\.(?:dll|exe|drv|sys|so))\s*$", line, re.I)
         if m:
             mods.append((int(m.group(1), 16), int(m.group(2), 16), m.group(3)))
-    # merge per path: lowest start is the image base
+
     base = {}
     for s, e, p in mods:
         lo, hi = base.get(p, (s, e))
@@ -110,7 +110,7 @@ def main():
 
     def label(frame):
         pc, name, mod = frame
-        # PE code lives in memory lldb only knows as the loader's reserved area (or nothing at all).
+
         if name and name != "__wine_reserve" and not name.startswith("___lldb_unnamed"):
             return "%s!%s" % (mod or "?", name)
         return resolve_pe(pc, modules, cache) or ("%s!%s" % (mod, name) if name else "0x%x" % pc)

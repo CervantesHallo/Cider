@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the pinned, explicitly scoped probes with an existing Wine PE build."""
+PROGRAM_DESCRIPTION = """Build the pinned, explicitly scoped probes with an existing Wine PE build."""
 import argparse
 import hashlib
 import json
@@ -18,7 +18,7 @@ def sha(file):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     parser.add_argument('--wine-source', type=Path, required=True)
     parser.add_argument('--wine-build', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True, help='A new directory; never overwritten.')

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real packaged CLI, one private App URL, two marked roots; no product GUI/Wine.
+PROGRAM_DESCRIPTION = """Real packaged CLI, one private App URL, two marked roots; no product GUI/Wine.
 
 Baseline: --phase baseline --fixture-revision 731267a
 Final (only after the parent rebuilds the package): --phase final
@@ -52,7 +52,7 @@ def processes():
 
 
 def source_hashes():
-    # Local to this runner: do not alter the existing native harness's helper.
+
     files = sorted((REPO / 'Packages/CiderKit/Sources').rglob('*.swift'))
     files += sorted((REPO / 'Tools/CiderCommands/Sources').rglob('*.swift'))
     files += sorted((HERE / 'Fixture/Sources').rglob('*.swift'))
@@ -80,7 +80,7 @@ def source_snapshot(destination, revision):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     parser.add_argument('--phase', choices=['baseline', 'final'], required=True)
     parser.add_argument('--fixture-revision', help='Freeze only fixture/dependency sources at this Git revision')
     parser.add_argument('--fixture-host', type=Path, help='Use an existing matching FixtureAppHost; do not build anything')
@@ -260,8 +260,8 @@ def main():
             observe()
         except Exception as error:
             errors.append('observe: ' + str(error))
-        # Children are direct owned subprocesses; all other signals require an exact
-        # private executable-path match immediately before signalling (PID reuse safe).
+
+
         for child in children:
             if child.poll() is None:
                 child.kill()

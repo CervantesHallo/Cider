@@ -2,7 +2,7 @@ import CiderCore
 import Foundation
 
 public protocol RPCCommandExecuting: Sendable {
-    /// Called off the main thread, in the GUI process. No process-wide cwd/environment changes.
+
     func execute(_ request: RPCRequest, output: @escaping @Sendable (String, Bool) -> Void) -> Int32
     func execute(_ request: RPCRequest, observation: CommandObservation,
                  output: @escaping @Sendable (String, Bool) -> Void) -> Int32
@@ -41,7 +41,7 @@ public final class RPCGUIHost: NSObject, RPCExecutionProtocol, @unchecked Sendab
         controlQueue = OperationQueue(); controlQueue.maxConcurrentOperationCount = 2; controlQueue.qualityOfService = .userInitiated
         super.init()
     }
-    /// Starts the first registration and bounded recovery without blocking the GUI thread.
+
     public func start() { reconnect(attempt: 0) }
     public func connect(timeout: TimeInterval = 5) throws {
         lock.lock()
@@ -66,8 +66,8 @@ public final class RPCGUIHost: NSObject, RPCExecutionProtocol, @unchecked Sendab
             guard hello.version == RPCWire.version, hello.root == location.root, hello.hostPID == getpid() else {
                 throw RPCFailure("已有另一Cider实例或资料目录不匹配，未接管命令。")
             }
-            // The ready transition and disconnect decision share one lock. A disconnect before
-            // this point throws to the initial/recovery caller; one after it schedules recovery.
+
+
             lock.lock()
             guard connection === c, !stopped else { lock.unlock(); throw RPCFailure("命令通道在登记时中断。") }
             connecting = false; lock.unlock()
@@ -134,21 +134,21 @@ public final class RPCGUIHost: NSObject, RPCExecutionProtocol, @unchecked Sendab
         active[request.id] = Active(peer: ObjectIdentifier(peer), control: control, observation: observation)
         lock.unlock()
         let once = RPCOnce(reply)
-        // Waiting for an entire bottle must not consume the workers needed by `kill`.
+
         let selectedQueue = request.arguments.first == "kill" ? controlQueue : queue
         selectedQueue.addOperation { [weak self] in
             guard let self else { once.finish(Data()); return }
             defer { self.lock.lock(); self.active.removeValue(forKey: request.id); self.lock.unlock() }
             let output = HostOutput(id: request.id) { [weak self] event in self?.send(event) ?? false }
-            // This is observation cancellation, not Task cancellation: launched programs
-            // continue. Noncancellable mutations retain their live capacity until completion.
+
+
             let code = self.executor.execute(request, observation: observation) { text, stderr in output.append(text, stderr: stderr) }
             let final = output.finish()
             var response = RPCResponse(id: request.id, state: "completed", exitCode: code,
                                        sequenceCount: final.count, executorPID: getpid())
             response.outputIncomplete = final.incomplete
-            // Make capacity available before a completed client can submit its next
-            // command. Keep the tombstone; only live work leaves this dictionary.
+
+
             self.lock.lock(); self.active.removeValue(forKey: request.id); self.lock.unlock()
             once.finish((try? RPCWire.encode(response)) ?? Data())
         }
@@ -156,8 +156,8 @@ public final class RPCGUIHost: NSObject, RPCExecutionProtocol, @unchecked Sendab
     public func detach(_ requestID: String) {
         guard let id = UUID(uuidString: requestID) else { return }
         lock.lock()
-        // A disconnect notification can race ahead of the execute delivery. Keep the
-        // same bounded tombstone then, so delayed delivery cannot start abandoned work.
+
+
         if !admitted.contains(id), admitted.count < 65_536 { admitted.insert(id) }
         let observation = active[id]?.observation
         let keys = acknowledgements.filter { $0.value.1 == id }.map(\.key)
@@ -178,14 +178,14 @@ public final class RPCGUIHost: NSObject, RPCExecutionProtocol, @unchecked Sendab
         let proxy = c.remoteObjectProxyWithErrorHandler { ack.fail($0) }
         guard let registrar = proxy as? RPCRegistrationProtocol else { return false }
         registrar.emit(bytes) { ack.succeed($0) }
-        // A live terminal/pipe can legitimately pause. Only ACK, an actual disconnect or
-        // explicit host shutdown ends this wait; it never holds the host connection lock.
+
+
         return (try? ack.wait(timeout: nil)) ?? false
     }
 }
 
-/// A bounded in-flight stream, without a lifetime output cap. Acknowledgements provide
-/// backpressure; no process-wide stdout redirection or per-frame work is introduced.
+
+
 private final class HostOutput: @unchecked Sendable {
     private let lock = NSRecursiveLock()
     private let id: UUID

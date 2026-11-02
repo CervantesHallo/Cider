@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact object-manager function fixtures. Local host C only; no Wine/driver execution."""
+PROGRAM_DESCRIPTION = """Exact object-manager function fixtures. Local host C only; no Wine/driver execution."""
 import argparse, hashlib, json, pathlib, re, subprocess, tempfile
 HERE=pathlib.Path(__file__).resolve().parent
 FUNCTIONS=['free_kernel_object','ObDereferenceObject','reference_kernel_object_checked','ObReferenceObject',
@@ -12,7 +12,7 @@ def run(cmd,**kw):
  p=subprocess.run(cmd,capture_output=True,text=True,timeout=30,**kw)
  if p.returncode:raise RuntimeError(str(cmd)+':\n'+p.stdout+p.stderr)
  return p
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',type=pathlib.Path,required=True)
+p=argparse.ArgumentParser(description=PROGRAM_DESCRIPTION);p.add_argument('--source',type=pathlib.Path,required=True)
 p.add_argument('--old-source',type=pathlib.Path);p.add_argument('--report',type=pathlib.Path)
 a=p.parse_args();path=a.source/'dlls/ntoskrnl.exe/ntoskrnl.c';s=path.read_text()
 result={'source_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'scope':'exact C bodies with mocked handle/object backend, native pthreads; no Windows parity','checks':[]}
@@ -29,8 +29,8 @@ with tempfile.TemporaryDirectory(prefix='cider-lifetime-checks-') as tmp:
   old=(a.old_source/'dlls/ntoskrnl.exe/ntoskrnl.c').read_text()
   oldcore='\n\n'.join(extract(old,n) for n in FUNCTIONS if n not in ('close_reference_handle','unlock_handle_map','kernel_object_from_handle'))
   (tmp/'core.h').write_text(oldcore)
-  # The old core does not call the new dependency mocks. Keep strict errors on
-  # real semantic diagnostics while allowing those deliberate unused shims.
+
+
   oldcmd=cmd[:-1]+[str(tmp/'old-checks')]
   oldcmd.insert(-2,'-Wno-unused-function')
   oldcmd.insert(-2,'-DOLD_CORE')

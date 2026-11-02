@@ -1,12 +1,12 @@
 import CiderCore
 import Foundation
 
-/// A copied prefix must not refresh the original user's saved Steam login during its first wineboot.
+
 enum CloneStartup {
     static func prepare(_ bottle: Bottle) throws -> Bottle {
         let fm = FileManager.default
         var config = bottle.config
-        // Copy identity itself is the protection boundary, including custom Steam installations.
+
         config.settings["cloneSteamBlocked"] = "1"
         _ = try FileSafety.child("prefix", in: bottle.directory, rejectSymlinks: true)
         _ = try FileSafety.child("prefix/drive_c", in: bottle.directory, rejectSymlinks: true)

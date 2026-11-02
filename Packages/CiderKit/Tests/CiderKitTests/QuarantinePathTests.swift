@@ -77,9 +77,9 @@ import Testing
     }
 }
 
-// The product AppModel owns this pure filter; CiderKit deliberately has no UI
-// dependency. A native probe compiles the exact LibraryFileEvents enum from the
-// AppModel source with this file and the define below, without launching an app.
+
+
+
 #if QUARANTINE_FSEVENT_PROBE
 @Suite struct QuarantineFileEventTests {
     let root = "/private/native-fixture/Bottles"

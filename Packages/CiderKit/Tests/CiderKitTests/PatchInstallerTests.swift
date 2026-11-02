@@ -61,4 +61,18 @@ import Testing
         #expect(throws: PatchInstaller.PatchError.self) { try PatchInstaller(gameRoot: game, historyRoot: history).install([archive]) }
         #expect(read(game.appendingPathComponent("data.xp3")) == "original")
     }
+
+    @Test func rejectsLinkedPayloadBeforeTouchingTheGame() throws {
+        try setUp()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let outside = root.appendingPathComponent("outside.xp3")
+        try "outside".write(to: outside, atomically: true, encoding: .utf8)
+        let linked = drop.appendingPathComponent("data.xp3")
+        try FileManager.default.createSymbolicLink(at: linked, withDestinationURL: outside)
+        #expect(throws: (any Error).self) {
+            try PatchInstaller(gameRoot: game, historyRoot: history).install([linked])
+        }
+        #expect(read(game.appendingPathComponent("data.xp3")) == "original")
+        #expect(read(outside) == "outside")
+    }
 }

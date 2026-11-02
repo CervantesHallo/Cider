@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds a Cider Wine engine from a recipe (docs/plan/02-engine-r-wine.md):
-#
-#   engine/build.sh engine/recipes/cider-cx26.json          # full build → out/engines/<id>/ + tarball
-#   engine/build.sh <recipe> --step configure|make|package  # redo from one step (incremental work)
-#
-# Needs engine/toolchain.sh and engine/deps.sh. Wine itself is configured and built under `arch -x86_64`
-# (the tree's Unix side is x86_64-only); PE modules use the mingw-w64 GCC cross compilers. Debug info is
-# kept in this local build so Rosetta processes can be profiled; release packaging strips it.
+
+
+
+
+
+
+
+
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -14,7 +14,7 @@ RECIPE=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); shift
 STEP=all
 [ "${1:-}" = --step ] && STEP=$2
 
-# Validate optional selection metadata before any build, cleanup or download side effects.
+
 python3 - "$RECIPE" <<'EOF'
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -38,7 +38,7 @@ BUILDDIR=$WORK/build
 OUT=$REPO/out/engines/$ID
 log() { printf '\n==> %s\n' "$*"; }
 
-fetch() { # <url> <sha256|-> → path
+fetch() {
     local file="$DOWNLOADS/$(basename "$1")"
     [ -s "$file" ] || curl -fsSL --retry 3 -o "$file.part" "$1" && { [ -s "$file" ] || mv "$file.part" "$file"; }
     [ "$2" = - ] || echo "$2  $file" | shasum -a 256 -c --quiet - >&2 || { echo "checksum mismatch: $file" >&2; exit 1; }

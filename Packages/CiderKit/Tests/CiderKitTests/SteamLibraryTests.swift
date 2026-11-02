@@ -31,7 +31,7 @@ import Testing
 }
 
 @Suite struct SteamLibraryTests {
-    /// A minimal fake bottle with a Steam folder, one installed game and one downloading.
+
     func makeBottle() throws -> Bottle {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cider-steam-\(UUID().uuidString)")
         let config = BottleConfig(id: "steam-test", name: "Steam", createdBy: "test", createdAt: "2026-09-27T00:00:00Z",

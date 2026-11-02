@@ -10,9 +10,9 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Host owns the two windows and one created guest process. Producer alone
- * owns the exported context and RO mappings. Reply.status is the exact Native
- * NTSTATUS; frame.status is the distinct, unmodified operation result. */
+
+
+
 typedef NTSTATUS (WINAPI *fixture_fn)(void *);
 typedef NTSTATUS (WINAPI *pixel_fixture_fn)(void *);
 struct budget
@@ -38,7 +38,7 @@ static fixture_fn fixture;
 static pixel_fixture_fn pixel_fixture;
 static unsigned pixel_calls,pixel_results[5],pixel_other_results,red_results,blue_results,capture_acks;
 static BOOL pixel_attempted,pixel_clean=TRUE,capture_error;
-static BOOL screen_required=TRUE; /* Explicit GPU-only mode cannot provide screen evidence. */
+static BOOL screen_required=TRUE;
 static BOOL ready_created[2],ready_written[2],gate_opened[2],gate_equal[2];
 static HANDLE ready_file,gate_file;
 
@@ -62,8 +62,8 @@ static void record(const char *event,const char *format,...)
     used+=(size_t)n;
     if(sizeof(line)-used<3){io_error=TRUE;return;}
     line[used++]='}';line[used++]='\n';
-    /* One complete, bounded record per stdio write on the shared stdout.
-     * No subsequent success can clear a short write, fflush, or ferror. */
+
+
     if(fwrite(line,1,used,stdout)!=used||fflush(stdout)==EOF||ferror(stdout))io_error=TRUE;
 }
 
@@ -152,8 +152,8 @@ static BOOL budget_alive(const struct budget *b)
     qpc_ok=b->ticks>0&&counter_now(&value);
     if(qpc_ok&&value<b->counter){clock_error=TRUE;qpc_ok=FALSE;}
     if(qpc_ok&&value-b->counter>=b->ticks){timed_out=TRUE;return FALSE;}
-    /* Independent monotonic ticks still bound failure cleanup after a broken
-     * QPC. The sticky clock fault prevents a passing result. */
+
+
     return qpc_ok||cleaning;
 }
 
@@ -168,9 +168,9 @@ static BOOL initialize_clock(void)
     if(!QueryPerformanceFrequency(&f)||f.QuadPart<=0||f.QuadPart>INT64_MAX/180)
     {clock_error=TRUE;return FALSE;}
     frequency=f.QuadPart;clock_ready=TRUE;
-    /* TEST ONLY: two parent CUA captures extend work to 160s and total to 180s.
-     * Synchronous Native calls are checked before/after, never preempted here;
-     * the parent owns the separate 210s external watchdog. */
+
+
+
     if(!begin_budget(&total_budget,180)||!begin_budget(&work_budget,160))return FALSE;
     total_budget.tick=entry_tick;
     return TRUE;
@@ -226,13 +226,13 @@ static BOOL no_producer_owners(const struct live_host_fixture *f)
     return !f->context_owned&&!f->host_reader_owned&&!f->producer_reader_owned&&!f->window_owned;
 }
 
-/* Effects are latched BEFORE logging or post-clock acceptance. A late call may
- * have really installed/cancelled/cleaned up; a dead process supplies no SAFE. */
+
+
 static void observe(unsigned operation,const struct live_host_fixture *f,NTSTATUS nt)
 {
     if(!envelope(f,operation))return;
     if(operation==LIVE_HOST_SETUP&&!nt&&f->role==LIVE_ROLE_HOST&&f->root_pid==root_pid)
-        host_setup_acknowledged=TRUE; /* Reached Native setup, including its partial-error return. */
+        host_setup_acknowledged=TRUE;
     if(f->role==LIVE_ROLE_PRODUCER)
     {
         if(f->context_owned)ever_context=TRUE;
@@ -254,7 +254,7 @@ static void observe(unsigned operation,const struct live_host_fixture *f,NTSTATU
            f->root_pid==root_pid&&!f->window_owned&&
            !f->producer_pid&&!f->lease&&!f->ticket&&!f->context_id&&!f->context_owned&&
            !f->host_reader_owned&&!f->producer_reader_owned)
-        {host_finished=TRUE;native_clean=TRUE;} /* No created producer/import exists; not a model-absence claim. */
+        {host_finished=TRUE;native_clean=TRUE;}
         if((operation==LIVE_HOST_FINISH||(operation==LIVE_HOST_PROBE&&wire_sequence&&
             f->probe_sequence==wire_sequence))&&host_observation(f))
         {
@@ -273,12 +273,12 @@ static BOOL native_operation(unsigned operation,struct live_host_fixture *f,cons
     BOOL call_in_time,outer_in_time;
     last_nt_valid=FALSE;
     if(!fixture||!room(b)||(!cleaning&&(io_error||pipe_error||quit_seen)))return FALSE;
-    /* GPU permission is independent of producer/host RO SAFE. Partial or
-     * unknown GPU work retains the original context and its readers. */
+
+
     if(operation==LIVE_CLEANUP&&!pixel_clean)return FALSE;
     if(operation!=LIVE_SNAPSHOT&&operation!=LIVE_CLEANUP&&operation!=LIVE_HOST_PROBE&&operation!=LIVE_HOST_FINISH&&(attempts&bit))return FALSE;
     if(!begin_budget(&call_budget,4)||!room(&call_budget))return FALSE;
-    attempts|=bit; /* Irreversible effects, particularly INSTALL, are never replayed. */
+    attempts|=bit;
     if(operation==LIVE_SETUP||operation==LIVE_HOST_SETUP)native_clean=FALSE;
     f->size=sizeof(*f);f->version=LIVE_FIXTURE_VERSION;f->operation=operation;
     f->root=root_value;f->child=child_value;f->status=ERROR_INVALID_DATA;
@@ -352,12 +352,12 @@ static BOOL pixel_operation(unsigned operation,struct pixel_frame *f,const struc
     if(operation==PIXEL_RED||operation==PIXEL_BLUE)
     {
         f->color=operation==PIXEL_RED?1u:2u;
-        pixel_attempted=TRUE;pixel_clean=FALSE; /* Latch before possible GPU effects. */
+        pixel_attempted=TRUE;pixel_clean=FALSE;
     }
     nt=pixel_fixture(f);
     ++pixel_calls;
     if(f->status<=PIXEL_PENDING)++pixel_results[f->status];else ++pixel_other_results;
-    /* Late completion still conveys actual effects, but cannot pass a budget. */
+
     if(!nt&&pixel_envelope(f,operation))
     {
         if(operation==PIXEL_DRAIN&&!f->status&&f->cleanup_done==1&&!f->resource_pending)
@@ -492,7 +492,7 @@ static BOOL pipe_argument(const char *s,HANDLE *handle)
     h=(HANDLE)(uintptr_t)value;
     if((UINT64)(uintptr_t)h!=value||h==INVALID_HANDLE_VALUE||GetFileType(h)!=FILE_TYPE_PIPE||
        !GetHandleInformation(h,&flags)||!(flags&HANDLE_FLAG_INHERIT))return FALSE;
-    *handle=h; /* validated inherited ownership, before modifying its flags */
+    *handle=h;
     return SetHandleInformation(h,HANDLE_FLAG_INHERIT,0);
 }
 
@@ -533,7 +533,7 @@ static BOOL capture_path(const char *kind,unsigned phase,WCHAR *wide,char *json)
         if(path[i]=='\\')json[used++]='\\';
         json[used++]=path[i];
     }
-    return TRUE; /* json has capacity 2*MAX_PATH; wide has MAX_PATH. */
+    return TRUE;
 }
 
 static void capture_file_record(unsigned phase,const char *kind,const char *action,
@@ -577,9 +577,9 @@ static BOOL capture_absent(const WCHAR *path,unsigned phase)
     return absent;
 }
 
-/* Only the parent captures the host image. Native render/present/readback is
- * GPU evidence, not screen evidence. Every handle and file effect is owned and
- * recorded before post-clock checks; failed/late files remain as evidence. */
+
+
+
 static BOOL capture_gate(unsigned phase,const struct cross_message *request,
                          const struct budget *reply_budget,const struct budget *capture_budget)
 {
@@ -698,10 +698,10 @@ static void pixel_summary(void)
            ready_file?"true":"false",gate_file?"true":"false");
 }
 
-/* Fresh 4096-byte anonymous pipes carry just four 200-byte records each, with
- * one request outstanding. Neither writer can fill its pipe if the peer stops
- * reading. Partial I/O advances an offset; every ReadFile is preceded by a
- * successful PeekNamedPipe byte count and reads no more than that count. */
+
+
+
+
 static BOOL write_message(HANDLE pipe,const struct cross_message *m,const struct budget *b)
 {
     DWORD used=0;
@@ -778,8 +778,8 @@ static BOOL exchange(HANDLE read_pipe,HANDLE write_pipe,unsigned operation,
     BOOL accepted;
     unsigned seconds=wire_sequence<2?64u:4u;
     if(!last_nt_valid||!begin_budget(&b,seconds)||wire_sequence>=4)return FALSE;
-    /* First two send/receive/validation exchanges include the parent's capture
-     * gate in one 64s budget; phases 3/4 retain one 4s budget each. */
+
+
     ++wire_sequence;
     make_message(&request,operation,wire_sequence,producer_frame,last_nt);
     message_record("pipe-request","send-attempt",&request);
@@ -790,7 +790,7 @@ static BOOL exchange(HANDLE read_pipe,HANDLE write_pipe,unsigned operation,
            envelope(&reply.frame,LIVE_HOST_PROBE)&&!reply.frame.status&&
            host_observation(&reply.frame)&&reply.frame.probe_sequence==wire_sequence&&
            reply.frame.window_owned==1&&models(&reply.frame,count)&&same_identity(producer_frame,&reply.frame)&&room(&b);
-    if(accepted&&screen_required&&wire_sequence<=2)++capture_acks; /* Host reports after its gate acknowledgement. */
+    if(accepted&&screen_required&&wire_sequence<=2)++capture_acks;
     return accepted;
 }
 
@@ -992,7 +992,7 @@ static BOOL host_request(const struct cross_message *m,unsigned phase,
 static BOOL child_pipe_width(HANDLE handle)
 {
     uintptr_t value=(uintptr_t)handle;
-    /* Use exactly the same command in the x64 -> x86 and x86 -> x64 pairs. */
+
     return value&&value<UINT32_MAX;
 }
 
@@ -1003,8 +1003,8 @@ static BOOL duplicate_output(DWORD which,HANDLE *copy)
     return DuplicateHandle(GetCurrentProcess(),source,GetCurrentProcess(),copy,0,TRUE,DUPLICATE_SAME_ACCESS);
 }
 
-/* Consume exit code only AFTER a signalled wait on the actual process object.
- * FINISHED is merely a cleanup report and is never an internal or kernel join. */
+
+
 static BOOL join_child(HANDLE process,const struct budget *b,BOOL *joined,BOOL *exit_known,DWORD *exit_code)
 {
     while(room(b))
@@ -1096,7 +1096,7 @@ static int host_main(int argc,char **argv)
     if(!check(UpdateProcThreadAttribute(attributes,0,PROC_THREAD_ATTRIBUTE_HANDLE_LIST,inherited,sizeof(inherited),NULL,NULL),
               "restrict-child-to-pipe-ends-and-intended-output"))goto done;
     startup.StartupInfo.cb=sizeof(startup);startup.StartupInfo.dwFlags=STARTF_USESTDHANDLES;
-    /* stdin aliases the already listed reply end. Neither role uses stdio input. */
+
     startup.StartupInfo.hStdInput=reply_read;startup.StartupInfo.hStdOutput=stdout_child;
     startup.StartupInfo.hStdError=stderr_child;startup.lpAttributeList=attributes;
     n=snprintf(command_ascii,sizeof(command_ascii),"\"%s\" --producer %08x %08x %s %llx %llx%s",
@@ -1107,9 +1107,9 @@ static int host_main(int argc,char **argv)
     if(!check(room(NULL),"watchdog-before-create-process"))goto done;
     create_attempted=TRUE;
     created=CreateProcessW(peer,command,NULL,NULL,TRUE,EXTENDED_STARTUPINFO_PRESENT,NULL,NULL,&startup.StartupInfo,&pi);
-    if(!created)memset(&pi,0,sizeof(pi)); /* Failed CreateProcess outputs confer no ownership. */
+    if(!created)memset(&pi,0,sizeof(pi));
     host_spawned=created;
-    producer_pid=created?pi.dwProcessId:0; /* Own the real handle before any post-clock check. */
+    producer_pid=created?pi.dwProcessId:0;
     if(!check(created,"create-owned-ordinary-guest-producer"))goto done;
     if(!check(pi.hProcess&&pi.hThread&&producer_pid&&producer_pid!=root_pid&&
               process_birth(pi.hProcess,&producer_birth)&&room(NULL),"actual-created-producer-pid-and-birth"))goto done;
@@ -1120,8 +1120,8 @@ static int host_main(int argc,char **argv)
     if(!close_owned(&stderr_child,"close-host-child-stderr-copy"))goto done;
     for(phase=1;phase<=4;++phase)
     {
-        /* Initial setup/PREPARE/INSTALL need ordinary USER round trips before
-         * any pipe request exists. Pump throughout the aggregate work budget. */
+
+
         if(!check(read_message(request_read,&request,pi.hProcess,NULL),"bounded-pumped-complete-request"))goto done;
         wire_sequence=request.sequence;
         message_record("pipe-request","receive",&request);
@@ -1131,8 +1131,8 @@ static int host_main(int argc,char **argv)
         if(!identity_saved){identity=request.frame;identity_saved=TRUE;}
         observed=request.frame;observed.probe_sequence=request.sequence;
         if(!check(begin_budget(&b,phase<=2?64u:4u),"host-probe-and-reply-budget-64s-or-4s"))goto done;
-        /* For capture phases the 60s gate limit includes both Native probes,
-         * ready-file creation/write/close and polling, inside the 64s reply. */
+
+
         if(screen_required&&phase<=2&&!check(begin_budget(&capture_budget,60),"capture-budget-includes-probes-and-ready-write"))goto done;
         {
             BOOL called=native_operation(LIVE_HOST_PROBE,&observed,&b);
@@ -1145,9 +1145,9 @@ static int host_main(int argc,char **argv)
                 if(!check(capture_gate(phase,&request,&b,&capture_budget),
                           "actual-host-window-ready-and-exact-parent-capture-gate"))goto done;
             }
-            /* Preserve the exact actual NT/diagnostic result. Rejected/late
-             * observations remain in the frame log and get no success reply.
-             * Active models require a capture gate before replying. */
+
+
+
             if(last_nt_valid&&envelope(&observed,LIVE_HOST_PROBE))
             {
                 make_message(&reply,(unsigned)request.operation,request.sequence,&observed,last_nt);
@@ -1156,7 +1156,7 @@ static int host_main(int argc,char **argv)
                 if(!check(write_message(reply_write,&reply,&b),"actual-native-probe-reply-written"))goto done;
             }
         }
-        if(phase==4)finished_received=TRUE; /* Only a report until actual kernel join. */
+        if(phase==4)finished_received=TRUE;
     }
     if(!check(capture_acks==(screen_required?2u:0u),screen_required?"two-actual-parent-capture-gates-acknowledged":"gpu-only-no-screen-capture-acknowledgements"))goto done;
     if(!check(join_child(pi.hProcess,NULL,&joined,&exit_known,&child_exit),"actual-producer-kernel-join"))goto done;

@@ -1,4 +1,4 @@
-/* Ordinary CLI tasks only. This is process ownership, not a security sandbox. */
+
 #define _WIN32_WINNT 0x0a00
 #ifndef UNICODE
 #define UNICODE
@@ -22,7 +22,7 @@ struct deadline_watch {
     ULONGLONG deadline;
 };
 
-/* Remains live even when the main thread is blocked in creation or receipt I/O. */
+
 static DWORD WINAPI hard_deadline(void *parameter)
 {
     struct deadline_watch *watch = parameter;
@@ -32,7 +32,7 @@ static DWORD WINAPI hard_deadline(void *parameter)
         if (now >= watch->deadline) {
             HANDLE job = InterlockedCompareExchangePointer(&watch->job, NULL, NULL);
             if (job) TerminateJobObject(job, ERROR_TIMEOUT);
-            /* No invented cleanup receipt: kill-on-close remains the final safeguard. */
+
             TerminateProcess(GetCurrentProcess(), ERROR_TIMEOUT);
             ExitProcess(ERROR_TIMEOUT);
         }
@@ -55,7 +55,7 @@ static BOOL reservation_valid(const wchar_t *id)
     return TRUE;
 }
 
-/* Always quote each argv element, including empty strings and trailing slashes. */
+
 static BOOL put(wchar_t *buffer, size_t *used, wchar_t ch)
 {
     if (*used >= COMMAND_CAP - 1) return FALSE;
@@ -94,7 +94,7 @@ static BOOL local_path(const wchar_t *input, wchar_t *output, BOOL image)
     return type == DRIVE_FIXED || (image && type == DRIVE_CDROM);
 }
 
-/* Reject existing junction/symlink parents; no network or device paths. */
+
 static BOOL plain_parents(const wchar_t *path)
 {
     wchar_t *copy = _wcsdup(path);
@@ -134,7 +134,7 @@ static BOOL window_open(DWORD needed_ms)
 static BOOL stop_requested(const wchar_t *path)
 {
     if (GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES) return TRUE;
-    /* Unreadable state is not permission to continue. */
+
     return GetLastError() != ERROR_FILE_NOT_FOUND && GetLastError() != ERROR_PATH_NOT_FOUND;
 }
 
@@ -230,7 +230,7 @@ int wmain(int argc, wchar_t **argv)
     if (file == INVALID_HANDLE_VALUE) goto done;
     attr = GetFileAttributesW(exe);
     if (attr == INVALID_FILE_ATTRIBUTES || (attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) goto done;
-    /* Keep the image open without write/delete sharing while creating the child. */
+
     image = CreateFileW(exe, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                         FILE_FLAG_OPEN_REPARSE_POINT, NULL);
     if (image == INVALID_HANDLE_VALUE) goto done;
@@ -238,7 +238,7 @@ int wmain(int argc, wchar_t **argv)
         if ((i != 5 && !put(command, &used, L' ')) || !quote(command, &used, i == 5 ? exe : argv[i])) goto done;
     }
     command[used] = 0;
-    job = CreateJobObjectW(NULL, NULL); /* Unnamed, not inherited by the child. */
+    job = CreateJobObjectW(NULL, NULL);
     if (!job) goto done;
     InterlockedExchangePointer(&watch.job, job);
     ZeroMemory(&limits, sizeof(limits));
@@ -257,7 +257,7 @@ int wmain(int argc, wchar_t **argv)
     list_ready = TRUE;
     if (!UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
                                    stdio, sizeof(stdio), NULL, NULL)) goto done;
-    /* Bind at creation; no unowned interval between CreateProcess and AssignProcess. */
+
     if (!UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST,
                                    &job, sizeof(job), NULL, NULL)) goto done;
     startup.StartupInfo.cb = sizeof(startup);
@@ -277,7 +277,7 @@ int wmain(int argc, wchar_t **argv)
     if (ResumeThread(process.hThread) == (DWORD)-1) goto done;
     started = TRUE;
 #ifdef CIDER_RUNNER_DEADLINE_FIXTURE
-    /* A separate fixture binary, never enabled by a runtime flag. */
+
     Sleep(INFINITE);
 #endif
     for (;;) {

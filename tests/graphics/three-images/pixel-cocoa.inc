@@ -1,10 +1,10 @@
-/* Owned diagnostic Metal work. Present requested, GPU completion, readback and
- * WindowServer screenshot evidence remain distinct. No NT/PE work on Cocoa. */
+
+
 #include "pixel.h"
 #include <unistd.h>
 static struct
 {
-    void *context; /* borrow: original live_host owner outlives drain */
+    void *context;
     CAMetalLayer *layer;
     id<MTLCommandQueue> queue;
     id<MTLCommandBuffer> command;
@@ -76,8 +76,8 @@ void macdrv_pixel_fixture_render(void *context,struct pixel_frame *f)
             @try
             {
                 pixel_metal.old_framebuffer=pixel_metal.layer.framebufferOnly;
-                pixel_metal.configured=YES; /* before ambiguous property side effects */
-                pixel_metal.layer.framebufferOnly=NO; /* diagnostic readback cost, not product setting */
+                pixel_metal.configured=YES;
+                pixel_metal.layer.framebufferOnly=NO;
                 pixel_metal.layer.pixelFormat=MTLPixelFormatBGRA8Unorm;
                 pixel_metal.layer.drawableSize=CGSizeMake(width,height);
                 configured=YES;
@@ -111,7 +111,7 @@ void macdrv_pixel_fixture_render(void *context,struct pixel_frame *f)
         [blit endEncoding];
         f->color=f->operation==PIXEL_RED?1:2;
         f->present_requested=1;[pixel_metal.command presentDrawable:pixel_metal.drawable];
-        pixel_metal.commit_attempted=YES;f->commit_attempted=1; /* before possible commit effects */
+        pixel_metal.commit_attempted=YES;f->commit_attempted=1;
         [pixel_metal.command commit];[pixel_metal.command waitUntilCompleted];
         f->command_status=(uint32_t)pixel_metal.command.status;
         if(pixel_metal.command.status!=MTLCommandBufferStatusCompleted||pixel_metal.command.error)return;

@@ -1,4 +1,4 @@
-/* Include after the ordinary v6 coordinator, on Wine-thread Unix-call paths. */
+
 #include "fixture.h"
 
 static struct
@@ -16,8 +16,8 @@ static void epoch_native_count(UINT32 *value)
     if (*value != ~(UINT32)0) ++*value;
 }
 
-/* remote_lock held. Counts include owners temporarily outside their FIFO.
- * Target-root absence is exact HWND+epoch, not a global roots==0 assertion. */
+
+
 static void epoch_native_snapshot_locked(struct recovery_epoch_fixture *f)
 {
     struct remote_producer *producer;
@@ -84,9 +84,9 @@ static DWORD epoch_native_arm_empty(const struct recovery_epoch_fixture *f)
     recovery_epoch_native.root_epoch = epoch;
     pthread_mutex_unlock(&remote_lock);
 
-    /* Real registration and actual synchronous ARM. No NT handle is opened. */
+
     error = begin_producer_setup(&setup);
-    if (setup) id = setup->id; /* active caller-owned record */
+    if (setup) id = setup->id;
     closed = end_producer_setup(setup);
     if (!error && closed) error = RtlNtStatusToDosError(closed);
     pthread_mutex_lock(&remote_lock);
@@ -129,7 +129,7 @@ static DWORD epoch_native_acquire(void)
     pthread_mutex_unlock(&remote_lock);
     if (lease)
     {
-        /* Failed-case cleanup only, never accepted as the no-watch schedule. */
+
         pthread_mutex_lock(&remote_lock);
         producer = producer_lookup_locked(lease);
         if (producer) InterlockedIncrement(&producer->refs);
@@ -160,9 +160,9 @@ static DWORD epoch_native_clear(void)
     if (!setup) { pthread_mutex_unlock(&remote_lock); return ERROR_NOT_FOUND; }
     if (setup->active || setup->busy || !setup->thread)
     { pthread_mutex_unlock(&remote_lock); return ERROR_IO_PENDING; }
-    /* Copy only H. Real ProtectFromClose keeps this exact handle valid through
-     * the first clear. No setup pointer or handle is used after successful set.
-     * The serialized private latch excludes concurrent/replayed NT flag use. */
+
+
+
     handle = setup->thread;
     recovery_epoch_native.clearing = TRUE;
     pthread_mutex_unlock(&remote_lock);
@@ -186,7 +186,7 @@ static DWORD epoch_native_clear(void)
     if (attempted && !changed) recovery_epoch_native.cleared = TRUE;
     recovery_epoch_native.clearing = FALSE;
     pthread_mutex_unlock(&remote_lock);
-    return error; /* no finalize/retry/recover, no borrowed handle close */
+    return error;
 }
 
 NTSTATUS macdrv_recovery_epoch_fixture(void *args)

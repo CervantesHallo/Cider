@@ -35,7 +35,7 @@ private enum MediaHostStop: Sendable, Equatable { case timeout, cancellation, ou
         let output = try Command.runCancellable("/usr/bin/env", [],
             environment: ["CIDER_MEDIA_TEST_ONLY": "isolated"], timeout: 2,
             outputLimit: 4096, retainUntilReaped: true)
-        // Report keys only: inherited values could contain credentials on a failing implementation.
+
         let keys = Set(output.split(separator: "\n").map { String($0.prefix { $0 != "=" }) })
         let sentinelPresent = output.split(separator: "\n").contains("CIDER_MEDIA_TEST_ONLY=isolated")
         #expect(sentinelPresent)
@@ -62,7 +62,7 @@ private enum MediaHostStop: Sendable, Equatable { case timeout, cancellation, ou
         let cancelled = MediaHostToolBox(false)
         let result = MediaHostToolBox<Result<Void, Error>?>(nil)
         let done = DispatchSemaphore(value: 0)
-        // Builtins followed by exec create exactly one child; even a broken stop has a finite lifetime.
+
         let script = #"""
         trap '' TERM
         printf '%s\n' "$$" > "$CIDER_TEST_PID_FILE"
@@ -92,7 +92,7 @@ private enum MediaHostStop: Sendable, Equatable { case timeout, cancellation, ou
             guard let text = try? String(contentsOf: pidFile, encoding: .utf8),
                   let candidate = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)),
                   candidate > 0 else { return false }
-            // Output may already be reaped when this thread is scheduled; the PID file survives it.
+
             if reason == .outputLimit { pid = candidate; return true }
             var path = [CChar](repeating: 0, count: 4096)
             guard proc_pidpath(candidate, &path, UInt32(path.count)) > 0 else { return false }
@@ -106,7 +106,7 @@ private enum MediaHostStop: Sendable, Equatable { case timeout, cancellation, ou
         try #require(done.wait(timeout: .now() + 6) == .success)
         joined = true
         let elapsed = ProcessInfo.processInfo.systemUptime - started
-        // TERM is inherited as ignored across exec: returning before sleep ends requires escalation.
+
         #expect(elapsed >= 1)
         #expect(elapsed < 6)
         var status: Int32 = 0
@@ -117,7 +117,7 @@ private enum MediaHostStop: Sendable, Equatable { case timeout, cancellation, ou
         #expect(alive == -1)
         #expect(probeError == ESRCH)
         if waited != -1 || waitError != ECHILD {
-            // Failure cleanup only waits/reaps this finite child; it never signals a potentially reused PID.
+
             #expect(eventually(13) {
                 let rc = waitpid(pid, &status, WNOHANG)
                 return rc == pid || (rc == -1 && errno == ECHILD)
@@ -174,7 +174,7 @@ private enum MediaHostStop: Sendable, Equatable { case timeout, cancellation, ou
                         value.checks += 1
                         return (value.checks, value.cancelled)
                     }
-                    // Check 1 precedes local.try(); check 2 proves contention while the owner holds it.
+
                     if snapshot.0 == 2 { waiting.signal() }
                     if snapshot.1 { throw CancellationError() }
                 }) {

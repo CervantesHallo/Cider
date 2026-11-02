@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded native XPC checks in an ad hoc signed, disposable app namespace."""
+PROGRAM_DESCRIPTION = """Bounded native XPC checks in an ad hoc signed, disposable app namespace."""
 import argparse
 import base64
 import datetime
@@ -138,7 +138,7 @@ class NativeFixture:
     def start_host(self, late=False):
         ready = self.root / "ready.json"
         ready.unlink(missing_ok=True)
-        launched = self.call("launch-host-late" if late else "launch-host")  # Foundation.Process, never NSWorkspace.
+        launched = self.call("launch-host-late" if late else "launch-host")
         pid = launched["hostPID"]
         self.host_pid = pid
         self.host_pids.append(pid)
@@ -308,8 +308,8 @@ class NativeFixture:
             if name.endswith("client_requirement"):
                 code, response = self.call("probe-client", executable="Cider", expect_success=False)
             else:
-                # Leave the host slot empty so "another host is already connected" cannot
-                # masquerade as successful enforcement of the GUI component requirement.
+
+
                 self.stop_host()
                 wait_for(lambda: self.call("hello").get("hostPID") is None)
                 code, response = self.call("probe-host", expect_success=False)
@@ -357,14 +357,14 @@ class NativeFixture:
             completed = self.root / ("completed-" + request["id"])
             require(not completed.exists(), "the original wait must remain live across broker recovery")
             require(len(self.admissions(request["id"])) == 1, "broker recovery replayed the admitted wait")
-            # Submit a fresh ID only. Never resubmit the live original request after the crash.
+
             fresh = self.request(["fixture-echo", "fresh-after-broker-crash"])
             self.completed(self.execute(fresh), 37)
             require(len(self.admissions(request["id"])) == 1 and not completed.exists(), "original wait changed while a fresh request ran")
             (self.root / ("release-" + request["id"])).touch()
             wait_for(completed.exists, timeout=3)
             require(completed.read_text() == "0", "the live host wait did not complete after explicit fixture release")
-            # The original wait is finished before this intentional duplicate-ID probe.
+
             replay = self.execute(request)
             require(replay["state"] == "rejected" and replay["clientProcessExit"] == 64
                     and replay.get("executorPID") == original_host, "GUI tombstone did not reject the prior ID after broker restart")
@@ -386,8 +386,8 @@ class NativeFixture:
                 started = time.monotonic()
                 result = self.execute(control, timeout=2)
                 elapsed = time.monotonic() - started
-                # Completed + executorPID proves this is the fixture executor's rejection,
-                # not the broker's queue-full rejection (which also uses exit code 64).
+
+
                 self.completed(result, 64)
                 require(elapsed < 2 and len(self.admissions(control["id"])) == 1, "reserved control command did not reach the host promptly")
                 require(all(not (self.root / ("completed-" + request["id"])).exists() for request, _ in blocked),
@@ -545,7 +545,7 @@ class NativeFixture:
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     parser.add_argument("--filter", action="append", default=[], help="case-name glob; repeat to select a union")
     parser.add_argument("--list", action="store_true", help="list native cases without building or registering anything")
     parser.add_argument("--output", type=Path, help="JSON evidence path (default: tests/xpc/results/native-TIMESTAMP.json)")
@@ -580,7 +580,7 @@ def main():
                 except Exception as error:
                     report["cases"].append({"name": name, "passed": False, "seconds": time.monotonic() - started, "error": str(error)})
                     print("FAIL " + name + ": " + str(error), flush=True)
-                    # Stop on a platform/transport failure; do not create a retry loop or weaken identity checks.
+
                     break
         except Exception as error:
             report["setupError"] = str(error)

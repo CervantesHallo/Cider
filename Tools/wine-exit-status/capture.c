@@ -1,5 +1,5 @@
-/* Candidate only: capture a child process's complete Windows exit status.
- * This is not a process-tree watchdog or a trusted launch-permission source. */
+
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>
@@ -16,8 +16,8 @@ static BOOL append(wchar_t *buffer, size_t *used, wchar_t value)
     return TRUE;
 }
 
-/* Preserve argv using minimal Windows quoting. Some GUI programs parse the raw
- * command line themselves, so quoting an ordinary switch can change its meaning. */
+
+
 static BOOL quote(wchar_t *buffer, size_t *used, const wchar_t *argument)
 {
     size_t slashes, count;
@@ -141,7 +141,7 @@ int wmain(int argc, wchar_t **argv)
         }
     }
     command[used] = 0;
-    /* Reserve a fresh result, never overwrite an old report or inherit its handle. */
+
     file = CreateFileW(result_path, GENERIC_WRITE, 0, NULL, CREATE_NEW,
                        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
     if (file == INVALID_HANDLE_VALUE) { error = GetLastError(); goto done; }
@@ -150,7 +150,7 @@ int wmain(int argc, wchar_t **argv)
         (information.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
         error = ERROR_INVALID_HANDLE; goto done;
     }
-    /* Explicit image + writable command buffer; no credential, service, or token operations. */
+
     if (!CreateProcessW(image, command, NULL, NULL, FALSE, 0, NULL, cwd, &startup, &process)) {
         error = GetLastError(); phase = "create-failed"; goto done;
     }
@@ -164,7 +164,7 @@ int wmain(int argc, wchar_t **argv)
     } else {
         error = wait == WAIT_TIMEOUT ? ERROR_TIMEOUT : GetLastError();
         phase = wait == WAIT_TIMEOUT ? "timeout" : "wait-failed";
-        /* Only this created primary process is ours; child hand-offs are intentionally not claimed clean. */
+
         if (TerminateProcess(process.hProcess, ERROR_CANCELLED) &&
             WaitForSingleObject(process.hProcess, 5000) == WAIT_OBJECT_0) {
             terminated = TRUE;
@@ -182,6 +182,6 @@ done:
     if (process.hThread) CloseHandle(process.hThread);
     if (process.hProcess) CloseHandle(process.hProcess);
     free(result_path); free(image); free(cwd); free(command);
-    /* Zero means a complete captured report, not that the child succeeded. Read windows_exit_code. */
+
     return result;
 }

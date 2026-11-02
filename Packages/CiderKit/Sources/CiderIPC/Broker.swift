@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// Routes authenticated command requests to the GUI. This process never runs a command or Wine.
+
 public final class RPCBroker: @unchecked Sendable {
     private let state: BrokerState
     private let delegates: [BrokerListener]
@@ -181,8 +181,8 @@ private final class BrokerState: @unchecked Sendable {
         lock.lock()
         guard let item = active[id], var response = item.response else { lock.unlock(); return }
         let complete = item.acknowledgedEvents == response.sequenceCount && item.acceptedEvents == response.sequenceCount
-        // Explicitly ended output cannot acquire more acknowledgements. Preserve
-        // its incomplete marker and release the cancelled command immediately.
+
+
         guard complete || expired || response.outputIncomplete || item.failedOutput else { lock.unlock(); return }
         active.removeValue(forKey: id)
         response.outputIncomplete = response.outputIncomplete || !complete || item.failedOutput
@@ -197,8 +197,8 @@ private final class BrokerState: @unchecked Sendable {
         if host === c { host = nil }
         let failed = active.filter { $0.value.host === c }.map(\.key)
         let abandoned = active.filter { $0.value.client === c }.map { ($0.key, $0.value.host) }
-        // Detach observation, never terminate or repeat admitted programs. The GUI
-        // independently accounts for work that cannot be cancelled safely yet.
+
+
         epoch &+= 1; lock.unlock()
         failed.forEach { finishUnknown($0) }
         for (id, target) in abandoned {

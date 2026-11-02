@@ -11,7 +11,7 @@ int wmain(int argc, wchar_t **argv)
     OWNED_RESULT result = {0};
     SERVICE_STATUS state;
     DWORD bytes = 0, error = 0, cleanup_error = 0;
-    /* The fixture is intentionally not a native Windows driver loader. */
+
     if (argc != 2 || !GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version")) return 125;
     manager = OpenSCManagerW(NULL, NULL, SC_MANAGER_CREATE_SERVICE);
     if (!manager) { error = GetLastError(); goto done; }

@@ -1,33 +1,33 @@
-/*
- * Public Win32 lifecycle probe for either MinGW i686 or x86_64 target:
- *   gcc -std=c99 -O2 -Wall -Wextra -o waitall-lifecycle.exe waitall-lifecycle.c
- *   waitall-lifecycle.exe [--iterations 64] [--seed 0x51c1d3a7]
- * Iterations: 1..4096, per case; each child also executes that many WaitAlls.
- * Only the parent writes JSONL. Acceptance requires complete.ok=true, exit 0,
- * and an intact output stream. Compilation alone supplies no runtime evidence.
- *
- * Each interruption round suspends a looping WaitAll/ReleaseMutex worker,
- * obtains CONTEXT_CONTROL, resumes it, observes new progress, then terminates
- * it after a reproducible pseudorandom delay. This samples live transactions;
- * it does NOT identify an internal journal/lease boundary. Normal and abandoned
- * mutex acquisition after death are both valid, depending on the schedule.
- * Process rounds create this same executable suspended, assign a private
- * kill-on-close job, then resume it while a local WaitAll worker remains active.
- * WaitAny rounds reuse two unsignaled events across all terminated threads.
- * Readiness plus a live-thread sample does not prove native wait registration.
- * Mach registrations, pool occupancy and native FD rotation require separate
- * native observation. No private Wine interfaces or pool counters are used.
- *
- * All waits have finite timeouts, continuous workers also have time/call caps,
- * and no worker uses stdio, malloc, or a CRT lock. A context and its handles stay
- * alive until its owned thread is reaped. Unreapable cleanup terminates THIS
- * process without unwinding a worker's stack context. Child cleanup targets
- * only the exact process/job created here; assignment failure leaves a suspended
- * child which is terminated and reaped directly. No process enumeration/killing.
- * An external watchdog is still needed if an API itself or output I/O hangs.
- * Reported case ticks include scheduling, checks, I/O, creation and cleanup;
- * they are lifecycle timings, not isolated WaitAll latency or a performance gate.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0600
 #endif
@@ -54,7 +54,7 @@
 #define NAME_CHARS 160u
 
 typedef struct fixture {
-    HANDLE all[3]; /* two ready manual events, then an initially unowned mutex */
+    HANDLE all[3];
 } fixture;
 
 typedef struct worker {
@@ -86,7 +86,7 @@ static counts totals;
 
 static void flush_output(void)
 {
-    /* ferror is sticky; a later successful flush cannot undo an earlier error. */
+
     if (fflush(stdout) != 0 || ferror(stdout)) output_failed = 1;
 }
 
@@ -123,7 +123,7 @@ static void close_handle(HANDLE *handle)
     if (*handle) {
         BOOL closed = CloseHandle(*handle);
         api("cleanup.CloseHandle", closed);
-        /* Handle lifetime follows the API result even if logging failed. */
+
         if (closed) *handle = NULL;
     }
 }
@@ -175,7 +175,7 @@ static int finish(void)
 
 static void fatal_cleanup(void)
 {
-    /* Do not return, close a live worker's fixture, or unwind its stack context. */
+
     check("cleanup.unreapable_owned_execution", 0, 1, 0);
     if (active_job) {
         (void)TerminateJobObject(active_job, CLEANUP_CODE);
@@ -187,7 +187,7 @@ static void fatal_cleanup(void)
     ExitProcess(CLEANUP_CODE);
 }
 
-/* Always reap before returning, even if the initial wait or exit check fails. */
+
 static int join_thread(HANDLE *thread, DWORD expected)
 {
     DWORD result, code = STILL_ACTIVE;
@@ -235,14 +235,14 @@ static DWORD WINAPI waitall_worker(void *argument)
         w->wait_result = WaitForMultipleObjects(3, w->all, TRUE, WAIT_MS);
         if (w->wait_result != WAIT_OBJECT_0) {
             w->error = w->wait_result == WAIT_FAILED ? GetLastError() : ERROR_SUCCESS;
-            /* An unexpected abandoned success still conveys ownership. */
+
             if (w->wait_result >= WAIT_ABANDONED_0 && w->wait_result < WAIT_ABANDONED_0 + 3)
                 (void)ReleaseMutex(w->all[2]);
             return 21;
         }
         if (!ReleaseMutex(w->all[2])) { w->error = GetLastError(); return 22; }
         completed = InterlockedIncrement(&w->progress);
-        /* Signal after the first successful WaitAll AND ReleaseMutex. */
+
         if (completed == 1 && !SetEvent(w->ready)) { w->error = GetLastError(); return 23; }
     }
     return 0;
@@ -321,7 +321,7 @@ static int mutex_after_death(fixture *f)
     else ++totals.normal_mutex;
     if (!api("mutex.after_death.release", ReleaseMutex(f->all[2]))) return 0;
     if (!no_extra_ownership(f->all[2])) return 0;
-    /* Probe availability by acquiring again: abandonment must have cleared. */
+
     result = WaitForSingleObject(f->all[2], WAIT_MS);
     acquired = result == WAIT_OBJECT_0 || result == WAIT_ABANDONED_0;
     if (!equal("mutex.query_again.acquire", result, WAIT_OBJECT_0)) {
@@ -380,7 +380,7 @@ static void interruption_case(void)
         if (!equal("worker.ResumeThread.previous_count", result, 1)) goto done;
         if (!progress_after(&w, thread, suspended_progress)) goto done;
         ++totals.resumed;
-        /* No handshake into the implementation: interrupt an arbitrary live phase. */
+
         Sleep(next_random() & 3u);
         if (!equal("worker.live_before_termination", WaitForSingleObject(thread, 0), WAIT_TIMEOUT)) goto done;
         if (!api("worker.TerminateThread.19", TerminateThread(thread, TERMINATED_CODE))) goto done;
@@ -429,9 +429,9 @@ static void cleanup_process(PROCESS_INFORMATION *process, int assigned)
     close_handle(&process->hProcess);
 }
 
-/* Opt-in failure capture only. The original wait has already failed and stays
- * failed. A short grace leaves the exact owned child available to an external
- * native sampler; it never extends or retries the acceptance deadline. */
+
+
+
 static void diagnose_child_timeout(HANDLE process, HANDLE ready, DWORD child_pid)
 {
     const char *enabled=getenv("WAITALL_DIAGNOSTIC_HOLD_FAILURE");
@@ -513,7 +513,7 @@ static void process_case(void)
         if (!check("process.command_fits", formatted > 0 && (unsigned)formatted < PATH_CHARS - 1,
                    formatted, PATH_CHARS - 2)) goto done;
         previous = read_long(&w.progress);
-        /* No inherited handles. The child opens only its two named events. */
+
         launched = CreateProcessW(executable, command, NULL, NULL, FALSE,
                                  CREATE_SUSPENDED | CREATE_NO_WINDOW, NULL, NULL, &startup, &process);
         if (launched) ++totals.children_created;
@@ -534,7 +534,7 @@ static void process_case(void)
         if (!api("process.GetExitCodeProcess", GetExitCodeProcess(process.hProcess, &code))) goto done;
         if (!equal("process.child_exit_code", code, 0)) goto done;
         totals.child_pairs += iterations;
-        /* This checks the same worker still progresses after fork/child exit. */
+
         if (!progress_after(&w, thread, previous)) goto done;
         completed = 1;
 done:
@@ -556,7 +556,7 @@ static DWORD WINAPI waitany_worker(void *argument)
     InterlockedExchange(&w->armed, 1);
     if (!SetEvent(w->ready)) return 30;
     result = WaitForMultipleObjects(2, w->events, FALSE, BLOCK_MS);
-    /* Any natural exit is a failure in the parent's expected-exit-19 check. */
+
     return result == WAIT_TIMEOUT ? 31 : 32;
 }
 
@@ -587,7 +587,7 @@ static void waitany_case(void)
         if (!equal("waitany.armed_ready", WaitForSingleObject(w.ready, WAIT_MS), WAIT_OBJECT_0)) goto round_done;
         if (!check("waitany.armed_flag", read_long(&w.armed) == 1, read_long(&w.armed), 1)) goto round_done;
         ++totals.waitany_armed;
-        /* Allow blocking, without claiming this establishes native registration. */
+
         Sleep(1u + (next_random() & 3u));
         if (!equal("waitany.live_sample", WaitForSingleObject(thread, 0), WAIT_TIMEOUT)) goto round_done;
         ++totals.waitany_live;
@@ -601,7 +601,7 @@ static void waitany_case(void)
         ++totals.waitany_rounds;
 round_done:
         if (thread) {
-            /* The blocked test has no stop signal: contain only this owned thread. */
+
             api("cleanup.waitany.TerminateThread", TerminateThread(thread, CLEANUP_CODE));
             (void)join_thread(&thread, CLEANUP_CODE);
         }

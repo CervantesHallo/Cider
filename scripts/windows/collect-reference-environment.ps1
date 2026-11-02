@@ -1,6 +1,6 @@
-# Read-only HY2 environment inventory. No driver load, elevation, tests or system changes.
-# PowerShell 5.1+. Run in the independent Windows reference workspace.
-# With no OutputDirectory, writes JSON to stdout; otherwise creates a new uniquely named file.
+
+
+
 [CmdletBinding()]
 param([string] $OutputDirectory)
 
@@ -34,7 +34,7 @@ try {
 $kitVersions = [System.Collections.Generic.List[object]]::new()
 $kitRootRegistered = $null
 try {
-    # The 64-bit view also works when invoked from a 32-bit PowerShell host.
+
     $machine = [Microsoft.Win32.RegistryKey]::OpenBaseKey(
         [Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
     try {

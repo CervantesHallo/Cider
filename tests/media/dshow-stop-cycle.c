@@ -1,10 +1,10 @@
-/* General DirectShow lifecycle check. RenderFile may select another decoder;
- * this alone does not reproduce the KiriKiri WMA DMO drain loop or prove
- * decoded frame correctness. Use wma-dmo-empty-output for that status bug.
- * Build with i686-w64-mingw32-gcc -municode -O2 -o dshow-stop-cycle.exe
- *   dshow-stop-cycle.c -lstrmiids -lole32 -loleaut32 -luuid
- * A watchdog bounds each operation, including Stop and final COM release.
- */
+
+
+
+
+
+
+
 #define COBJMACROS
 #include <windows.h>
 #include <dshow.h>
@@ -91,7 +91,7 @@ int wmain(int argc, WCHAR **argv)
         if (FAILED(hr)) goto cleanup;
         hr = IMediaControl_GetState(control, 1000, &state);
         if (hr != S_OK || state != State_Running) { result = 1; goto cleanup; }
-        /* Allow the decoder to produce output before stopping mid-stream. */
+
         Sleep(150);
         if (i & 1)
         {

@@ -1,21 +1,21 @@
 #!/usr/bin/env swift
-//
-// Generates the Cider app icon.
-//
-//   scripts/make-icon.swift            # -> App/Resources/AppIcon.icns (+ icon-1024.png, out/icon-preview.png)
-//
-// Every slice is redrawn from the vector definition at its native pixel size rather than
-// downscaled from 1024, and the small slices drop the fine detail (specular, glass sheen) and
-// thicken the window frame so the mark still reads at 16pt.
-//
-// Mark: a cider-amber squircle carrying a cream apple whose core is a four-pane sash window —
-// Windows programs inside an Apple machine. Palette matches App/Sources/Cider/Theme.swift.
+
+
+
+
+
+
+
+
+
+
+
 
 import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
-// MARK: - Palette
+
 
 func rgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
     CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
@@ -24,18 +24,18 @@ func rgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
             alpha: alpha)
 }
 
-let tileTop = rgb(0xFFD47F)   // sunlit cider
-let tileMid = rgb(0xE8A33D)   // Theme.accent
+let tileTop = rgb(0xFFD47F)
+let tileMid = rgb(0xE8A33D)
 let tileLow = rgb(0xC9691F)
-let tileBot = rgb(0xAE5119)   // pressed-apple bottom
+let tileBot = rgb(0xAE5119)
 let cream = rgb(0xFDF7EA)
 let creamEdge = rgb(0xD9C49D)
 let leafFill = rgb(0x6E8F3C)
 let stemFill = rgb(0x7A3F14)
 
-// MARK: - Geometry
 
-/// Apple's icon corner: a superellipse (|x|^n + |y|^n = 1), n = 5.
+
+
 func squircle(in r: CGRect, n: Double = 5) -> CGPath {
     let path = CGMutablePath()
     let a = r.width / 2, b = r.height / 2
@@ -52,9 +52,9 @@ func squircle(in r: CGRect, n: Double = 5) -> CGPath {
     return path
 }
 
-/// Apple body in a normalised box, x and y in [-1, 1], y up. No bite: this is a cider apple.
-/// Deep dip between the shoulders and a shallow dip under the base are what make it read as an
-/// apple rather than a blob at 32 pt.
+
+
+
 func applePath() -> CGPath {
     let p = CGMutablePath()
     p.move(to: CGPoint(x: 0, y: 0.46))
@@ -72,7 +72,7 @@ func applePath() -> CGPath {
     return p
 }
 
-/// Stem rising out of the dip; stroked, not filled.
+
 func stemPath() -> CGPath {
     let p = CGMutablePath()
     p.move(to: CGPoint(x: 0.01, y: 0.52))
@@ -80,7 +80,7 @@ func stemPath() -> CGPath {
     return p
 }
 
-/// Leaf off the stem, same normalised space as `applePath`.
+
 func leafPath() -> CGPath {
     let p = CGMutablePath()
     p.move(to: CGPoint(x: 0.09, y: 0.74))
@@ -90,16 +90,16 @@ func leafPath() -> CGPath {
     return p
 }
 
-/// The four sash panes, in the same normalised space. The window fills most of the apple so the
-/// mark reads as a window at a glance and as an apple in silhouette; `bold` thickens the frame
-/// for the small slices, where a hairline mullion would disappear.
+
+
+
 func panes(bold: Bool) -> [CGRect] {
     let box = CGRect(x: -0.67, y: -0.80, width: 1.34, height: 1.20)
     let border: CGFloat = bold ? 0.15 : 0.11
     let bar: CGFloat = bold ? 0.14 : 0.10
     let inner = box.insetBy(dx: border, dy: border)
     let colW = (inner.width - bar) / 2
-    let topH = (inner.height - bar) / 2         // near-square panes survive the small slices
+    let topH = (inner.height - bar) / 2
     let botH = topH
     let xs = [inner.minX, inner.maxX - colW]
     return xs.flatMap { x in
@@ -108,12 +108,12 @@ func panes(bold: Bool) -> [CGRect] {
     }
 }
 
-// MARK: - Drawing
+
 
 func drawIcon(size: Int) -> CGImage {
     let s = CGFloat(size)
-    let detail = size >= 128          // specular, glass sheen, rim light
-    let bold = size < 64              // thicker window frame so it survives at 16/32 pt
+    let detail = size >= 128
+    let bold = size < 64
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
                         bytesPerRow: 0, space: space,
@@ -121,12 +121,12 @@ func drawIcon(size: Int) -> CGImage {
     ctx.setAllowsAntialiasing(true)
     ctx.interpolationQuality = .high
 
-    // macOS icon grid: the body is 824/1024 of the canvas, leaving room for the baked shadow.
+
     let inset = s * 100.0 / 1024.0
     let body = CGRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
     let tile = squircle(in: body)
 
-    // Baked drop shadow under the tile.
+
     ctx.saveGState()
     ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.014), blur: s * 0.035,
                   color: rgb(0x2B1405, 0.34))
@@ -135,7 +135,7 @@ func drawIcon(size: Int) -> CGImage {
     ctx.fillPath()
     ctx.restoreGState()
 
-    // Tile gradient.
+
     ctx.saveGState()
     ctx.addPath(tile)
     ctx.clip()
@@ -146,7 +146,7 @@ func drawIcon(size: Int) -> CGImage {
                            end: CGPoint(x: body.midX, y: body.minY), options: [])
 
     if detail {
-        // Soft specular in the upper left, the way a glass of cider catches window light.
+
         let spec = CGGradient(colorsSpace: space,
                               colors: [rgb(0xFFFFFF, 0.18), rgb(0xFFFFFF, 0)] as CFArray,
                               locations: [0, 1])!
@@ -157,7 +157,7 @@ func drawIcon(size: Int) -> CGImage {
                                endCenter: CGPoint(x: body.minX + body.width * 0.28,
                                                   y: body.maxY - body.height * 0.18),
                                endRadius: body.width * 0.62, options: [])
-        // Inner rim: light along the top edge, shadow along the bottom.
+
         ctx.setLineWidth(max(1, s * 0.004))
         ctx.addPath(squircle(in: body.insetBy(dx: s * 0.002, dy: s * 0.002)))
         ctx.replacePathWithStrokedPath()
@@ -171,13 +171,13 @@ func drawIcon(size: Int) -> CGImage {
     }
     ctx.restoreGState()
 
-    // Mark transform: normalised apple space -> tile, sized to ~62% of the body, nudged up for the leaf.
+
     let scale = body.width * 0.66 / 2
     let cx = body.midX
     let cy = body.midY - body.height * 0.035
     var xf = CGAffineTransform(translationX: cx, y: cy).scaledBy(x: scale, y: scale)
 
-    // Apple with the panes knocked out (even-odd), so the cider shows through the glass.
+
     let mark = CGMutablePath()
     mark.addPath(applePath(), transform: xf)
     let radius = (bold ? 0.045 : 0.032) * scale
@@ -198,7 +198,7 @@ func drawIcon(size: Int) -> CGImage {
     ctx.restoreGState()
 
     if detail {
-        // Glass sheen across the panes only.
+
         ctx.saveGState()
         let glass = CGMutablePath()
         for pane in panes(bold: bold) {
@@ -218,8 +218,8 @@ func drawIcon(size: Int) -> CGImage {
         ctx.restoreGState()
     }
 
-    // Stem and leaf sit above the dip, in their own colours so they read against both the cream
-    // body and the amber tile without needing a knockout gap.
+
+
     ctx.saveGState()
     ctx.addPath(stemPath().copy(using: &xf)!)
     ctx.setStrokeColor(stemFill)
@@ -243,7 +243,7 @@ func drawIcon(size: Int) -> CGImage {
     return ctx.makeImage()!
 }
 
-// MARK: - Output
+
 
 func writePNG(_ image: CGImage, to url: URL) {
     guard let dst = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString,
@@ -263,7 +263,7 @@ for dir in [resources, out, iconset] {
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 }
 
-// Native render per pixel size; .icns slices reuse them.
+
 let sizes = [16, 32, 64, 128, 256, 512, 1024]
 var rendered: [Int: CGImage] = [:]
 for size in sizes { rendered[size] = drawIcon(size: size) }
@@ -280,7 +280,7 @@ for (name, size) in slices {
 }
 writePNG(rendered[1024]!, to: resources.appendingPathComponent("icon-1024.png"))
 
-// Contact sheet: the real pixel sizes over light, mid and dark, to judge small-size legibility.
+
 do {
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     let row = [512, 256, 128, 64, 32, 16]

@@ -29,8 +29,8 @@ import Testing
             usleep(50_000)
         }
         #expect(!Spawn.isAwaitingDetachedReap(pid))
-        // Wait for actual reaper ownership to finish before observing ECHILD;
-        // proc_pidinfo can already hide a zombie that still belongs to waitpid.
+
+
         var status: Int32 = 0
         #expect(waitpid(pid, &status, WNOHANG) == -1)
         #expect(errno == ECHILD)

@@ -1,25 +1,25 @@
-/* Standard Windows renderer resize, v1 (copied from owner-transition v2). Console entry point; link d3d11,
- * dxgi and uuid. No private Wine/Native exports, shaders, helper DLLs or hooks.
- *
- * Host:     client.exe --host C:\CiderTests\opposite.exe <32 hex nonce>
- * Renderer: peer.exe --renderer <8 hex Root2> <32 lowercase hex nonce>
- *           <8 hex read handle> <8 hex write handle>
- * Renderer owns Root1/A/B; controller owns Root2. Phase 0 bootstraps their
- * actual USER identities over the same 80-byte ordinary pipe before any D3D.
- * Wire integers use Windows little endian. Nonce halves are parsed as two
- * consecutive 16-digit hexadecimal integers. pattern 1 = A red / B blue;
- * pattern 2 = A blue / B red; pattern 3 = A red / B red;
- * pattern 0 = bootstrap or phase 4 GPU drain / local COM release / owned
- * child destruction. Root1 lives until the final externally gated ACK.
- *
- * The external parent owns PNG/Native-marker acceptance and a 210 s watchdog.
- * In-process clocks bound polling, not an uninterruptible driver/COM call.
- * All such calls have before/after budget observations. Work is <=150 s,
- * total <=180 s, with a separate <=10 s failure cleanup allowance. Neither
- * COM Release nor process exit proves Native ownership zero or display proof.
- * No success path uses TerminateProcess. A failure may attempt it once, only
- * against the PROCESS_INFORMATION returned by this host's CreateProcessW.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0601
 #endif
@@ -77,7 +77,7 @@ typedef struct target {
     ID3D11RenderTargetView *rtv;
     D3D11_MAPPED_SUBRESOURCE mapping;
     BOOL mapped;
-    UINT width, height; /* last validated actual backbuffer GetDesc, not the request */
+    UINT width, height;
 } target;
 
 typedef struct gpu_state {
@@ -96,9 +96,9 @@ static char nonce_text[33];
 static wchar_t title[80];
 static uint64_t nonce_words[2];
 static DWORD self_pid, host_pid, renderer_pid;
-/* Active/expected aliases never authorize destruction. Root1 and child_owners
- * belong only to renderer; root2_owner belongs only to host. Record every
- * CreateWindow result in its owner slot BEFORE canonicalization/post-clock. */
+
+
+
 static HWND root, roots[2], root1_owner, root2_owner, children[2], child_owners[2];
 static uint32_t root_id, root_ids[2], child_ids[2];
 static const wchar_t inactive_title[] = L"Cider renderer inactive";
@@ -119,10 +119,10 @@ static BOOL local_released, gpu_drained, peer_release_reported;
 static BOOL kernel_signaled, joined_zero, force_attempted, force_succeeded;
 static DWORD joined_exit = STILL_ACTIVE;
 
-/* Every emitted record is exactly one WriteFile including its newline. raw[]
- * values are documented at their call sites; HRESULT always preserves the
- * actual signed 32-bit value, including positive DXGI status codes. A partial
- * stdout write is sticky and is never repaired by splitting the record. */
+
+
+
+
 static BOOL record(const char *event, const char *label, BOOL ok, HRESULT hr,
                    uint64_t a, uint64_t b, uint64_t c, uint64_t d)
 {
@@ -251,7 +251,7 @@ static BOOL close_owned(HANDLE *handle, const char *label)
     (void)budget();
     closed = CloseHandle(old);
     error = closed ? 0 : GetLastError();
-    if (closed) *handle = NULL; /* ownership changes BEFORE post-clock/log */
+    if (closed) *handle = NULL;
     else io_bad = TRUE;
     return note("close", label, closed, closed ? S_OK : winhr(error),
                 (uint64_t)(uintptr_t)old, error, closed, 0);
@@ -333,8 +333,8 @@ static BOOL parse_nonce(const char *text)
     return TRUE;
 }
 
-/* HWNDs are USER handles with a fixed 32-bit wire value. Accept only the
- * documented zero/sign extensions, never an arbitrary truncated pointer. */
+
+
 static BOOL window_id(HWND window, uint32_t *id)
 {
     uintptr_t raw = (uintptr_t)window;
@@ -412,9 +412,9 @@ static BOOL peer_alive(void)
                 wait == WAIT_FAILED ? winhr(error) : S_OK, wait, error, 0, 0);
 }
 
-/* Gate polling must service USER messages without flooding/draining stdout
- * with successful identity records on every 5 ms iteration. Full birth/PID
- * validation still occurs at every phase boundary, in both processes. */
+
+
+
 static BOOL probe_peer_alive(void)
 {
     DWORD wait, error;
@@ -515,9 +515,9 @@ static BOOL verify_roots(void)
                 scan.count, (uint64_t)(uintptr_t)scan.match, root_id, error);
 }
 
-/* The host changes only its expected token identity before waiting. The
- * renderer makes exactly four ordinary SetParent calls over the whole run.
- * No driver refresh, re-install, COM transfer, or device/context/swapchain reconstruction occurs. */
+
+
+
 static BOOL expect_phase_root(unsigned int phase)
 {
     unsigned int index = phase == 2 ? 1 : 0;
@@ -549,7 +549,7 @@ static BOOL reparent_children(unsigned int phase)
               !wcscmp(old_title, inactive_title), length ? S_OK : winhr(GetLastError()),
               old_id, root_id, (uint64_t)(unsigned int)length, 0)) return FALSE;
     if (!budget()) return FALSE;
-    previous_visibility = ShowWindow(old, SW_HIDE); /* return = previous state */
+    previous_visibility = ShowWindow(old, SW_HIDE);
     if (!note("reparent", "old-root-ShowWindow-hide-return", TRUE, S_OK,
               old_id, previous_visibility, SW_HIDE, 0) || !budget()) return FALSE;
     visible = IsWindowVisible(old);
@@ -573,7 +573,7 @@ static BOOL reparent_children(unsigned int phase)
                   child_ids[i], (uint64_t)(uintptr_t)actual, old_id, i) || !budget()) return FALSE;
         SetLastError(0);
         previous = SetParent(children[i], root);
-        error = GetLastError(); /* nonzero on a non-NULL success is retained, not invented failure */
+        error = GetLastError();
         if (!note("reparent", "ordinary-SetParent-returned-old-parent", previous == old,
                   previous ? S_OK : winhr(error), child_ids[i],
                   (uint64_t)(uintptr_t)previous, root_id, error) || !budget()) return FALSE;
@@ -584,8 +584,8 @@ static BOOL reparent_children(unsigned int phase)
         if (!note("reparent", "after-SetParent-actual-new-ancestor", actual == root, S_OK,
                   child_ids[i], (uint64_t)(uintptr_t)actual, root_id, i) || !budget()) return FALSE;
     }
-    /* Both ordinary SetParent calls have completed before changing geometry.
-     * The renderer may size borrowed Root2, but never acquires destruction ownership. */
+
+
     {
         RECT outer = {0, 0, 540, 300}, client = {0};
         LONG_PTR style, exstyle;
@@ -630,7 +630,7 @@ static BOOL reparent_children(unsigned int phase)
         if (!note("resize-window", "resized-child-slot-220x120", changed,
                   changed ? S_OK : winhr(error), child_ids[i], i ? 270 : 10, 10, error)) return FALSE;
     }
-    return verify_births(); /* full window tree/owner/geometry check follows before render/report */
+    return verify_births();
 }
 
 static BOOL verify_windows(BOOL children_exist)
@@ -774,8 +774,8 @@ static BOOL send_message(const pipe_message80 *message)
     if (!note("token", "phase-report-token-root-pattern", !memcmp(&message->token, &expected, sizeof(expected)),
               S_OK, message->token.phase, message->token.pattern, message->token.root,
               sizeof(message->token)) || !budget()) return FALSE;
-    /* Each fresh 4096-byte pipe carries only 5*80 bytes in total. A single
-     * synchronous 80-byte write cannot fill it, even if its reader stalls. */
+
+
     sent = WriteFile(output_pipe, message, sizeof(*message), &wrote, NULL);
     error = sent ? 0 : GetLastError();
     if (sent && wrote == sizeof(*message)) ++pipe_sends;
@@ -807,7 +807,7 @@ static BOOL receive_message(pipe_message80 *message, unsigned int phase)
         if (!budget()) return FALSE;
         read = ReadFile(input_pipe, (BYTE *)message + offset, request, &got, NULL);
         error = read ? 0 : GetLastError();
-        if (read && got <= request) offset += got; /* ledger before clock */
+        if (read && got <= request) offset += got;
         if (!read || !got || got > request) {
             io_bad = TRUE;
             return note("pipe", "bounded-partial-read", FALSE, read ? E_FAIL : winhr(error),
@@ -818,8 +818,8 @@ static BOOL receive_message(pipe_message80 *message, unsigned int phase)
     ++pipe_receives;
     if (!phase && !strcmp(role, "host")) {
         const capture_token64 *t = &message->token;
-        /* Root2/PIDs/births come from the host's actual owned objects, never
-         * from a bootstrap claim. New USER values are only borrowed aliases. */
+
+
         expected.root = t->root; expected.child_a = t->child_a; expected.child_b = t->child_b;
         if (!note("bootstrap", "bootstrap-envelope-bound-to-actual-PI",
                   pipe_receives == 1 && !message->sequence && message->flags == BOOTSTRAP &&
@@ -834,9 +834,9 @@ static BOOL receive_message(pipe_message80 *message, unsigned int phase)
         root_ids[0] = t->root; child_ids[0] = t->child_a; child_ids[1] = t->child_b;
         root = roots[0] = window_from_id(root_ids[0]); root_id = root_ids[0];
         children[0] = window_from_id(child_ids[0]); children[1] = window_from_id(child_ids[1]);
-        /* No D3D objects exist yet. Independently query IsWindow, top-level
-         * roots, owner PIDs, child parents/ancestors and actual process births
-         * before permitting the exact echo that unlocks renderer D3D setup. */
+
+
+
         if (!verify_births() || !verify_windows(TRUE) ||
             !record("bootstrap", "bootstrap-actual-owner-tree-verified", TRUE, S_OK,
                     root_ids[0], root_ids[1], renderer_pid, host_pid)) return FALSE;
@@ -890,7 +890,7 @@ static BOOL ready_and_gate(unsigned int phase)
     BOOL ok = FALSE, result;
     DWORD wrote = 0, error;
     if (!healthy() || !pump()) return FALSE;
-    start = elapsed_ms; /* includes gate preflight and ready CREATE/Write/Flush/Close */
+    start = elapsed_ms;
     if (!gate_path(path, sizeof(path) / sizeof(path[0]), L"gate", phase)) return FALSE;
     {
         DWORD attributes = GetFileAttributesW(path);
@@ -1026,8 +1026,8 @@ static BOOL gpu_complete(gpu_state *gpu, HRESULT *actual_hr)
     }
 }
 
-/* All descriptors come from the retained actual interfaces. Requests are only
- * acceptance constraints; GetDesc supplies dimensions for the CPU read bounds. */
+
+
 static BOOL describe_swap(gpu_state *gpu, unsigned int i, const char *label, UINT width, UINT height)
 {
     target *t = &gpu->targets[i];
@@ -1157,10 +1157,10 @@ static BOOL readable_mapping(const D3D11_MAPPED_SUBRESOURCE *mapping, UINT width
     if (at > UINTPTR_MAX - span)
         return record("gpu", "map-range-overflow", FALSE, E_FAIL, at, span, 0, 0);
     end = at + span;
-    /* Map(READ) owns a CPU-accessible resource until Unmap. Host Metal memory
-     * may not be represented in Wine's VirtualQuery view registry. That separate
-     * metadata limitation is not a precondition of the D3D11 data contract; the
-     * actual bounded pixel loads below remain the readback proof. */
+
+
+
+
     return record("gpu", "map-bounded-CPU-range", end > at, S_OK,
                   span, mapping->RowPitch, at, end);
 }
@@ -1215,7 +1215,7 @@ static BOOL render_frame(gpu_state *gpu, unsigned int index, unsigned int phase,
             if (!budget()) return FALSE;
             hr = ID3D11DeviceContext_Map(gpu->context, (ID3D11Resource *)t->staging, 0,
                                         D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &t->mapping);
-            if (SUCCEEDED(hr)) t->mapped = TRUE; /* MUST precede post-clock */
+            if (SUCCEEDED(hr)) t->mapped = TRUE;
             ++attempts;
             if (!budget()) return FALSE;
             if (elapsed_ms >= map_limit)
@@ -1228,12 +1228,12 @@ static BOOL render_frame(gpu_state *gpu, unsigned int index, unsigned int phase,
                 return record("gpu", "Map-READ-readiness-deadline", FALSE, hr,
                               index, attempts, map_limit, elapsed_ms);
             if (!pump() || !budget()) return FALSE;
-            Sleep(1); /* yield only; the next actual Map grants readiness */
+            Sleep(1);
         } while (TRUE);
     }
     if (!note("gpu", "actual-Map-READ", SUCCEEDED(hr), hr, index, t->mapping.RowPitch,
               (uint64_t)(uintptr_t)t->mapping.pData, t->mapped)) return FALSE;
-    if (!readable_mapping(&t->mapping, t->width, t->height)) return FALSE; /* cleanup owns Unmap */
+    if (!readable_mapping(&t->mapping, t->width, t->height)) return FALSE;
     for (y = 0; y < t->height; ++y) {
         const BYTE *row = (const BYTE *)t->mapping.pData + (size_t)y * t->mapping.RowPitch;
         for (x = 0; x < t->width; ++x) {
@@ -1247,7 +1247,7 @@ static BOOL render_frame(gpu_state *gpu, unsigned int index, unsigned int phase,
     crc ^= UINT32_MAX; expected_crc ^= UINT32_MAX;
     pixels_ok = tested == t->width * t->height && !mismatches && crc == expected_crc;
     if (pixels_ok) ++readbacks_done;
-    /* Always unmap this successful Map, even after a failed/late observation. */
+
     (void)budget();
     ID3D11DeviceContext_Unmap(gpu->context, (ID3D11Resource *)t->staging, 0);
     t->mapped = FALSE;
@@ -1276,9 +1276,9 @@ static BOOL render_frame(gpu_state *gpu, unsigned int index, unsigned int phase,
     } \
 } while (0)
 
-/* Resize returns only the six owned old target references. The remaining
- * device/context/query/swapchain owners stay in their original slots throughout.
- * A late/failed observation never erases a successfully acquired/released owner. */
+
+
+
 #define DROP_RESIZE_COM(pointer, interface_name, label, index) do { \
     if ((pointer) != NULL) { \
         ULONG remaining; \
@@ -1299,7 +1299,7 @@ static BOOL resize_gpu(gpu_state *gpu)
         !note("resize-gpu", "resize-old-targets-not-mapped", !gpu->targets[0].mapped && !gpu->targets[1].mapped &&
               !resize_calls && !resize_releases && !releases_done, S_OK,
               gpu->targets[0].mapped, gpu->targets[1].mapped, resize_calls, releases_done) || !budget()) return FALSE;
-    ID3D11DeviceContext_ClearState(gpu->context); /* release any context-held old RTV references */
+    ID3D11DeviceContext_ClearState(gpu->context);
     if (!note("resize-gpu", "resize-unbind-ClearState", TRUE, S_OK, 0, 0, 0, 0) ||
         !gpu_complete(gpu, &hr) ||
         !note("resize-gpu", "resize-actual-completion-before-old-releases", hr == S_OK, hr,
@@ -1324,9 +1324,9 @@ static BOOL resize_gpu(gpu_state *gpu)
         if (!budget()) return FALSE;
         hr = IDXGISwapChain_ResizeBuffers(t->swap, 2, RESIZED_WIDTH, RESIZED_HEIGHT,
                                          DXGI_FORMAT_B8G8R8A8_UNORM, 0);
-        ++resize_calls; /* actual call, including a failed or late result */
-        /* GetDesc is observed even on an HRESULT failure; its outcome is not
-         * a replacement for ResizeBuffers success. No call is ever retried. */
+        ++resize_calls;
+
+
         {
             BOOL resized = note("resize-gpu", "actual-ResizeBuffers-once-per-swapchain",
                 SUCCEEDED(hr) && before == gpu->swap_identity[i] && (uintptr_t)t->swap == before,
@@ -1407,8 +1407,8 @@ static BOOL destroy_owned(HWND *window, const char *label)
     owned = tid && pid == self_pid && tid == GetCurrentThreadId();
     (void)note("window", "destroy-slot-actual-self-owner", owned, tid ? S_OK : winhr(error),
                (uint64_t)(uintptr_t)old, pid, self_pid, tid);
-    /* A sticky late/failed clock rejects acceptance, but must not suppress a
-     * real owner's partial-setup cleanup. Never destroy a mismatched owner. */
+
+
     if (!owned) return FALSE;
     (void)budget();
     destroyed = DestroyWindow(old);
@@ -1423,7 +1423,7 @@ static BOOL renderer_main(char **argv)
     static const wchar_t class_name[] = L"CiderRendererResizeV1";
     gpu_state gpu;
     WNDCLASSEXW wc;
-    HINSTANCE instance = NULL; /* borrowed, never FreeLibrary */
+    HINSTANCE instance = NULL;
     uint32_t read_id = 0, write_id = 0;
     unsigned int phase, i;
     BOOL complete = FALSE, registered = FALSE, result;
@@ -1434,15 +1434,15 @@ static BOOL renderer_main(char **argv)
     {
         BOOL read_parsed = parse_id(argv[4], &read_id);
         BOOL write_parsed = parse_id(argv[5], &write_id);
-        /* Retain each valid inherited owner independently, including a
-         * partially malformed command. An alias is never double-owned. */
+
+
         if (read_parsed) input_pipe = (HANDLE)(uintptr_t)read_id;
         if (write_parsed && write_id != read_id) output_pipe = (HANDLE)(uintptr_t)write_id;
         result = parse_id(argv[2], &root_ids[1]);
         if (!record("arguments", "renderer-canonical-handles", result && read_parsed && write_parsed &&
                     read_id != write_id, S_OK, root_ids[1], read_id, write_id, 0)) goto done;
     }
-    roots[1] = window_from_id(root_ids[1]); /* borrowed foreign root, never destroyed here */
+    roots[1] = window_from_id(root_ids[1]);
     if (!budget()) goto done;
     {
         DWORD kind = GetFileType(input_pipe);
@@ -1477,7 +1477,7 @@ static BOOL renderer_main(char **argv)
               instance ? S_OK : winhr(error), (uint64_t)(uintptr_t)instance, error, 0, 0)) goto done;
     wc.cbSize = sizeof(wc); wc.lpfnWndProc = window_proc; wc.hInstance = instance;
     wc.lpszClassName = class_name;
-    /* Borrowed stock brush: define fixture background in Win32, not by theme. */
+
     wc.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
     if (!note("window", "class-borrowed-white-background", wc.hbrBackground != NULL,
               wc.hbrBackground ? S_OK : E_FAIL, (uint64_t)(uintptr_t)wc.hbrBackground, WHITE_BRUSH, 0, 0)) goto done;
@@ -1499,7 +1499,7 @@ static BOOL renderer_main(char **argv)
                                      20, 20, outer.right - outer.left, outer.bottom - outer.top,
                                      NULL, NULL, instance, NULL);
         error = root1_owner ? 0 : GetLastError();
-        root = roots[0] = root1_owner; /* owner already retained before canonicalization */
+        root = roots[0] = root1_owner;
         result = root1_owner && window_id(root1_owner, &root_ids[0]); root_id = root_ids[0];
         if (!note("window", "create-renderer-owned-root1", result,
                   root1_owner ? S_OK : winhr(error), root_ids[0], error, 440, 240)) goto done;
@@ -1552,7 +1552,7 @@ static BOOL renderer_main(char **argv)
             !verify_windows(TRUE) || !verify_births() ||
             !record("reparent", "phase-echo-complete-before-next-root", TRUE, S_OK,
                     phase, root_id, reply.sequence, 0)) goto done;
-        ++phases_done; /* COM resources stayed owned throughout the gate */
+        ++phases_done;
     }
     phase_now = 4;
     if (!release_gpu(&gpu, &hr) || !verify_windows(TRUE) || !verify_births() ||
@@ -1581,7 +1581,7 @@ static BOOL renderer_main(char **argv)
                       hr, phases_done, swaps_done, readbacks_done, presents_done);
 done:
     start_cleanup();
-    /* Even partially successful setup/Map calls retain their exact ownership. */
+
     if (!local_released) (void)release_gpu(&gpu, &hr);
     (void)close_owned(&input_pipe, "renderer-read-pipe");
     (void)close_owned(&output_pipe, "renderer-write-pipe");
@@ -1660,9 +1660,9 @@ static BOOL make_pipe(HANDLE *read_end, HANDLE *write_end, HANDLE *parent_end, c
                 changed ? S_OK : winhr(error), (uint64_t)(uintptr_t)*parent_end, error, 0, 0);
 }
 
-/* joined_zero can only be set from this actual owned PI wait + exit query.
- * Failure cleanup still records a signaled nonzero child without claiming it
- * satisfied the successful kernel-join contract. */
+
+
+
 static BOOL join_owned(PROCESS_INFORMATION *pi, uint64_t limit, BOOL require_zero)
 {
     ULONGLONG raw_start = GetTickCount64();
@@ -1677,8 +1677,8 @@ static BOOL join_owned(PROCESS_INFORMATION *pi, uint64_t limit, BOOL require_zer
         if (!cleaning) {
             if (!pump() || !budget()) return FALSE;
         } else {
-            /* Even with a sticky failed clock, perform an actual nonblocking
-             * PI wait after force. Never infer a join from TerminateProcess. */
+
+
             (void)pump();
             (void)budget();
         }
@@ -1702,10 +1702,10 @@ static BOOL join_owned(PROCESS_INFORMATION *pi, uint64_t limit, BOOL require_zer
             raw_now = GetTickCount64();
             if (elapsed_ms >= limit || elapsed_ms >= TOTAL_MS || raw_now < raw_start ||
                 raw_now - raw_start >= allowance || ++cleanup_polls >= 1000) return FALSE;
-            /* Independent finite count/tick bound permits a real post-force
-             * join even after a QPC failure. The failed clock stays sticky.
-             * Still service driver RPCs on every iteration; never Sleep/wait
-             * for the whole grace interval without dispatching messages. */
+
+
+
+
             (void)budget();
             wait = MsgWaitForMultipleObjectsEx(0, NULL, 5, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             error = wait == WAIT_FAILED ? GetLastError() : 0;
@@ -1736,7 +1736,7 @@ static BOOL host_main(char **argv)
     HANDLE heap = NULL;
     BOOL attributes_ready = FALSE, registered = FALSE, launched = FALSE, complete = FALSE;
     BOOL result;
-    HINSTANCE instance = NULL; /* borrowed GetModuleHandleW result: never FreeLibrary */
+    HINSTANCE instance = NULL;
     DWORD error, actual_pid;
     unsigned int i, phase;
     int n;
@@ -1751,7 +1751,7 @@ static BOOL host_main(char **argv)
               instance ? S_OK : winhr(error), (uint64_t)(uintptr_t)instance, error, 0, 0)) goto done;
     wc.cbSize = sizeof(wc); wc.lpfnWndProc = window_proc; wc.hInstance = instance;
     wc.lpszClassName = class_name;
-    /* Borrowed stock brush: define fixture background in Win32, not by theme. */
+
     wc.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH);
     if (!note("window", "class-borrowed-white-background", wc.hbrBackground != NULL,
               wc.hbrBackground ? S_OK : E_FAIL, (uint64_t)(uintptr_t)wc.hbrBackground, WHITE_BRUSH, 0, 0)) goto done;
@@ -1827,7 +1827,7 @@ static BOOL host_main(char **argv)
                             NULL, L"C:\\CiderTests", &startup.StartupInfo, &pi);
     error = result ? 0 : GetLastError();
     if (result) {
-        launched = TRUE; renderer_pid = pi.dwProcessId; peer_process = pi.hProcess; /* borrowed alias */
+        launched = TRUE; renderer_pid = pi.dwProcessId; peer_process = pi.hProcess;
     }
     if (!note("process", "ordinary-CreateProcessW-owned-peer", result && pi.hProcess && pi.hThread &&
               pi.dwProcessId && pi.dwThreadId && pi.dwProcessId != self_pid,
@@ -1853,30 +1853,30 @@ static BOOL host_main(char **argv)
     for (phase = 1; phase <= 4; ++phase) {
         pipe_message80 message;
         phase_now = phase;
-        /* This changes only the expected identity. Renderer can still be
-         * checking the previous echo/tree; do not inspect the new tree until
-         * its complete phase report arrives. Root2 was known before spawn. */
+
+
+
         if (!expect_phase_root(phase)) goto done;
         if (!receive_message(&message, phase) || !verify_windows(phase < 4) || !verify_births()) goto done;
         if (phase < 4) {
             ++peer_frame_reports; peer_frames_reported += 2;
             peer_readbacks_reported += 2; peer_presents_reported += 2;
         } else {
-            peer_release_reported = TRUE; /* an authenticated local report, not Native proof */
+            peer_release_reported = TRUE;
             if (!record("release", "host-observed-child-absence-root1-live-renderer-alive", TRUE, S_OK,
                         root_ids[0], child_ids[0], child_ids[1], renderer_pid)) goto done;
-            /* Borrowed children are already absent. Host never destroys them. */
+
         }
         if (!ready_and_gate(phase) || !verify_births()) goto done;
         if (!verify_windows(phase < 4)) goto done;
         if (phase == 4 && !pipe_empty(4)) goto done;
-        if (!send_message(&message)) goto done; /* exact actual report echo, after real gate */
+        if (!send_message(&message)) goto done;
         if (!record("reparent", "phase-echo-sent-before-next-root", TRUE, S_OK,
                     phase, root_id, message.sequence, 0)) goto done;
         ++phases_done;
     }
-    /* Renderer may exit immediately after consuming reply 4; no liveness
-     * assertion or pipe peek is allowed here to turn that valid exit into error. */
+
+
     if (!join_owned(&pi, WORK_MS, TRUE)) {
         if (!failures) record("join", "renderer-join-deadline", FALSE,
                               HRESULT_FROM_WIN32(ERROR_TIMEOUT), elapsed_ms, 0, 0, 0);
@@ -1889,7 +1889,7 @@ static BOOL host_main(char **argv)
                       S_OK, phases_done, peer_frame_reports, joined_exit, kernel_signaled);
 done:
     start_cleanup();
-    /* Close every host copy of a child endpoint before cooperative failure wait. */
+
     (void)close_owned(&child_read, "cleanup-child-read-copy");
     (void)close_owned(&child_write, "cleanup-child-write-copy");
     (void)close_owned(&stdout_copy, "cleanup-stdout-copy");
@@ -1915,8 +1915,8 @@ done:
     if (launched && !kernel_signaled)
         record("join", "failure-child-not-actually-joined", FALSE, E_FAIL,
                pi.dwProcessId, force_attempted, force_succeeded, 0);
-    /* No host DestroyWindow of borrowed Root1 or children, even on failure.
-     * Keep our Root2 until an actual PI wait signals the renderer is gone. */
+
+
     if (!launched || kernel_signaled) {
         if (complete) {
             BOOL present;
@@ -1949,7 +1949,7 @@ done:
     }
     (void)close_owned(&pi.hThread, "PI-thread-handle");
     (void)close_owned(&pi.hProcess, "PI-process-handle");
-    peer_process = pi.hProcess; /* preserve failed close ownership; no second alias close */
+    peer_process = pi.hProcess;
     return complete && !failures && !io_bad && !force_attempted;
 }
 
@@ -1958,7 +1958,7 @@ int main(int argc, char **argv)
     BOOL result = FALSE, got;
     DWORD error;
     self_pid = GetCurrentProcessId();
-    output = GetStdHandle(STD_OUTPUT_HANDLE); /* borrowed */
+    output = GetStdHandle(STD_OUTPUT_HANDLE);
     if (argc > 1 && !strcmp(argv[1], "--renderer")) role = "renderer";
     if (argc == 4 && !strcmp(argv[1], "--host")) (void)parse_nonce(argv[3]);
     else if (argc == 6 && !strcmp(argv[1], "--renderer")) (void)parse_nonce(argv[3]);

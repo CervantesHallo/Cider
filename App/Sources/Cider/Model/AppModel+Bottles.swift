@@ -8,7 +8,7 @@ import CiderSchema
 import CiderStore
 import Foundation
 
-/// Wine's own Windows tools, opened from a bottle's page (CrossOver's "Wine Configuration", "Registry Editor", …).
+
 enum WindowsTool: String, CaseIterable, Identifiable {
     case winecfg, regedit, taskmgr, control, cmd, uninstaller, explorer
     var id: String { rawValue }
@@ -49,12 +49,12 @@ enum WindowsTool: String, CaseIterable, Identifiable {
 extension AppModel {
     func snapshots(of bottle: Bottle) -> [BottleSnapshot] { BottleStore(paths: paths).snapshots(of: bottle) }
 
-    /// Runs a CiderKit operation off the main actor with a busy key and a result message, then refreshes.
+
     private func perform(_ key: String, _ start: String?, bottleID: String? = nil,
                          feedback suppliedFeedback: AppLaunchFeedback? = nil, done: @escaping @Sendable (Bottle?) -> String,
                          _ work: @escaping @Sendable (BottleStore) throws -> Bottle?) {
         let paths = self.paths
-        // Bottle operation keys start with <operation>:<bottle>. Imports have no existing bottle yet.
+
         let scopedID = bottleID ?? key.split(separator: ":").dropFirst().first.map(String.init)
         let activityKey = scopedID.map { "activity:\($0)" }
         guard !busy.contains(key), activityKey.map({ !busy.contains($0) }) ?? true else {
@@ -64,7 +64,7 @@ extension AppModel {
         if let activityKey { busy.insert(activityKey) }
         busy.insert(key)
         if let start { message = start }
-        let feedback = suppliedFeedback ?? feedbackOwner()
+        let feedback = suppliedFeedback ?? AppLaunchFeedback(feedbackGeneration)
         Task {
             defer { busy.remove(key); if let activityKey { busy.remove(activityKey) } }
             do {
@@ -82,9 +82,9 @@ extension AppModel {
         do {
             let activity = try RecipeInstaller.beginActivity(in: bottle)
             message = "正在打开\(tool.title)…"
-            let feedback = feedbackOwner()
+            let feedback = AppLaunchFeedback(feedbackGeneration)
             perform("tool:\(bottle.config.id):\(tool.rawValue)", nil, feedback: feedback,
-                    done: { _ in "已打开\(tool.title)。" }) { [weak self = self] store in
+                    done: { _ in "已打开\(tool.title)。" }) { [weak self] store in
                 try activity.completing {
                     let runner = try store.runner(for: bottle).checkingLaunches { try activity.checkCancellation() }
                     _ = try LaunchPreparation.launch(runner.plan(program: program, arguments: arguments, label: tool.rawValue),
@@ -100,7 +100,7 @@ extension AppModel {
         } catch { message = "启动准备失败：\(error)" }
     }
 
-    /// "运行命令" / "带选项运行": starts a program with arguments; `verbose` records a detailed Wine log.
+
     func runCommand(program: String, arguments: [String], in bottle: Bottle, verbose: Bool) {
         let paths = self.paths
         let key = "activity:\(bottle.config.id)"
@@ -110,7 +110,7 @@ extension AppModel {
         catch { message = "启动准备失败：\(error)"; return }
         busy.insert(key)
         message = "正在启动 \(program)…"
-        let feedback = feedbackOwner()
+        let feedback = AppLaunchFeedback(feedbackGeneration)
         Task {
             defer { busy.remove(key) }
             do {
@@ -122,7 +122,7 @@ extension AppModel {
                     let label = URL(fileURLWithPath: program.replacingOccurrences(of: "\\", with: "/")).deletingPathExtension().lastPathComponent
                     return try LaunchPreparation.launch(runner.plan(program: program, arguments: arguments, label: label,
                                                                     debug: verbose ? .verbose : .default), using: runner,
-                                                        progress: { [weak self = self] step in
+                                                        progress: { [weak self] step in
                         Task { @MainActor in
                             guard let self, (try? activity.checkCancellation()) != nil else { return }
                             feedback.generation = self.updateFeedback(step, owning: feedback.generation)
@@ -156,7 +156,7 @@ extension AppModel {
         }
     }
 
-    /// Saved launchers use the library's same environment, cwd and lifecycle.
+
     func runLauncher(id: String, in bottle: Bottle) {
         let catalogID = "\(bottle.config.id)/launcher/\(id)"
         if let item = items.first(where: { $0.id == catalogID }) {
@@ -173,7 +173,7 @@ extension AppModel {
         }
     }
 
-    /// CrossOver's "Simulate Reboot": `wineboot -r` runs what Windows runs at restart (RunOnce, pending renames).
+
     func simulateReboot(_ bottle: Bottle) {
         perform("reboot:\(bottle.config.id)", "正在模拟重启“\(bottle.config.name)”…", done: { _ in "模拟重启完成。" }) { store in
             try store.simulateReboot(bottle)
@@ -221,7 +221,7 @@ extension AppModel {
         }
     }
 
-    /// Sync is bottle-wide and fixed when wineserver starts, so the bottle is stopped before the change.
+
     func setSync(_ mode: SyncMode, for bottle: Bottle) {
         perform("settings:\(bottle.config.id)", nil, done: { _ in "同步方式已改为 \(mode == .msync ? "msync" : "wineserver")，下次启动生效。" }) { store in
             try store.withOperation(bottle) { current in
@@ -258,7 +258,7 @@ extension AppModel {
         }
     }
 
-    /// Support bundle in ~/Downloads (user name and home path removed), revealed in Finder.
+
     func makeDiagnostics(for bottle: Bottle) {
         let paths = self.paths
         message = "正在生成诊断包…"
@@ -299,8 +299,8 @@ extension AppModel {
         }
     }
 
-    /// Installs a recipe into an existing bottle, or into a new one made from the recipe's hint (`bottleID == nil`).
-    /// Launchers are started afterwards so the user can sign in right away.
+
+
     func installRecipe(_ recipe: Recipe, bottleID: String?) {
         let paths = self.paths
         let db = compat
@@ -379,7 +379,7 @@ extension AppModel {
                     await refresh()
                     try activity.checkCancellation()
                     guard !worker.isCancelled, recipeWorkers[target.config.id]?.owner == owner else { throw CancellationError() }
-                    // Hand ownership to the launch action without its lock being removed by this task's defer.
+
                     if let held = heldActivityKey { busy.remove(held); heldActivityKey = nil }
                     if !outcome.requiresRestart, let program = recipe.launch, let item = items.first(where: {
                         $0.bottleID == bottle.config.id && $0.launchProgram.caseInsensitiveCompare(program) == .orderedSame
@@ -423,8 +423,8 @@ extension AppModel {
         }
     }
 
-    /// Creates a bottle in the installer's language, then runs the installer in it (Japanese galgame installers
-    /// in a Chinese bottle often show mojibake or fail).
+
+
     func installIntoNewBottle(_ url: URL, locale: BottleLocale, name: String) {
         let paths = self.paths
         guard !busy.contains("install") else { message = "另一个安装操作正在进行，请稍候。"; return }
@@ -467,7 +467,7 @@ extension AppModel {
         }
     }
 
-    /// Installs Rosetta through the system's own administrator prompt (the user types the password there).
+
     func installRosetta() {
         message = "正在安装 Rosetta…"
         Task {
@@ -480,7 +480,7 @@ extension AppModel {
         }
     }
 
-    /// Installs an engine package (.tar.xz) or a built engine directory.
+
     func importEngine(_ url: URL) {
         let paths = self.paths
         busy.insert("engine")
@@ -514,12 +514,12 @@ extension AppModel {
         }
     }
 
-    /// The shared index location, including an explicit CIDER_DATA override.
+
     var engineIndex: EngineIndex? {
         CiderResources().engineIndexURL().flatMap { EngineIndex.load(from: $0) }
     }
 
-    /// Downloads, verifies and installs an engine from the index, reporting progress in `engineDownloadProgress`.
+
     func downloadEngine(_ entry: EngineIndex.Entry) {
         let paths = self.paths
         busy.insert("engine")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real packaged CLI -> NSWorkspace -> isolated AppKit fixture -> real bridge."""
+PROGRAM_DESCRIPTION = """Real packaged CLI -> NSWorkspace -> isolated AppKit fixture -> real bridge."""
 import argparse
 import datetime
 import hashlib
@@ -24,7 +24,7 @@ def digest(path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     timestamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -70,8 +70,8 @@ def main():
         require(before == snapshots, "source changed during fixture build; rerun after edits finish")
         build_bin = Path(run(["/usr/bin/swift", "build", "--show-bin-path", "--package-path", HERE / "Fixture"]).stdout.strip())
         actual = REPO / "out/Cider.app/Contents/MacOS"
-        # The Bool ACK protocol must match in all three processes; never call an older
-        # packaged binary a successful test of today's source.
+
+
         newest_ipc = max(path.stat().st_mtime_ns for path in (REPO / "Packages/CiderKit/Sources/CiderIPC").glob("*.swift"))
         sources = {"ciderctl": actual / "ciderctl", "CiderXPCBridge": actual / "CiderXPCBridge"}
         require(all(path.exists() and path.stat().st_mtime_ns >= newest_ipc for path in sources.values()),
@@ -98,7 +98,7 @@ def main():
             signed = run(["/usr/bin/codesign", "-d", "--verbose=4", "-r-", path])
             report["signatures"][name] = signed.stdout + signed.stderr
             require("runtime" in report["signatures"][name], "fixture component lacks hardened runtime")
-        description = fixture_mode("--describe-fixture")  # Metadata only; does not start NSApplication or register launchd.
+        description = fixture_mode("--describe-fixture")
         label = description["label"]
         require(Path(description["bundle"]).resolve() == bundle.resolve(), "fixture bundle canonical path escaped")
         require(Path(description["root"]).resolve() == (home / "AppSupport").resolve(), "fixture data root escaped")
@@ -158,8 +158,8 @@ def main():
             try:
                 fixture_mode("--unregister-fixture")
                 if job().returncode == 0:
-                    # A canonicalization regression can change the derived label after root
-                    # creation. Clean only the recorded job after verifying its private plist.
+
+
                     file = home / "AppSupport/State/XPC" / (label + ".plist")
                     specification = plistlib.loads(file.read_bytes())
                     arguments = specification["ProgramArguments"]

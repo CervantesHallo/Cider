@@ -35,7 +35,7 @@ extension CatalogApp {
         return nil
     }
 
-    /// Steam's App ID for Steam games.
+
     var steamAppID: String? { if case .steamGame(let id, _) = kind { return id }; return nil }
 }
 
@@ -70,14 +70,14 @@ struct EnvironmentStatus: Sendable {
     var ready: Bool { rosetta && !engines.isEmpty }
 }
 
-/// Pure event-path filtering; normal FSEvents paths need no Foundation URL work.
+
 enum LibraryFileEvents {
     static func isRelevant(_ path: String, bottleRoot: String) -> Bool {
         if path.hasSuffix(".acf") || path.hasSuffix(".lnk") || path.hasSuffix("cider-bottle.json") || path.hasSuffix("libraryfolders.vdf")
             || path.contains("/Data/") || path.hasSuffix("/Data") || path.hasSuffix("/Data/")
             || path.contains("/librarycache/") || path.hasSuffix("/Bottles") || path.hasSuffix("/Bottles/") { return true }
-        // NSString performs literal path-marker searches without Swift's
-        // grapheme traversal. Only actual dot segments need URL normalization.
+
+
         let raw = path as NSString
         if !raw.hasPrefix("/") || raw.range(of: "/./").location != NSNotFound || raw.range(of: "/../").location != NSNotFound
             || raw.hasSuffix("/.") || raw.hasSuffix("/..") || raw.range(of: "//").location != NSNotFound {
@@ -98,28 +98,28 @@ final class AppModel {
     var items: [LibraryItem] = []
     var bottles: [Bottle] = []
     var environment = EnvironmentStatus()
-    @ObservationIgnored private var feedbackGeneration: UInt64 = 0
+    @ObservationIgnored private(set) var feedbackGeneration: UInt64 = 0
     var message: String? { didSet { feedbackGeneration &+= 1 } }
     var busy: Set<String> = []
-    /// App id → running pids, updated every second from the process scanner.
+
     var running: [String: [pid_t]] = [:]
-    /// Bottles with any live Windows process (including Wine's own services).
+
     var runningBottles: Set<String> = []
-    /// A recipe worker's owner token lets Stop take over its lock without a late defer unlocking another action.
+
     var recipeWorkers: [String: (owner: UUID, task: Task<(Bottle, RecipeInstaller.Result), Error>, completed: Bool)] = [:]
 
     let paths = CiderPaths.standard()
-    /// Compatibility data (bundled + user data directory) and the verdict for each library item.
+
     var compat = CompatDB()
     var compatDecisions: [String: VerdictDecision] = [:]
-    /// First-run guide: shown once, or whenever Cider cannot run anything yet.
+
     var showWelcome = false
-    /// 0…1 while an engine download runs.
+
     var engineDownloadProgress: Double?
     private var welcomeOffered = false
-    /// Set when a launch was refused by the R3 preflight; shows the route card.
+
     var routeCard: Preflight.Block?
-    /// Session log of the last "运行命令", for "显示日志".
+
     var lastCommandLog: URL?
     private var eventStream: FSEventStreamRef?
     private var scanTimer: Timer?
@@ -152,7 +152,7 @@ final class AppModel {
 
     func isRunning(_ item: LibraryItem) -> Bool { !(running[item.id] ?? []).isEmpty }
 
-    /// Shows the route card for a refused launch, with the routes from the compatibility data.
+
     func showRouteCard(_ block: Preflight.Block) {
         routeCard = Preflight.check(program: block.image, db: compat) ?? block
     }
@@ -162,7 +162,7 @@ final class AppModel {
         return false
     }
 
-    /// The badge for an item: the compatibility database's verdict; the Steam client is verified by Cider itself.
+
     func verdict(for item: LibraryItem) -> Verdict {
         if case .steamClient = item.kind { return .good }
         if isGated(item) { return .unsupported }
@@ -175,7 +175,7 @@ final class AppModel {
         }
     }
 
-    // MARK: Refresh
+
 
     private var upgradedBottles: Set<String> = []
 
@@ -214,7 +214,7 @@ final class AppModel {
         environment = result.2
         compat = result.3
         compatDecisions = result.4
-        // Once per launch at most; people who already have a working setup are not asked again.
+
         if environment.ready && !bottles.isEmpty { UserDefaults.standard.set(true, forKey: WelcomeView.doneKey) }
         if !welcomeOffered, !UserDefaults.standard.bool(forKey: WelcomeView.doneKey) || !environment.ready {
             welcomeOffered = true
@@ -225,8 +225,8 @@ final class AppModel {
         upgradePrefixes()
     }
 
-    /// Brings bottles created by older Cider versions up to the current prefix setup, once per launch, in the
-    /// background (a registry import per bottle; running programs see it at their next start).
+
+
     private var failedPrefixUpgrades: Set<String> = []
 
     private func upgradePrefixes() {
@@ -252,7 +252,7 @@ final class AppModel {
         }
     }
 
-    /// Coalesces bursts of filesystem events (a Steam download touches many files) into one refresh every ≥2 s.
+
     func scheduleRefresh() {
         guard !refreshPending else { return }
         refreshPending = true
@@ -276,7 +276,7 @@ final class AppModel {
                 let startedAt = ProcessInfo.processInfo.systemUptime
                 let task = Task.detached(priority: .utility) { () -> ProcessSnapshot in
                     let processes = ProcessScanner.scan(prefixes: prefixes)
-                    // Preserve the fallback gate for launcher children in this instance's bottles.
+
                     let blocked = processes.filter { Preflight.check(program: $0.windowsImage, db: nil) != nil }
                     if !blocked.isEmpty { ProcessScanner.terminate(blocked, grace: 0) }
                     var map: [String: [pid_t]] = [:]
@@ -299,8 +299,8 @@ final class AppModel {
                 reconcilePendingLaunches(with: snapshot.map)
                 if let gated = snapshot.gated, routeCard == nil { showRouteCard(gated) }
             }
-            // An action needs an observation begun after its dispatch/stop,
-            // rather than a coalesced scan from before the action completed.
+
+
             if let minimumStart, scan.startedAt < minimumStart { continue }
             return snapshot.map
         }
@@ -314,8 +314,8 @@ final class AppModel {
     func ownsFeedback(_ generation: UInt64) -> Bool { feedbackGeneration == generation }
     func feedbackOwner() -> AppLaunchFeedback { AppLaunchFeedback(feedbackGeneration) }
 
-    /// Process observation acknowledges the real app, not Steam's short-lived
-    /// forwarding process. Window visibility is not inferred from a PID.
+
+
     private func reconcilePendingLaunches(with processes: [String: [pid_t]]? = nil) {
         let now = ProcessInfo.processInfo.systemUptime
         let catalogIDs = Set(items.map(\.id))
@@ -334,13 +334,13 @@ final class AppModel {
                 continue
             }
             pendingLaunches.removeValue(forKey: id)
-            // A delayed observation must not overwrite another operation's
-            // feedback or a message the user has already dismissed.
+
+
             _ = updateFeedback(update, owning: pending.feedback)
         }
     }
 
-    // MARK: Monitoring
+
 
     func startMonitoring() {
         guard scanTimer == nil else { return }
@@ -351,15 +351,15 @@ final class AppModel {
         ) { [weak self] _ in Task { @MainActor in self?.scheduleRefresh() } }
         scanTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                // Expiry remains bounded even when a process scan is slow.
+
                 self?.reconcilePendingLaunches()
                 await self?.scanProcesses()
             }
         }
     }
 
-    /// FSEvents on the whole Bottles tree; only changes that can alter the library trigger a refresh:
-    /// Steam app manifests and artwork, shortcuts, and bottles being added or removed.
+
+
     private func startFileEvents() {
         let callback: FSEventStreamCallback = { _, info, count, paths, _, _ in
             guard let info else { return }
@@ -379,7 +379,7 @@ final class AppModel {
         eventStream = stream
     }
 
-    // MARK: Actions
+
 
     func launch(_ item: LibraryItem) { perform(item, action: .start) }
     func launch(_ item: LibraryItem, checking check: @escaping @Sendable () throws -> Void) -> Task<Void, Never>? {
@@ -399,7 +399,7 @@ final class AppModel {
                          preparationActivity inheritedActivity: RecipeInstaller.Activity? = nil) -> Task<Void, Never>? {
         let paths = self.paths
         let snapshot = compat
-        // Catalog aliases can refer to the same executable. Serialize by bottle as well as item.
+
         let bottleKey = "activity:\(item.bottleID)"
         guard !busy.contains(bottleKey) else {
             message = "这个瓶子的操作正在进行，请稍候。"
@@ -545,7 +545,7 @@ final class AppModel {
                     let store = BottleStore(paths: paths)
                     return try ManualInstaller(store: store).start(url, in: try store.bottle(bottleID), activity: activity)
                 }.value
-                // Installation is now a running program. Keep the install indicator, but allow Stop.
+
                 if !busy.contains("stop-bottle:\(bottleID)") { busy.remove(key) }
                 holdsActivity = false
                 let result = try await Task.detached { try running.wait() }.value
@@ -621,7 +621,7 @@ final class AppModel {
                     let bottle = try store.bottle(bottleID)
                     try RecipeInstaller.stoppingInstallations(in: bottle) { try store.runner(for: bottle).killAll() }
                 }.value
-                // Await cancellation so a download/installer cannot start another step after Stop reports success.
+
                 if let interrupted, case .failure(let error) = await interrupted.task.result,
                    !(error is CancellationError) { throw error }
                 _ = updateFeedback("瓶子内的程序已停止。", owning: feedback)
@@ -640,9 +640,9 @@ final class AppModel {
         }
     }
 
-    // MARK: Patches
 
-    /// Patch history lives in the bottle (`.cider/patches/<app>/`) so it travels with bottle exports/snapshots.
+
+
     func patchInstaller(for item: LibraryItem) -> PatchInstaller? {
         guard let root = item.installDirectory, let bottle = bottles.first(where: { $0.config.id == item.bottleID }) else { return nil }
         let key: String
@@ -650,7 +650,7 @@ final class AppModel {
         case .steamGame(let appID, _): key = "steam-\(appID)"
         case .steamClient: key = "steam-client"
         case .program(let target):
-            // Stable across launches (String.hashValue is randomly seeded per process).
+
             let digest = SHA256.hash(data: Data(target.lowercased().utf8))
             key = "program-" + digest.prefix(8).map { String(format: "%02x", $0) }.joined()
         }
@@ -664,7 +664,7 @@ final class AppModel {
         guard !isGated(item) else { message = "这个游戏仍在适配中，不能修改其游戏文件。"; return }
         guard let installer = patchInstaller(for: item) else { message = "找不到 \(item.title) 的游戏目录。"; return }
         guard !isRunning(item) else { message = "请先停止 \(item.title)，再安装补丁（运行中的文件无法替换）。"; return }
-        // Some patches ship as an installer instead of loose files: run it inside the bottle, starting in the game folder.
+
         let installers = urls.filter { ["exe", "msi"].contains($0.pathExtension.lowercased()) }
         if !installers.isEmpty {
             guard urls.count == 1 else { message = "补丁安装程序（.exe）请单独拖入，不要和其他文件混在一起。"; return }
@@ -731,7 +731,7 @@ final class AppModel {
                     }
                     }.value
                 } onCancel: { activity.cancel() }
-                // Installation is now a running program. Keep the install indicator, but allow Stop.
+
                 busy.remove(key)
                 holdsActivity = false
                 let code = await Task.detached { Spawn.wait(session.pid) }.value

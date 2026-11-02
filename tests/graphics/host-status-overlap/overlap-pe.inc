@@ -1,6 +1,6 @@
 #include "overlap.h"
-/* RUN is deliberately independent of live_host_control_lock. The shared
- * overlap state has its own remote_lock discipline in the native helper. */
+
+
 NTSTATUS WINAPI cider_host_overlap_fixture(void *args)
 {
     struct overlap_frame *f=args;

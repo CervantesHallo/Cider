@@ -6,7 +6,7 @@ import CryptoKit
 import Darwin
 import Foundation
 
-/// Everything needed to start one Wine session (docs/plan/01 §2, `LaunchPlan`).
+
 public struct LaunchPlan: Codable, Sendable {
     public var bottleID: String
     public var engineID: String
@@ -15,8 +15,8 @@ public struct LaunchPlan: Codable, Sendable {
     public var env: [String: String]
     public var cwd: String?
     public var label: String
-    /// Diagnostic snapshot of executable-based environment selection, never a launch permission.
-    /// Old sessions decode without this field. Installer bindings are a separate source of environment.
+
+
     public var matchingEnvironmentProfile: EnvironmentProfileTrace? = nil
 }
 
@@ -27,8 +27,8 @@ public struct EnvironmentProfileTrace: Codable, Sendable {
     public let program: String
     public let contentSHA256: String?
     public let environmentKeys: [String]
-    /// Keys whose effective value differs from the profile, including filtered/bottle-fixed values.
-    /// Equal values do not prove which caller supplied them; values themselves are not duplicated here.
+
+
     public let differingEnvironmentKeys: [String]
 }
 
@@ -39,7 +39,7 @@ public struct SessionHandle: Sendable {
     public var warning: String? = nil
 }
 
-/// WINEDEBUG presets (docs/plan/01 §8).
+
 public enum DebugPreset: String, CaseIterable, Sendable {
     case quiet, `default`, install, verbose
 
@@ -53,15 +53,15 @@ public enum DebugPreset: String, CaseIterable, Sendable {
     }
 }
 
-/// How Windows synchronization objects are implemented. The choice is bottle-wide: wineserver fixes it when it starts,
-/// and every process of the prefix must agree, so it is never set per launch.
+
+
 public enum SyncMode: String, CaseIterable, Sendable {
-    /// Mach-semaphore fast path (CrossOver/Highball engines); engines without it ignore the variable.
+
     case msync
-    /// Every wait goes through wineserver (slowest, most conservative).
+
     case server
 
-    /// Bottle setting key in `cider-bottle.json` → `settings`.
+
     public static let settingKey = "sync"
     public static let `default`: SyncMode = .msync
 
@@ -72,8 +72,8 @@ public enum SyncMode: String, CaseIterable, Sendable {
     }
 }
 
-/// Builds environments and spawns Wine for a bottle. The environment is constructed, never inherited wholesale,
-/// so stray DYLD_* or locale variables from the caller's shell cannot leak in.
+
+
 public struct WineRunner: Sendable {
     public let paths: CiderPaths
     public let engine: InstalledEngine
@@ -81,16 +81,16 @@ public struct WineRunner: Sendable {
     public let bottleID: String
     public let locale: BottleLocale
     public let sync: SyncMode
-    /// Bottle-level switches that are plain environment variables (e.g. the Metal HUD).
+
     public let bottleEnvironment: [String: String]
-    /// Compatibility data, so a profile's `actions.env` reaches the launch it was written for
-    /// (docs/plan/00 principle 1: what changes lives in data). Profiles are red-line linted on load.
+
+
     public let compat: CompatDB?
     private var launchCheck: @Sendable () throws -> Void = {}
     private var mediaPrepared = false
 
-    /// Add a cooperative check to this operation's runner. It runs again under the
-    /// bottle lock immediately before spawn, so Stop cannot be followed by a late launch.
+
+
     public func checkingLaunches(_ check: @escaping @Sendable () throws -> Void) -> WineRunner {
         var copy = self
         let previous = launchCheck
@@ -98,8 +98,8 @@ public struct WineRunner: Sendable {
         return copy
     }
 
-    /// Dependency phase for a product-owned launch. Call before its outermost
-    /// bottle lock; keep the same checked runner through the eventual spawn.
+
+
     public func preparingMedia(for plan: LaunchPlan,
                                progress: @Sendable (String) -> Void = { _ in }) throws -> WineRunner {
         let previous = launchCheck
@@ -115,8 +115,8 @@ public struct WineRunner: Sendable {
         if validated.config.settings["cloneSteamBlocked"] == "1" && plan.argv.contains(where: { Preflight.imageName(of: $0) == "steam.exe" }) {
             throw CiderError.invalid("此瓶子是 Steam 前缀的副本，不能在副本中启动 Steam。")
         }
-        // Explicit expert overrides retain their behavior; do not scan external
-        // plugin paths or rewrite an explicitly selected registry automatically.
+
+
         if let gst = engine.bundledGStreamer {
             let expected = ["GST_PLUGIN_SYSTEM_PATH": gst.appendingPathComponent("lib/gstreamer-1.0").path,
                             "GST_PLUGIN_SCANNER": gst.appendingPathComponent("libexec/gstreamer-1.0/gst-plugin-scanner").path,
@@ -164,16 +164,16 @@ public struct WineRunner: Sendable {
             "TMPDIR": host["TMPDIR"] ?? NSTemporaryDirectory(),
             "PATH": "\(engine.bin.path):/usr/bin:/bin:/usr/sbin:/sbin",
             "WINEPREFIX": prefix.path,
-            // Child processes (CreateProcess) are started through WINELOADER; pointing it at the host bundle's loader
-            // gives every Windows process of the session the same app identity as the first one.
+
+
             "WINELOADER": engine.wine.path,
             "WINEDEBUG": debug.value,
-            // Keep Wine from creating .desktop/menu entries or associations on the host; Cider makes launchers itself.
+
             "WINEDLLOVERRIDES": "winemenubuilder.exe=d",
             "CIDER_BOTTLE": bottleID,
         ]
-        // Engines that bundle GStreamer (e.g. Whisky-style runtimes) must not be pointed at the system framework:
-        // mixing versions corrupts the plugin registry. Each engine gets its own registry cache either way.
+
+
         env["GST_REGISTRY"] = paths.caches.appendingPathComponent("gstreamer/\(engine.manifest.id)/registry.bin").path
         if let gst = engine.bundledGStreamer {
             env["GST_PLUGIN_SYSTEM_PATH"] = gst.appendingPathComponent("lib/gstreamer-1.0").path
@@ -187,7 +187,7 @@ public struct WineRunner: Sendable {
             env["GST_PLUGIN_SCANNER"] = "\(gst)/libexec/gstreamer-1.0/gst-plugin-scanner"
         }
         if let libs = engine.manifest.libraryPaths, !libs.isEmpty {
-            // Engine-declared library directories only; the caller's DYLD_* variables are never passed through.
+
             env["DYLD_FALLBACK_LIBRARY_PATH"] = (libs.map { engine.directory.appendingPathComponent($0).path } + ["/usr/lib"])
                 .joined(separator: ":")
         }
@@ -200,10 +200,10 @@ public struct WineRunner: Sendable {
         env["WINEPREFIX"] = prefix.path
         env["WINELOADER"] = engine.wine.path
         env["CIDER_BOTTLE"] = bottleID
-        // Bottle-wide settings come last so a per-launch extra can never split the prefix.
+
         for (key, value) in sync.environment { env[key] = value }
-        // R3 preflight inside the engine: Cider's engines refuse these images at NtCreateUserProcess
-        // (engine/patches/cider/0001), so a launcher in the bottle cannot start them either.
+
+
         var denied = Set(Preflight.gatedExecutables.keys)
         if cloneBlocksSteam { denied.insert("steam.exe") }
         env["CIDER_PREFLIGHT_DENY"] = denied.sorted().joined(separator: ";")
@@ -213,8 +213,8 @@ public struct WineRunner: Sendable {
 
     public func plan(program: String, arguments: [String] = [], label: String? = nil, cwd: URL? = nil,
                      debug: DebugPreset = .default, extraEnv: [String: String] = [:]) -> LaunchPlan {
-        // A profile hot-fixes the program (e.g. a CEF launcher that needs DXMT's cross-process
-        // swapchain opt-in); an explicit per-launch value still wins over it.
+
+
         let profileProgram = program.hasPrefix("/")
             ? WinePathMapping.windowsPath(forHostPath: program, prefix: prefix) : program
         let profileEnv = compat?.profile(exe: profileProgram)?.actions.env ?? [:]
@@ -247,7 +247,7 @@ public struct WineRunner: Sendable {
                                        differingEnvironmentKeys: keys.filter { effectiveEnvironment[$0] != profileEnvironment[$0] })
     }
 
-    /// Spawns the plan, recording `session.json` and an audit line. Returns immediately.
+
     public func launch(_ plan: LaunchPlan) throws -> SessionHandle {
         try launchCheck()
         return try withBottleOperation(checking: launchCheck) {
@@ -283,28 +283,28 @@ public struct WineRunner: Sendable {
     }
 
     private func launchLocked(_ plan: LaunchPlan) throws -> SessionHandle {
-        // R3 preflight: gated games never start (any argv element counts, so `cmd /c start x.exe` is caught too).
+
         if let block = plan.argv.lazy.compactMap({ Preflight.check(program: $0, db: nil) }).first {
             throw block
         }
         let validated = try validatedConfiguration()
         let current = validated.config
         let expectedPrefix = validated.prefix
-        // Foundation preserves a directory URL's trailing slash, which differs
-        // before wineboot creates the prefix. Compare filesystem paths after
-        // validating the expected boundary, not URL directory-hint metadata.
+
+
+
         if current.settings["cloneSteamBlocked"] == "1" && plan.argv.contains(where: { Preflight.imageName(of: $0) == "steam.exe" }) {
             throw CiderError.invalid("此瓶子是 Steam 前缀的副本，为保护原登录，不能在副本中启动 Steam。请新建瓶子并重新安装登录。")
         }
         try EnginePolicy.requireChildPreflight(engine)
         if mediaPrepared { try MediaRuntimePreparation.requirePrepared(engine: engine, paths: paths) }
         try PatchState.requireRecovered(in: expectedPrefix.deletingLastPathComponent())
-        // Upgrade host metadata before starting any Wine child, including existing engines.
-        // Do this only on launch: stopping a process must not depend on writable engine metadata.
+
+
         try EngineHost.ensure(engineDirectory: engine.directory, wineRoot: engine.wineRoot,
                               cpuBackend: engine.manifest.cpuBackend)
         var plan = plan
-        // The plan is public data; preserve the engine/prefix authority even when it was supplied directly.
+
         guard plan.loader == engine.bin.appendingPathComponent("wine").path || plan.loader == engine.wine.path,
               plan.bottleID == bottleID, plan.engineID == engine.manifest.id else { throw CiderError.invalid("启动计划与瓶子引擎不一致。") }
         plan.env = environment(extra: plan.env)
@@ -312,8 +312,8 @@ public struct WineRunner: Sendable {
             plan.loader = engine.wine.path
             plan.env["WINELOADER"] = engine.wine.path
         }
-        // Recompute from the runner's accepted data snapshot and the actual argv/environment.
-        // A decoded or edited public plan cannot assert its own matching profile in our records.
+
+
         plan.matchingEnvironmentProfile = environmentProfileTrace(program: plan.argv.first ?? "",
                                                                   effectiveEnvironment: plan.env)
         let fm = FileManager.default
@@ -324,7 +324,7 @@ public struct WineRunner: Sendable {
         try fm.ensureDirectory(sessionDir)
         try JSONFile.write(plan, to: sessionDir.appendingPathComponent("session.json"))
 
-        // Open the append target before spawn; the descriptor remains owned until the audit is committed.
+
         try fm.ensureDirectory(paths.audit)
         let auditURL = paths.audit.appendingPathComponent("spawn.jsonl")
         let auditFD = open(auditURL.path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC | O_NOFOLLOW, 0o600)
@@ -340,7 +340,7 @@ public struct WineRunner: Sendable {
             try appendAudit(plan: plan, pid: pid, descriptor: auditFD)
         } catch {
             auditWarning = "程序已启动，但审计记录未写入；会话所有权仍保留。"
-            // Retain the true started state and session ownership, even if the post-spawn disk write fails.
+
             try? JSONFile.write(["warning": "spawn audit write failed", "pid": String(pid)],
                                 to: sessionDir.appendingPathComponent("audit-warning.json"))
             CiderDiagnostics.warning("Cider: 程序已启动，但审计记录未写入：\(error)")
@@ -348,15 +348,15 @@ public struct WineRunner: Sendable {
         return SessionHandle(pid: pid, directory: sessionDir, warning: auditWarning)
     }
 
-    /// Runs a plan to completion and returns its exit code.
+
     public func runToCompletion(_ plan: LaunchPlan, observation: CommandObservation? = nil,
                                 launching launcher: ((LaunchPlan) throws -> SessionHandle)? = nil) throws -> (code: Int32, session: SessionHandle) {
         try Task.checkCancellation()
         try observation?.check()
-        // The product callback can prepare dependencies before taking any
-        // bottle lock. Invoke it once; disconnect never replays submission.
+
+
         let session = try launcher?(plan) ?? launch(plan)
-        // Cancellation may race with spawn; stop this prefix before handing the cancelled result back.
+
         if Task.isCancelled { try killAll() }
         let code = try Spawn.wait(session.pid, observation: observation)
         try launchCheck()
@@ -364,13 +364,13 @@ public struct WineRunner: Sendable {
         return (code, session)
     }
 
-    /// `wineserver -w`: waits until every process in the prefix has exited.
+
     public func waitForIdle(observation: CommandObservation? = nil) throws {
         try wineserver(["-w"], observation: observation)
     }
 
-    /// `wineserver -k`: kills every process in the prefix. Processes whose wineserver already died (orphans,
-    /// which ignore SIGTERM) are found by the bottle tag in their environment and killed as well.
+
+
     public func killAll() throws {
         try withBottleOperation { try killAllLocked() }
     }
@@ -401,10 +401,10 @@ public struct WineRunner: Sendable {
         guard complete else { throw CiderError.invalid("瓶子仍有进程运行，停止未完成：\(bottleID)") }
     }
 
-    /// A loader may start its server/children after the first -k. Keep observing the
-    /// same prefix, recapture new descendants, and require two clean observations.
-    /// An unreadable captured identity remains pending. Control waiters are excluded
-    /// by ProcessScanner; their --wait result is allowed to finish normally.
+
+
+
+
     static func drainStop(budget: TimeInterval = 12, requestStop: () throws -> Void,
                           scan: () -> [WineProcess],
                           terminate: ([WineProcess], TimeInterval, TimeInterval) -> [WineProcess],
@@ -426,9 +426,9 @@ public struct WineRunner: Sendable {
             let empty = pending.isEmpty && scan().isEmpty && !serverRunning()
             pause()
             if empty {
-                // Finish the delayed read-only confirmation even when the preceding
-                // synchronous stop used the remaining budget; never start another -k
-                // just to confirm an already clean prefix.
+
+
+
                 let late = scan()
                 pending = unresolved(pending)
                 if pending.isEmpty && late.isEmpty && !serverRunning() { return true }

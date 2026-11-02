@@ -1,6 +1,6 @@
-/* Plays a media file through DirectShow the way KiriKiri's krmovie does (IGraphBuilder::RenderFile, Run,
- * wait for EC_COMPLETE). Exit code: 0 played to the end, 2 could not build the graph, 3 did not finish.
- * Build: i686-w64-mingw32-gcc -O2 -o dshow-play.exe dshow-play.c -lstrmiids -lole32 -loleaut32 -luuid */
+
+
+
 #define COBJMACROS
 #include <windows.h>
 #include <dshow.h>

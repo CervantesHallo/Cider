@@ -3,7 +3,7 @@ import CiderStore
 import CryptoKit
 import Foundation
 
-/// Staged file changes with durable originals and recovery records.
+
 public struct PatchInstaller: Sendable {
     public let gameRoot: URL
     public let historyRoot: URL
@@ -110,7 +110,7 @@ public struct PatchInstaller: Sendable {
         let temporary = destination.deletingLastPathComponent().appendingPathComponent(".patch-" + UUID().uuidString)
         defer { try? fm.removeItem(at: temporary) }
         try fm.copyItem(at: source, to: temporary)
-        _ = try FileSafety.commit(temporary, to: destination) // original is already backed up
+        _ = try FileSafety.commit(temporary, to: destination)
     }
     private func validate(_ manifest: Manifest, record: URL) throws {
         guard Set(manifest.added + manifest.replaced).count == manifest.added.count + manifest.replaced.count else {
@@ -195,9 +195,15 @@ public struct PatchInstaller: Sendable {
                     }
                 }
                 var files: [String] = []
+                let stagingComponents = staging.standardizedFileURL.pathComponents
                 guard let walker = fm.enumerator(at: staging, includingPropertiesForKeys: [.isDirectoryKey]) else { throw PatchError.nothingToInstall }
                 for case let file as URL in walker {
-                    let relative = String(file.path.dropFirst(staging.path.count + 1))
+                    let components = file.standardizedFileURL.pathComponents
+                    guard file.isFileURL, components.count > stagingComponents.count,
+                          components.starts(with: stagingComponents) else {
+                        throw CiderError.invalid("补丁文件不属于暂存目录。")
+                    }
+                    let relative = components.dropFirst(stagingComponents.count).joined(separator: "/")
                     _ = try path(relative, in: staging)
                     if (try file.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true { continue }
                     if relative.split(separator: "/").contains(where: { $0.hasPrefix(".") }) { continue }

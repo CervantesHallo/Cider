@@ -5,7 +5,7 @@ import Testing
 @testable import CiderStore
 
 @Suite struct CompatDBTests {
-    /// The repository's own data directory (Packages/CiderKit/Tests/CiderKitTests → ../../../../data).
+
     static let repoData = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appendingPathComponent("../../../../data").standardizedFileURL
 
@@ -43,7 +43,7 @@ import Testing
         try write(#"{"schema":"cider.game/v1","id":"g","names":{"en":"G"},"verdicts":[\#(verdicts.joined(separator: ","))]}"#,
                   into: dir, as: "g.json")
         let db = CompatDB(directories: [dir])
-        #expect(db.verdict(for: key("g"), today: "2026-09-27").result == .playable)     // the caveats one expired
+        #expect(db.verdict(for: key("g"), today: "2026-09-27").result == .playable)
         #expect(db.verdict(for: key("g"), today: "2026-09-22").result == .playableCaveats)
         #expect(db.verdict(for: key("g", engine: "12"), today: "2026-09-27").result == .broken)
     }
@@ -62,7 +62,7 @@ import Testing
         #expect(db.games["hoyo"] == nil)
         #expect(db.profiles.isEmpty)
         #expect(db.rejected.count == 2)
-        // A lab verdict from a modified environment never makes a gated game playable.
+
         #expect(db.verdict(for: VerdictKey(gameID: "lab", channel: "steam", engineMajor: "11", macosMajor: "26",
                                            cpuBackend: "rosetta-x86_64")).result == .unverified)
     }
@@ -119,7 +119,7 @@ import Testing
 }
 
 @Suite struct KernelFidelityTests {
-    /// A matrix with one entry, so each test can state exactly the combination it is about.
+
     func matrixJSON(reachability: String, disposition: String, severity: String,
                     symbol: String = "ObRegisterCallbacks", extra: String = "") -> String {
         let entry = #"{"symbol":"\#(symbol)","dll":"ntoskrnl.exe","location":"dlls/ntoskrnl.exe/ntoskrnl.c:3152","wine_behaviour":"fabricates a handle and returns STATUS_SUCCESS","windows_contract":"registers object-manager callbacks","reachability":"\#(reachability)","disposition":"\#(disposition)","severity":"\#(severity)"}"#
@@ -136,8 +136,8 @@ import Testing
         let matrix = try #require(db.kernelFidelity)
         #expect(matrix.entries.count > 40)
         #expect(!matrix.deceptive.isEmpty, "the audited tree fakes success somewhere; that is the point")
-        // The API the whole track turns on: object-manager callbacks cannot be intercepted from
-        // winedevice.exe, and the tree currently hands back a fake handle and reports success.
+
+
         let ob = try #require(matrix.entry(for: "ObRegisterCallbacks"))
         #expect(ob.reachability == .unreachable)
         #expect(ob.severity == .deceptiveSuccess)
@@ -179,7 +179,7 @@ import Testing
 }
 
 @Suite struct ProfileLookupTests {
-    /// Scoped profiles use Windows paths; host paths require bottle-aware mapping first.
+
     @Test func profilesMatchAProgramByImageName() {
         let db = CompatDB(directories: [CompatDBTests.repoData])
         #expect(db.rejected.isEmpty, "\(db.rejected)")
@@ -194,24 +194,24 @@ import Testing
         #expect(db.profile(exe: #"C:\Program Files\miHoYo Launcher\1.18.0\HYPHelper.exe"#)?.actions.processNames == ["HYP.exe", "HYPHelper.exe", "HYSafeMode.exe"])
     }
 
-    /// The hot-fix this profile exists for: the CN launcher's CEF GPU process presents into a child
-    /// window owned by another process, so it needs DXMT's cross-process swapchain opt-in or the
-    /// window stays white. Verified on bottle-ca8f, engine cider-cx26.3-r1-x86_64, 2026-09-28.
+
+
+
     @Test func theMihoyoLauncherProfileCarriesTheCrossProcessSwapchainOptIn() throws {
         let db = CompatDB(directories: [CompatDBTests.repoData])
         let profile = try #require(db.profile(exe: #"C:\Program Files\miHoYo Launcher\launcher.exe"#))
         #expect(profile.actions.env?["DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN"] == "1")
         #expect(profile.knownIssues?.isEmpty == false)
-        // It must stay clean under the red lines: no injection, no spoofing, no DLL overrides.
+
         #expect(RedLines.violation(in: profile, target: nil) == nil)
         #expect(profile.actions.dllOverrides == nil)
     }
 }
 
 @Suite struct BottleStoreCompatTests {
-    /// Regression: the profile hot-fix first shipped wired into one CLI call site only, so every other
-    /// launch path (the app, launcher shims, recipe installs) silently ran without it and the CN
-    /// launcher came back white. The store owns the data so `runner(for:)` cannot forget it.
+
+
+
     @Test func theStoreLoadsCompatDataForEveryLaunchPath() {
         let store = BottleStore(paths: .standard(), compat: CompatDB(directories: [CompatDBTests.repoData]))
         #expect(store.compat.profile(exe: #"C:\Program Files\miHoYo Launcher\launcher.exe"#)?.id == "profile.launcher.mihoyo-cn")
@@ -219,7 +219,7 @@ import Testing
 
     @Test func compatDirectoriesArePriorityOrdered() {
         let dirs = BottleStore.compatDirectories(paths: .standard()).map(\.path)
-        // The user's own data directory wins, so the signed data channel can override what we bundled.
+
         #expect(dirs.last?.hasSuffix("/Data") == true)
         #expect(dirs.contains { $0.hasSuffix("/Applications/Cider.app/Contents/Resources/data") })
         #expect(dirs.count >= 3)

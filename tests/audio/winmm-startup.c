@@ -1,6 +1,6 @@
-/* Cold WinMM wave/instance entry plus concurrent mixer metadata. No input stream
- * or audio buffer is opened/submitted. A real output handle is opened/closed.
- * Requires run-mac.py --suite winmm-startup for mandatory owned-root cleanup. */
+
+
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <mmsystem.h>
@@ -51,7 +51,7 @@ int main(int argc,char **argv)
     if(fflush(stdout)||ferror(stdout))fatal();
     stop=CreateEventW(NULL,TRUE,FALSE,NULL);check("watchdog.stop_event",stop!=NULL,stop!=NULL,1);if(!stop)fatal();
     timer=CreateThread(NULL,0,watchdog,NULL,0,NULL);check("watchdog.create",timer!=NULL,timer!=NULL,1);if(!timer)fatal();
-    /* No WinMM call may precede this selected cold entry. */
+
     if(instance)
     {
         DWORD_PTR size=0;WCHAR *id=NULL;

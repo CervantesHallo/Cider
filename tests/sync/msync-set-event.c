@@ -1,5 +1,5 @@
-/* Exact extracted SetEvent/frame/notify bodies with EXPLICIT native doubles.
- * Not Wine/Windows equivalence or signal-handler validation. Own threads only. */
+
+
 #define _DARWIN_C_SOURCE
 #include <assert.h>
 #include <stdatomic.h>
@@ -33,7 +33,7 @@ static struct thread_data *get_thread_data(void){assert(current_data);return cur
 static struct msync_coord coord;
 static pthread_key_t coord_fd_key;
 static unsigned coord_fd_key_ready,coord_forking,retire_on_slot;
-_Alignas(8) static struct event event; /* Real slots are mapped at 16-byte offsets. */
+_Alignas(8) static struct event event;
 static unsigned checks,failures,wakes,yields,messages,recovery_entries,closes,mode;
 static int pipefd[2];
 enum { AUTO,MANUAL,ALREADY,NO_IMPORT,NO_KEY,COLD,RETIRED,BUSY,DIRTY,EPOCH,SERVER_EVENT,FORK,MSG,RECOVER,GATE_HINT,FORK_NOTIFY,HINT_LIVE,HINT_STICKY,HINT_COLLISION,MODES };
@@ -47,10 +47,10 @@ static void release_inproc_sync(struct inproc_sync *s){int fd=s->fd;LONG r=Inter
 #include "frame-extracted.h"
 static int policy_state(void){int old;if(pthread_setcancelstate(PTHREAD_CANCEL_DISABLE,&old)||pthread_setcancelstate(old,NULL))_exit(91);return old;}
 static void *coord_slot(unsigned idx,int map){check(!map);if(retire_on_slot){__atomic_store_n(&msync_coord_epochs(&coord)[1],3,__ATOMIC_RELEASE);retire_on_slot=0;}return idx==1?&event:NULL;}
-/* Native bookkeeping double; no Wine signal replay. */
+
 static void coord_depart(struct thread_data *d){__atomic_store_n(&d->msync_in_transaction,0,__ATOMIC_SEQ_CST);if(coord_forking){inproc_prepare_kernel();__ulock_wake(1|MSYNC_COORD_UL_WAKE_ALL,&d->msync_in_transaction,0);}}
 static void set_active(int active){if(active)get_thread_data()->msync_in_transaction=1;else coord_depart(get_thread_data());}
-/* Recovery uses the exact shared coordinator, with explicit fixture fd/token. */
+
 static void coord_enter(struct msync_coord_guard *g){check(policy_state()==PTHREAD_CANCEL_DISABLE);check(get_thread_data()->msync_control_depth==0);recovery_entries++;msync_coord_enter(&coord,-1,7,g);}
 static int wake_call(uint32_t flags,void *shm,uint64_t value){
  check(get_thread_data()->msync_control_depth==(coord.header->owner?1u:0u));check(event.signaled==1);wakes++;
@@ -62,8 +62,8 @@ static int (*ready_event_wake)(uint32_t,void*,uint64_t);
 static int (*ready_event_yield)(void);
 static const mach_msg_bits_t msgh_bits_send=MACH_MSGH_BITS_REMOTE(MACH_MSG_TYPE_COPY_SEND);
 static mach_port_t server_port=17;
-/* A real read cancellation point substitutes for the unproved Mach exchange.
- * The parent pre-fills the private pipe; the worker's cancellation is pending. */
+
+
 static mach_msg_return_t mach_msg2(mach_msg_header_t *h,uint64_t options,mach_msg_size_t send,mach_msg_size_t receive,mach_port_t port,uint64_t timeout,uint32_t priority){
  char byte;ssize_t got;(void)h;(void)send;(void)receive;(void)port;(void)timeout;(void)priority;
  check(policy_state()==PTHREAD_CANCEL_DISABLE);check(get_thread_data()->msync_control_depth==((options&MACH_SEND_TIMEOUT)?1u:0u));messages++;
@@ -98,14 +98,14 @@ static void *worker(void *opaque){
  return NULL;
 }
 int main(void){
- /* This fixture exercises ready entry; full entry has separate exact-frame evidence. */
+
  (void)inproc_frame_enter;
  unsigned queued,total=0;if(getpid()!=getsid(0)||getpid()!=getpgrp())return 64;
  signal(SIGALRM,alarm_expired);alarm(25);
  if(pthread_setcancelstate(PTHREAD_CANCEL_DISABLE,NULL)||pthread_key_create(&coord_fd_key,NULL))return 65;
  coord.header=mmap(NULL,MSYNC_COORD_SIZE,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANON,-1,0);if(coord.header==MAP_FAILED)return 66;
  coord.slot=coord_slot;coord.notify=coord_notify;coord.before_wake=inproc_prepare_kernel;coord.set_active=set_active;coord.cancellation_managed=1;
- /* Resolve native imports before pending-cancellation cases. */
+
  (void)__ulock_wake(3|0x100,&coord.header->wake_sequence,0);(void)sched_yield();
  for(queued=0;queued<2;queued++)for(mode=0;mode<MODES;mode++){
   struct context c={0};pthread_t thread;void *status=NULL;unsigned first=failures;char bytes[2]={'X','X'};

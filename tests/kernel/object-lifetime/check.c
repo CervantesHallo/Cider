@@ -1,5 +1,5 @@
-/* Exact C functions are extracted into core.h. This backend models object
- * ownership only; it is not Wine, a driver, or a Windows reference result. */
+
+
 #include <assert.h>
 #include <limits.h>
 #include <pthread.h>

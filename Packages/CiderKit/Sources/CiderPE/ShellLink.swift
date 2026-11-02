@@ -1,18 +1,18 @@
 import CoreFoundation
 import Foundation
 
-/// A parsed Windows shortcut (.lnk, [MS-SHLLINK]).
+
 public struct ShellLink: Equatable, Sendable {
-    /// Absolute Windows path of the target, e.g. `C:\Program Files\App\app.exe`.
+
     public var target: String?
     public var arguments: String?
     public var workingDirectory: String?
-    /// Icon path as stored in the link (may contain environment variables such as %SystemRoot%).
+
     public var iconLocation: String?
     public var iconIndex: Int32 = 0
 
-    /// ANSI bytes have no code-page tag in a .lnk. Callers must supply their origin
-    /// (the bottle's locale.acp); without it only unambiguous ASCII is decoded.
+
+
     public static func parse(fileAt url: URL, ansiCodePage: Int? = nil) -> ShellLink? {
         guard let data = try? Data(contentsOf: url) else { return nil }
         return parse(data, ansiCodePage: ansiCodePage)
@@ -70,13 +70,13 @@ public struct ShellLink: Equatable, Sendable {
                 guard !value.contains("\0") else { throw ParseFailure.invalid }
                 return value
             }
-            // Counted fields are not NUL-terminated per MS-SHLLINK. Tolerate one
-            // counted terminal NUL from installed links, never embedded/double NUL.
+
+
             if slice.last == 0 { slice.removeLast() }
             guard !slice.contains(0) else { throw ParseFailure.invalid }
             let value = decodeANSI(slice, encoding: ansiEncoding)
-            // Name/icon are display metadata; an unsupported code page must not
-            // discard a valid target. Launch fields must never silently disappear.
+
+
             guard !launchField || value != nil else { throw ParseFailure.invalid }
             return value
         }
@@ -92,8 +92,8 @@ public struct ShellLink: Equatable, Sendable {
         return link
     }
 
-    /// Each reader owns only its declared block; even its terminator cannot be
-    /// borrowed from a following StringData/ExtraData field (MS-SHLLINK 2.3).
+
+
     private static func parseLinkInfo(_ data: Data, ansiEncoding: String.Encoding?) throws -> String? {
         let r = ByteReader(data)
         guard let headerSize = r.u32(4).map(Int.init), headerSize == 0x1C || headerSize >= 0x24,
@@ -104,9 +104,9 @@ public struct ShellLink: Equatable, Sendable {
             return value
         }
         let local = flags & 1 != 0
-        _ = try fieldOffset(12, required: local) // VolumeID, not interpreted here.
+        _ = try fieldOffset(12, required: local)
         let baseOffset = try fieldOffset(16, required: local)
-        _ = try fieldOffset(20, required: flags & 2 != 0) // Network target resolution remains unsupported.
+        _ = try fieldOffset(20, required: flags & 2 != 0)
         let suffixOffset = try fieldOffset(24, required: true)
         let suffixBytes = try ansiz(r, suffixOffset)
         let baseBytes = local ? try ansiz(r, baseOffset) : nil
@@ -127,8 +127,8 @@ public struct ShellLink: Equatable, Sendable {
         return join(base, suffix)
     }
 
-    /// ItemID data is shell-specific. Reconstruct only the supported filesystem
-    /// items, while bounding every read to its ItemID and extension block.
+
+
     private static func parseIDList(_ data: Data, ansiEncoding: String.Encoding?) throws -> String? {
         let r = ByteReader(data)
         var offset = 0
@@ -158,12 +158,12 @@ public struct ShellLink: Equatable, Sendable {
             default: continue
             }
         }
-        throw ParseFailure.invalid // Missing TerminalID, including a truncated final ItemID.
+        throw ParseFailure.invalid
     }
 
-    /// Filesystem ItemIDs can locate their extension chain with a trailing WORD
-    /// offset (Wine shell32/pidl.c _ILGetFileStructW). Do not hunt for a signature
-    /// in arbitrary name/header bytes: MS-SHLLINK defines ItemID data as opaque.
+
+
+
     private static func extensionStart(_ item: ByteReader) -> Int? {
         guard let start = item.u16(item.data.count - 2).map(Int.init), start >= 16, start % 2 == 0,
               start + 8 <= item.data.count - 2, let size = item.u16(start).map(Int.init) else { return nil }
@@ -178,11 +178,11 @@ public struct ShellLink: Equatable, Sendable {
             let known = item.u32(offset + 4) == 0xBEEF_0004
             guard size >= 8, size <= item.data.count - offset else {
                 if known { throw ParseFailure.invalid }
-                return nil // Unrecognized shell data is not a structural error.
+                return nil
             }
             if known {
-                // The last WORD belongs to the ItemID's extension offset, never
-                // to the name. Some producers include it in the final block size.
+
+
                 let length = min(size, item.data.count - 2 - offset)
                 guard let bytes = item.slice(offset, length) else { throw ParseFailure.invalid }
                 let nameOffset = version >= 7 ? 46 : (version >= 3 ? 20 : 18)

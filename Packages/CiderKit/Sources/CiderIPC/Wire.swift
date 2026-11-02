@@ -103,9 +103,9 @@ public struct RPCResponse: Codable, Sendable {
     func detach(_ requestID: String)
 }
 
-/// Resolve the existing ancestor with POSIX realpath, then append absent components.
-/// Foundation's resolvingSymlinksInPath can change /private/var aliases when a missing
-/// leaf is created, which would otherwise change a cold-start service's identity.
+
+
+
 public func canonicalPath(_ url: URL) -> String {
     let path = url.standardizedFileURL.path
     var probe = path

@@ -1,4 +1,4 @@
-/* Shared declarations for bounded additional U/S acceptance cases. */
+
 #ifndef CIDER_SYNC_MATRIX_H
 #define CIDER_SYNC_MATRIX_H
 #ifndef _WIN32_WINNT

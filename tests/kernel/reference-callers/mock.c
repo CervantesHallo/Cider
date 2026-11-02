@@ -1,5 +1,5 @@
-/* Exact patched C bodies are generated in extracted.h; only dependencies are mocked.
- * Host setjmp models unwind control flow; it does not execute Wine's SEH runtime. */
+
+
 #include <assert.h>
 #include <setjmp.h>
 #include <stdint.h>
@@ -200,7 +200,7 @@ static void RtlInitUnicodeString(UNICODE_STRING *str, WCHAR *buffer)
 static BOOL SetupDiGetDeviceRegistryPropertyW(HDEVINFO set, SP_DEVINFO_DATA *dev, ULONG prop,
     void *type, void *buffer, SIZE_T size, void *required)
 { ((WCHAR *)buffer)[0]=42; ((WCHAR *)buffer)[1]=0; return TRUE; }
-/* A host mock: this does not link to or execute any driver loader. */
+
 static NTSTATUS ZwLoadDriver(UNICODE_STRING *name) { return STATUS_SUCCESS; }
 
 #include "extracted.h"

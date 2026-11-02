@@ -1,6 +1,6 @@
-"""Bounded diagnostic through existing GUI/XPC; never invoke while hour owns lab.
-No direct Wine spawn, native counter writes, or inferred kernel-park evidence.
-"""
+
+
+
 from pathlib import Path
 import argparse,fcntl,hashlib,json,os,signal,stat,subprocess,time,uuid
 
@@ -18,7 +18,7 @@ def acceptance_window_valid(start,wall):
     return time.monotonic()-start<=150 and abs(host_clock_gap(start,wall))<=2
 
 def drain_client(cli):
-    """Collect exited clients too, including retained partial pipe output."""
+
     result={}
     def partial(value):return value.decode(errors='replace')if isinstance(value,bytes)else value or''
     try:out,err=cli.communicate(timeout=2)

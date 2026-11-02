@@ -1,5 +1,5 @@
-/* A self-copy with a denied basename exercises the engine's child policy.
- * This file contains no game code. The child must never be started. */
+
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>

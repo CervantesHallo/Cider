@@ -20,7 +20,7 @@ struct Ciderctl: ParsableCommand {
     )
 }
 
-// MARK: - icon
+
 
 struct Icon: ParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Extract a Windows executable's icon to a cached PNG and print its path.")
@@ -34,7 +34,7 @@ struct Icon: ParsableCommand {
     }
 }
 
-// MARK: - ps
+
 
 struct PS: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "ps", abstract: "List running Windows processes of Cider bottles.")
@@ -48,7 +48,7 @@ struct PS: ParsableCommand {
     }
 }
 
-// MARK: - steam
+
 
 struct SteamCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -110,7 +110,7 @@ struct SteamCommand: ParsableCommand {
     }
 }
 
-// MARK: - engine
+
 
 struct EngineCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -180,7 +180,7 @@ struct EngineCommand: ParsableCommand {
     }
 }
 
-// MARK: - bottle
+
 
 struct BottleCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -303,7 +303,7 @@ struct BottleCommand: ParsableCommand {
     }
 }
 
-// MARK: - run / kill
+
 
 struct Run: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -350,8 +350,8 @@ struct Run: ParsableCommand {
         }
     }
 
-    /// The old standalone CLI inherited the caller's cwd for guest programs and builtins.
-    /// Supply it explicitly when the GUI host launches, while retaining a host executable's own directory.
+
+
     func launchLocation(in bottle: Bottle) throws -> (program: String, cwd: URL) {
         var cwd = try WindowsPath.workingDirectory(CommandContext.required.launchWorkingDirectory(workingDirectory), in: bottle)
             ?? CommandContext.required.workingDirectory
@@ -376,7 +376,7 @@ struct Kill: ParsableCommand {
     }
 }
 
-// MARK: - diag
+
 
 struct Diag: ParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Write a support bundle for a bottle (logs, config, system info; user name removed).")
@@ -391,9 +391,9 @@ struct Diag: ParsableCommand {
     }
 }
 
-// MARK: - install (recipes)
 
-/// Shared resource roots, with user data-channel updates and explicit CIDER_DATA overlays.
+
+
 func loadCompatDB() -> CompatDB {
     CommandContext.required.compatDB()
 }
@@ -421,7 +421,7 @@ struct InstallRecipe: ParsableCommand {
     }
 }
 
-// MARK: - inspect
+
 
 struct Inspect: ParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Show what an installer or program is: type, product, company, language, suggested bottle locale.")
@@ -437,7 +437,7 @@ struct Inspect: ParsableCommand {
     }
 }
 
-// MARK: - d3dmetal
+
 
 struct D3DMetalCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "d3dmetal", abstract: "Import or list Apple's D3DMetal (from a Game Porting Toolkit download).",

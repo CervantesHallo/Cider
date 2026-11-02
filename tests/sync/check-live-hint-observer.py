@@ -1,4 +1,4 @@
-"""Pure observer protocol doubles. No Wine, GUI, native counter or remote work."""
+
 from pathlib import Path
 import hashlib,importlib.util,json,tempfile,time,types,unittest.mock
 r=Path(__file__).resolve().parents[2]/'out/waitall-live-hint-reap'
@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix='cider-observer-protocol-')as directory:
     append(type='phase',stage='created',round=1,tid=40,nonce=nonce)
     append(type='phase',stage='ready',round=1,tid=40,nonce=nonce)
     obs.tick(log);check('reused_tid_requires_fresh_registration',obs.commands[-1]==(1,'START'))
-    # Exercise the real availability checks, with subprocess output mocked only.
+
     real=module.Observer(root,root/'unused',nonce,1,64)
     response={'eventHintsAvailable':False,'eventHintIndex':7,'eventHintValue':0,'eventHintReadAtomic':True}
     with unittest.mock.patch.object(module.subprocess,'run',return_value=types.SimpleNamespace(returncode=0,stdout=json.dumps(response),stderr='')):
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory(prefix='cider-observer-protocol-')as directory:
     try:obs.tick(log);raised=False
     except module.ObservationError:raised=True
     check('missing_phase_deadline_enforced',raised)
-    # A second zero returned after the old deadline must never authorize ACK.
+
     obs.stage='cleared';obs.deadline=101;obs.current={'mapping':{'idx':7,**identity},'afterJoin':[]};obs.zeros=[{'time':99}]
     clock=[100.0]
     def late_read(trace):

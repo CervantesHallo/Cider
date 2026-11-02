@@ -66,7 +66,7 @@ NTSTATUS macdrv_status_cell_create(const struct macdrv_status_identity *id,const
         return STATUS_INVALID_PARAMETER;
     status=make_name(id,&name);if(status)return status;
     status=allocate_cell(id,out);if(status)return status;cell=*out;cell->writer=1;maximum.QuadPart=4096;
-    /* No OBJ_OPENIF: an existing name must fail, never overwrite another page. */
+
     status=NtCreateSection(&cell->section,SECTION_MAP_READ|SECTION_MAP_WRITE|SECTION_QUERY,
         &name.attributes,&maximum,PAGE_READWRITE,SEC_COMMIT,NULL);if(status)return status;
     status=NtMapViewOfSection(cell->section,STATUS_CURRENT_PROCESS,(void **)&cell->view,0,0,NULL,&cell->size,2,0,PAGE_READWRITE);

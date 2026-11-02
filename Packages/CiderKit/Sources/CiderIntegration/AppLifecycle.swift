@@ -3,8 +3,8 @@ import CiderSchema
 import Darwin
 import Foundation
 
-/// Library app operations shared by the UI and future command/shortcut entry points.
-/// Work is synchronous; callers run it off the main actor and serialize actions for the bottle.
+
+
 public enum AppLifecycle {
     public enum Failure: Error, CustomStringConvertible, Sendable {
         case stillRunning([pid_t])
@@ -15,11 +15,11 @@ public enum AppLifecycle {
         }
     }
 
-    /// Returns nil for an existing instance instead of spawning another single-instance launcher.
+
     public static func start(_ app: CatalogApp, using runner: WineRunner, cwd: URL?,
                              progress: @Sendable (String) -> Void = { _ in }) throws -> SessionHandle? {
-        // Existing clients do not need dependency work; retain the authoritative
-        // single-instance check in the final bottle transaction too.
+
+
         if !ProcessScanner.scan().filter({ $0.prefixPath == runner.prefix.path && app.owns($0) }).isEmpty {
             return nil
         }
@@ -39,7 +39,7 @@ public enum AppLifecycle {
 
     private static func stopLocked(_ app: CatalogApp, using runner: WineRunner) throws {
         let matching = { ProcessScanner.scan().filter { $0.prefixPath == runner.prefix.path && app.owns($0) } }
-        // Do not start Steam just to shut down a client which has already exited.
+
         if case .steamClient = app.kind, !matching().isEmpty {
             _ = try? runner.launch(runner.plan(program: app.launchProgram, arguments: ["-shutdown"],
                                                label: "steam-shutdown", extraEnv: SteamLibrary.uiEnvironment))
@@ -75,8 +75,8 @@ public enum AppLifecycle {
         return try spawn()
     }
 
-    /// Rescan for helper replacements, and require two quiet samples before declaring completion.
-    /// Bound attempts so a self-respawning program produces a visible failure rather than an endless wait.
+
+
     static func drain(matching: () -> [WineProcess], terminate: ([WineProcess]) -> [WineProcess],
                       pause: () -> Void) throws {
         for _ in 0..<3 {

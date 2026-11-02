@@ -1,7 +1,7 @@
-/* Owned allocator teardown probe. No decoder, SourceReader, HWND or game.
- * The manager must be the last device owner while cached shared textures are
- * released. Do not add an extra device pin to hide the destructor ordering.
- */
+
+
+
+
 #define COBJMACROS
 #define _WIN32_WINNT 0x0602
 #include <windows.h>
@@ -52,8 +52,8 @@ static LONG CALLBACK observe(EXCEPTION_POINTERS *exception)
                 frames[i], module, (UINT_PTR)frames[i] - (UINT_PTR)module);
     }
     fflush(stdout);
-    /* Diagnostic termination is always failure, with no attempted DLL teardown
-     * through an invalid object. It never supplies a successful API result. */
+
+
     TerminateProcess(GetCurrentProcess(), final_release_phase ? 117 : 118);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -62,7 +62,7 @@ static DWORD WINAPI watchdog(void *unused)
 {
     (void)unused;
     Sleep(15000);
-    /* Never wait for CRT logging/unwind locks on the termination path. */
+
     TerminateProcess(GetCurrentProcess(), 124);
     return 0;
 }
@@ -113,8 +113,8 @@ static void allocator_case(unsigned int keyed)
     device = NULL;
     manager_refs = IMFDXGIDeviceManager_Release(manager);
     manager = NULL;
-    /* Bind this test to the actual last-owner state, rather than assuming a
-     * hidden extra reference cannot keep an incorrectly ordered path alive. */
+
+
     if (!check("last-device-owner", device_refs == 1, device_refs)) goto done;
     if (!check("last-manager-owner", manager_refs == 1, manager_refs)) goto done;
     printf("allocator-before-final-release keyed=%u device_refs=%lu manager_refs=%lu\n",

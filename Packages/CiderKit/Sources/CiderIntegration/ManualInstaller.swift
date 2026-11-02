@@ -3,8 +3,8 @@ import CiderCore
 import CiderRuntime
 import Foundation
 
-/// A local EXE/MSI has the same exit-status and cancellation requirements as a
-/// recipe. The caller retains ownership through refresh and the next UI action.
+
+
 public struct ManualInstaller: Sendable {
     public let store: BottleStore
     private let collector: WindowsExitCollector?
@@ -31,7 +31,7 @@ public struct ManualInstaller: Sendable {
         }
 
         public func wait() throws -> Outcome {
-            // Always reap the collector, including Stop between launch and wait.
+
             let code = Spawn.wait(session.pid)
             do { try capture.recordEvidence(in: session) }
             catch { CiderDiagnostics.warning("安装状态记录未能加入会话诊断，原始记录保留在 \(capture.directory.path)：\(error)") }

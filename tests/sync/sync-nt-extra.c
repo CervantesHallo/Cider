@@ -1,5 +1,5 @@
-/* Remaining bounded N API contracts. No native Windows oracle or benchmark.
- * Pulse delivery and close-during-wait are not assigned invented guarantees. */
+
+
 #define _WIN32_WINNT 0x0602
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -26,7 +26,7 @@ static void message_wait(void)
     HANDLE event=CreateEventW(NULL,FALSE,FALSE,NULL);MSG msg;DWORD status;int found=0;BOOL posted;
     ULONGLONG deadline;
     if(!event)fatal("N.MsgWait.event");
-    /* Create this thread's queue, then clear only this isolated probe's queue. */
+
     PeekMessageW(&msg,NULL,0,0,PM_NOREMOVE);
     while(PeekMessageW(&msg,NULL,0,0,PM_REMOVE)){}
     posted=PostThreadMessageW(GetCurrentThreadId(),WM_APP+0x417,42,24);
@@ -39,7 +39,7 @@ static void message_wait(void)
         status=MsgWaitForMultipleObjectsEx(1,&event,(DWORD)(deadline-now),QS_POSTMESSAGE,MWMO_INPUTAVAILABLE);
         if(status==WAIT_FAILED)fatal("N.MsgWait.wait");
         if(status!=WAIT_OBJECT_0+1)break;
-        /* A queue result can be a system-event wake without matching input. */
+
         while(PeekMessageW(&msg,NULL,0,0,PM_REMOVE))
             if(msg.message==WM_APP+0x417){found=msg.wParam==42&&msg.lParam==24;}
         if(found)break;
@@ -82,7 +82,7 @@ static void pulse_state(void)
     if(!PulseEvent(event))fatal("N.Pulse.api");
     status=WaitForSingleObject(event,0);
     check("N.Pulse.final_reset_only",status==WAIT_TIMEOUT,status,WAIT_TIMEOUT);
-    /* This checks final state with no waiters, not reliable pulse delivery. */
+
     close_one(event);
 }
 typedef LONG (WINAPI *nt_wait_fn)(HANDLE,BOOLEAN,PLARGE_INTEGER);

@@ -9,11 +9,23 @@ import CiderStore
 @testable import CiderPE
 @testable import CiderSchema
 
+private final class ManagementStopRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String] = []
+    private let failure: Bool
+    init(failure: Bool = false) { self.failure = failure }
+    func stop(_ store: BottleStore, _ bottle: Bottle) throws {
+        lock.lock(); values.append(bottle.config.id); lock.unlock()
+        if failure { throw CiderError.invalid("owned stop failure") }
+    }
+    var calls: [String] { lock.lock(); defer { lock.unlock() }; return values }
+}
+
 @Suite struct BottleManagementTests {
     let home = FileManager.default.temporaryDirectory.appendingPathComponent("cider-mgmt-\(UUID().uuidString)")
     var paths: CiderPaths { .standard(environment: ["CIDER_HOME": home.path]) }
 
-    /// A bottle on disk without Wine: a prefix with one file and a config.
+
     func makeBottle(_ store: BottleStore) throws -> Bottle {
         let config = BottleConfig(id: "test-0001", name: "Test", createdBy: "tests", createdAt: Identifiers.timestamp(),
                                   template: .win10_64, engine: .init(id: "none"), locale: .japanese)
@@ -28,9 +40,42 @@ import CiderStore
         try? String(contentsOf: bottle.driveC.appendingPathComponent("save.dat"), encoding: .utf8)
     }
 
-    @Test func snapshotRestoreRoundTrip() throws {
+    private func tree(_ directory: URL) throws -> [String: Data] {
+        let base = directory.standardizedFileURL.pathComponents
+        let entries = try #require(FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isDirectoryKey]))
+        var result: [String: Data] = [:]
+        for case let file as URL in entries {
+            let components = file.standardizedFileURL.pathComponents
+            try #require(components.count > base.count && components.starts(with: base))
+            let relative = components.dropFirst(base.count).joined(separator: "/")
+            if try file.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true { result[relative + "/"] = Data() }
+            else { result[relative] = try Data(contentsOf: file) }
+        }
+        return result
+    }
+
+    @Test func operationAcceptsDirectoryHintsAndRejectsAnotherDirectory() throws {
         defer { try? FileManager.default.removeItem(at: home) }
         let store = BottleStore(paths: paths)
+        let bottle = try makeBottle(store)
+        for hint in [false, true] {
+            let input = Bottle(config: bottle.config, directory: URL(fileURLWithPath: bottle.directory.path, isDirectory: hint))
+            #expect(try store.withOperation(input) { $0.config.id } == bottle.config.id)
+        }
+        let sibling = Bottle(config: bottle.config, directory: bottle.directory.appendingPathExtension("other"))
+        #expect(throws: CiderError.self) { try store.withOperation(sibling) { _ in Issue.record("wrong directory accepted") } }
+        let remote = Bottle(config: bottle.config, directory: try #require(URL(string: "https://example.invalid" + bottle.directory.path)))
+        #expect(throws: CiderError.self) { try store.withOperation(remote) { _ in Issue.record("non-file URL accepted") } }
+        let prefix = bottle.prefix
+        try FileManager.default.moveItem(at: prefix, to: bottle.directory.appendingPathComponent("saved-prefix"))
+        try FileManager.default.createSymbolicLink(at: prefix, withDestinationURL: bottle.directory.appendingPathComponent("saved-prefix"))
+        #expect(throws: CiderError.self) { try store.withOperation(bottle) { _ in Issue.record("linked prefix accepted") } }
+    }
+
+    @Test func snapshotRestoreRoundTrip() throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        let stopped = ManagementStopRecorder()
+        let store = BottleStore(paths: paths, stopOperation: stopped.stop)
         let bottle = try makeBottle(store)
         try store.snapshot(bottle, reason: "first")
         #expect(store.snapshots(of: bottle).map(\.reason) == ["first"])
@@ -40,18 +85,66 @@ import CiderStore
         let current = try store.bottle("test-0001")
         let restored = try store.restore(current, to: try #require(store.snapshots(of: bottle).last))
         #expect(read(restored) == "v1")
-        #expect(restored.config.name == "Renamed")          // the name is not rolled back
-        #expect(store.snapshots(of: bottle).count == 2)     // plus "before restoring …"
+        #expect(restored.config.name == "Renamed")
+        #expect(store.snapshots(of: bottle).count == 2)
+        #expect(stopped.calls == [bottle.config.id, bottle.config.id])
     }
 
     @Test func duplicateClonesThePrefix() throws {
         defer { try? FileManager.default.removeItem(at: home) }
-        let store = BottleStore(paths: paths)
+        let stopped = ManagementStopRecorder()
+        let store = BottleStore(paths: paths, stopOperation: stopped.stop)
         let bottle = try makeBottle(store)
         let copy = try store.duplicate(bottle, name: "Copy of Test")
         #expect(copy.config.id != bottle.config.id)
         #expect(read(copy) == "v1")
         #expect(try store.list().count == 2)
+        #expect(stopped.calls == [bottle.config.id])
+    }
+
+    @Test(arguments: ["snapshot", "duplicate", "export", "delete", "restore"])
+    func stopFailurePreservesManagedFiles(operation: String) throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        let setupStop = ManagementStopRecorder()
+        let setup = BottleStore(paths: paths, stopOperation: setupStop.stop)
+        let bottle = try makeBottle(setup)
+        try setup.snapshot(bottle, reason: "source")
+        let snapshot = try #require(setup.snapshots(of: bottle).first)
+        try "v2".write(to: bottle.driveC.appendingPathComponent("save.dat"), atomically: true, encoding: .utf8)
+        let before = try tree(paths.bottles)
+        let output = home.appendingPathComponent("out")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        try Data("existing".utf8).write(to: output.appendingPathComponent("Test.ciderbottle"))
+        let outputBefore = try tree(output)
+        let stopped = ManagementStopRecorder(failure: true)
+        let store = BottleStore(paths: paths, stopOperation: stopped.stop)
+        #expect(throws: CiderError.self) {
+            switch operation {
+            case "snapshot": _ = try store.snapshot(bottle, reason: "rejected")
+            case "duplicate": _ = try store.duplicate(bottle, name: "Rejected")
+            case "export": _ = try store.exportArchive(bottle, to: output)
+            case "delete": try store.delete(bottle)
+            case "restore": _ = try store.restore(bottle, to: snapshot)
+            default: Issue.record("unknown operation")
+            }
+        }
+        #expect(stopped.calls == [bottle.config.id])
+        #expect(try tree(paths.bottles) == before)
+        #expect(try tree(output) == outputBefore)
+    }
+
+    @Test func publicInitializerRequiresTheRealEngineToStop() throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = BottleStore(paths: paths)
+        let bottle = try makeBottle(store)
+        let before = try tree(paths.bottles)
+        do {
+            _ = try store.snapshot(bottle, reason: "must stop")
+            Issue.record("missing engine accepted")
+        } catch CiderError.notFound(let message) {
+            #expect(message == "engine none")
+        }
+        #expect(try tree(paths.bottles) == before)
     }
 
     @Test func launchersShowUpInTheLibrary() throws {
@@ -89,18 +182,22 @@ import CiderStore
 }
 
 extension BottleManagementTests {
-    @Test func archiveRoundTripRenamesOnCollision() throws {
+    @Test func archiveRoundTripPreservesNameWithNewIdentity() throws {
         defer { try? FileManager.default.removeItem(at: home) }
-        let store = BottleStore(paths: paths)
+        let stopped = ManagementStopRecorder()
+        let store = BottleStore(paths: paths, stopOperation: stopped.stop)
         let bottle = try makeBottle(store)
         try store.snapshot(bottle, reason: "stays behind")
         let archive = try store.exportArchive(bottle, to: home.appendingPathComponent("out"))
         #expect(archive.pathExtension == "ciderbottle")
-        let imported = try store.importArchive(archive)          // same id exists → new id
+        let imported = try store.importArchive(archive)
         #expect(imported.config.id != bottle.config.id)
-        #expect(imported.config.name == "Test (导入)")
+        #expect(imported.config.name == bottle.config.name)
         #expect(read(imported) == "v1")
+        #expect(read(bottle) == "v1")
+        #expect(try store.list().count == 2)
         #expect(store.snapshots(of: imported).isEmpty)
+        #expect(stopped.calls == [bottle.config.id, bottle.config.id])
     }
 
     @Test func findsCrossOverAndWhiskyBottlesAndRefuses32Bit() throws {
@@ -213,6 +310,6 @@ extension BottleManagementTests {
     @Test func bottleSwitchesBecomeEnvironment() {
         #expect(BottleStore.environment(for: ["metalHUD": "1"]) == ["MTL_HUD_ENABLED": "1"])
         #expect(BottleStore.environment(for: [:]).isEmpty)
-        #expect(BottleStore.environment(for: ["advertiseAVX": "1"])["ROSETTA_ADVERTISE_AVX"] == "1")   // dev Macs run macOS 15+
+        #expect(BottleStore.environment(for: ["advertiseAVX": "1"])["ROSETTA_ADVERTISE_AVX"] == "1")
     }
 }

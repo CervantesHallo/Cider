@@ -110,7 +110,7 @@ static DWORD WINAPI install_thread(void *unused)
     memset(&worker_live,0,sizeof(worker_live));worker_live.size=sizeof(worker_live);worker_live.version=1;
     worker_live.operation=LIVE_SNAPSHOT;worker_live.root=root_value;worker_live.child=child_value;
     worker_live_status=fixture(&worker_live);
-    worker_released=SetEvent(event_handle); /* release actual receiver only after timeout/readback */
+    worker_released=SetEvent(event_handle);
     return 0;
 }
 static BOOL join_worker(void)
@@ -157,15 +157,15 @@ int main(int argc,char **argv)
     overlap_fixture=(fixture_fn)(uintptr_t)GetProcAddress(module,"cider_host_overlap_fixture");
     if(!check(overlap_fixture!=NULL,"overlap-export"))goto done;
     event_handle=CreateEventW(NULL,TRUE,FALSE,NULL);if(!check(event_handle!=NULL,"owned-manual-event"))goto done;
-    /* Commit the ARM effect before applying a post-call elapsed test. */
+
     if(!now(&start))goto done;
     {BOOL timely=overlap_operation(OVERLAP_ARM,start);armed=overlap_state.bound!=0;
      if(!check(timely&&!overlap_state.status&&armed,"arm-before-worker"))goto done;}
     worker_handle=CreateThread(NULL,0,install_thread,NULL,0,NULL);
     if(!check(worker_handle!=NULL,"start-ordinary-install-function"))goto done;
-    /* The Root owner must pump the actual incoming USER request. The receiver
-     * hook blocks this thread; the sender returns on its unchanged 3s timeout,
-     * captures its RO/context witness, then signals the owned event. */
+
+
+
     if(!check(join_worker(),"actual-sender-thread-join-with-root-pump"))goto done;
     print_overlap(&worker_state,worker_status,"worker");
     if(printf("{\"type\":\"host-status-timeout\",\"event\":\"unknown-context\",\"ntstatus\":%u,\"status\":%u,\"host_read\":%u,\"host_values_valid\":%u,"

@@ -1,5 +1,5 @@
-/* Include at end of pinned diagnostic remote_watch_pe.c. No global wrapper
- * serialization: SNAPSHOT must run concurrently with a held RUN_CANCEL. */
+
+
 #include "fixture.h"
 NTSTATUS WINAPI cider_host_cleanup_fixture(void *args)
 {

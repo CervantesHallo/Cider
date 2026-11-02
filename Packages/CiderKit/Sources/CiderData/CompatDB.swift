@@ -1,18 +1,18 @@
 import Foundation
 
-// Compatibility data (docs/plan/06 §3–§5, §10–§11), the subset Cider uses today:
-// game entries with verdicts, and profiles with registry/env/winver actions. JSON files, one object each,
-// loaded from the app's bundled data plus the user's data directory (later: the signed data channel).
+
+
+
 
 public struct GameEntry: Codable, Sendable, Equatable {
     public var schema: String
     public var id: String
-    public var aliases: [String: String]?          // "steam": "1144400"
+    public var aliases: [String: String]?
     public var names: [String: String]
     public var developer: String?
-    public var engine: String?                     // e.g. "kirikiri-z" (informational)
+    public var engine: String?
     public var gating: Gating?
-    /// Windows image names of the game (for launches that don't come from a store manifest).
+
     public var executables: [String]?
     public var routes: [Route]?
     public var verdicts: [Verdict]
@@ -23,7 +23,7 @@ public struct GameEntry: Codable, Sendable, Equatable {
             public var vendor: String
             public var kernel: Bool
         }
-        /// "Gated" entries (docs/plan/06 §11) get the strictest lint and only lab-verified verdicts.
+
         public var isGated: Bool { anticheat.map { $0.vendor == "hoyoverse" || $0.kernel } ?? false }
     }
 
@@ -43,20 +43,20 @@ public struct Verdict: Codable, Sendable, Equatable {
         case blockedAnticheat = "blocked-anticheat", blockedDRM = "blocked-drm"
         case brokenLauncher = "broken-launcher", broken
     }
-    public var channel: String                    // steam | mihoyo-launcher | installer | * …
-    public var gameVersion: String                // version range or "*"
-    public var engineMajor: String                // "11" or "*"
-    public var macosMajor: String                 // "26" or "*"
-    public var cpuBackend: String                 // rosetta-x86_64 | *
+    public var channel: String
+    public var gameVersion: String
+    public var engineMajor: String
+    public var macosMajor: String
+    public var cpuBackend: String
     public var result: Result
-    public var notes: [String: String]?           // localized caveats
-    public var lastVerified: String               // yyyy-MM-dd
+    public var notes: [String: String]?
+    public var lastVerified: String
     public var validUntil: String?
     public var provenance: Provenance
 
     public struct Provenance: Codable, Sendable, Equatable {
-        public var source: String                 // cider-lab | maintainer | community | import
-        public var hw: String?                    // "M3 8GB"
+        public var source: String
+        public var hw: String?
         public var engine: String?
         public var envModified: Bool?
     }
@@ -68,7 +68,7 @@ public struct Verdict: Codable, Sendable, Equatable {
     }
 }
 
-/// What the lookup is about: one game in one environment.
+
 public struct VerdictKey: Sendable, Equatable {
     public var gameID: String
     public var channel: String
@@ -90,7 +90,7 @@ public struct VerdictKey: Sendable, Equatable {
 
 public struct VerdictDecision: Sendable, Equatable {
     public var result: Verdict.Result
-    public var verdict: Verdict?                  // nil when nothing covers the key
+    public var verdict: Verdict?
 }
 
 public struct Profile: Codable, Sendable, Equatable {
@@ -102,7 +102,7 @@ public struct Profile: Codable, Sendable, Equatable {
     public var actions: Actions
     public var knownIssues: [KnownIssue]?
 
-    /// Older local HYP data keeps the same installation boundary.
+
     public var installationDirectories: [String]? {
         match.installDirectories ?? ((target == "launcher.mihoyo-cn" || id == "profile.launcher.mihoyo-cn")
             ? ["C:/Program Files/miHoYo Launcher", "C:/Program Files (x86)/miHoYo Launcher"] : nil)
@@ -112,9 +112,9 @@ public struct Profile: Codable, Sendable, Equatable {
         public var steamAppID: String?
         public var exe: String?
         public var exeAliases: [String]?
-        /// Absolute Windows installation directories. Match only executables directly inside one of
-        /// these directories, or inside one numeric version directory (e.g. 1.18.0) immediately below it.
-        /// A scoped profile never matches a bare executable name or a drive-relative path.
+
+
+
         public var installDirectories: [String]?
         enum CodingKeys: String, CodingKey {
             case steamAppID = "steam_appid", exe, exeAliases = "exe_aliases"
@@ -125,10 +125,10 @@ public struct Profile: Codable, Sendable, Equatable {
     public struct Actions: Codable, Sendable, Equatable {
         public var env: [String: String]?
         public var winver: String?
-        public var dllOverrides: [String: String]?        // dll → "native,builtin" …
+        public var dllOverrides: [String: String]?
         public var registry: [RegistrySet]?
-        public var bottleLocale: String?                   // recommendation shown before install/launch
-        /// Explicit helper image names used for lifecycle ownership, constrained to the main program's directory.
+        public var bottleLocale: String?
+
         public var processNames: [String]?
         enum CodingKeys: String, CodingKey {
             case env, winver, registry
@@ -163,10 +163,10 @@ public struct CompatDB: Sendable {
 
     public init() {}
 
-    /// Loads every `*.json` under the directories (later directories override earlier accepted entries
-    /// with the same id; paths within a directory are processed in lexical order).
-    /// Profiles are checked only after all game overrides have resolved, against their final target.
-    /// Entries that fail to decode or break a red line are dropped and listed in `rejected`.
+
+
+
+
     public init(directories: [URL]) {
         let decoder = JSONDecoder()
         var pendingProfiles: [(profile: Profile, file: String)] = []
@@ -223,11 +223,11 @@ public struct CompatDB: Sendable {
         profiles.first { $0.match.steamAppID == steamAppID }
     }
 
-    /// Profile for a program about to be launched. Unscoped legacy profiles still match by image name.
-    /// Scoped profiles require an absolute Windows path. Host paths must first be
-    /// mapped by the caller using the selected bottle's actual prefix.
-    /// Conflicts prefer the deepest installation scope, then the primary exe over an alias, then the
-    /// higher revision, then lexical profile id. Filesystem enumeration never decides the winner.
+
+
+
+
+
     public func profile(exe program: String) -> Profile? {
         let name = (program.replacingOccurrences(of: "\\", with: "/") as NSString).lastPathComponent.lowercased()
         guard !name.isEmpty else { return nil }
@@ -235,8 +235,8 @@ public struct CompatDB: Sendable {
         let candidates = profiles.compactMap { profile -> (profile: Profile, scope: Int, primary: Bool)? in
             let primary = profile.match.exe?.lowercased() == name
             guard primary || (profile.match.exeAliases?.contains { $0.lowercased() == name } ?? false) else { return nil }
-            // Older local data may override the bundled profile without the new scope field. Keep it
-            // decodable and useful at known installations, but never restore basename-only matching.
+
+
             let roots = profile.installationDirectories
             if let roots {
                 guard let directory,
@@ -253,7 +253,7 @@ public struct CompatDB: Sendable {
         }.first?.profile
     }
 
-    /// Share the exact profile installation boundary with declared helper ownership.
+
     public static func isWithinInstallationScope(exe program: String, directories: [String]) -> Bool {
         guard let parts = windowsPathComponents(program), parts.count > 1 else { return false }
         let directory = Array(parts.dropLast())
@@ -265,7 +265,7 @@ public struct CompatDB: Sendable {
               directory.starts(with: components) else { return nil }
         let suffix = directory.dropFirst(components.count)
         if suffix.isEmpty { return components.count }
-        // Do not inherit a launcher's profile into games, arbitrary child products, or helper trees.
+
         guard suffix.count == 1, let version = suffix.first else { return nil }
         let numbers = version.split(separator: ".", omittingEmptySubsequences: false)
         guard numbers.count >= 2,
@@ -273,8 +273,8 @@ public struct CompatDB: Sendable {
         return components.count
     }
 
-    /// Pure lexical normalization: no filesystem access or assumption about the caller's current directory.
-    /// Resolve dot components before scope checking. Host identity belongs to the caller.
+
+
     private static func windowsPathComponents(_ path: String) -> [String]? {
         let normalized = path.replacingOccurrences(of: "\\", with: "/").lowercased()
         let parts = normalized.split(separator: "/").map(String.init)
@@ -296,8 +296,8 @@ public struct CompatDB: Sendable {
         return components
     }
 
-    /// Most specific verdict covering the key (fewest `*` dimensions; ties → most recently verified).
-    /// Expired verdicts count as unverified; gated games only accept lab verdicts from an unmodified environment.
+
+
     public func verdict(for key: VerdictKey, today: String = CompatDB.today()) -> VerdictDecision {
         guard let game = games[key.gameID] else { return VerdictDecision(result: .unverified, verdict: nil) }
         let candidates = game.verdicts.filter { v in
@@ -328,7 +328,7 @@ public struct CompatDB: Sendable {
     }
 }
 
-/// Version ranges like ">=3.2.0 <3.3.0" (space = AND); versions compare numerically part by part.
+
 public struct VersionRange: Sendable {
     let constraints: [(op: String, version: [Int])]
 
@@ -367,8 +367,8 @@ public struct VersionRange: Sendable {
     }
 }
 
-/// Red lines enforced on load (docs/plan/06 §11, 00 "不做清单"): data can never inject into processes, point at
-/// iOS forms, or spoof/hide from anti-cheat. Profiles for gated games get the strict set.
+
+
 public enum RedLines {
     static let bannedEnvPrefixes = ["DYLD_", "LD_PRELOAD", "WINELOADER", "WINESERVER", "WINEDLLPATH", "CIDER_", "WINEMSYNC", "WINEESYNC"]
     static let spoofEnv = ["SteamAppId", "SteamGameId", "SteamDeck", "SteamOS", "WINE_HIDE_", "HideWineExports"]

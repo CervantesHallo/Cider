@@ -5,7 +5,7 @@ import CiderPE
 import CiderRuntime
 import Foundation
 
-/// One launchable thing in a bottle, as shown in Cider's library.
+
 public struct CatalogApp: Identifiable, Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
         case steamClient
@@ -26,24 +26,24 @@ public struct CatalogApp: Identifiable, Hashable, Sendable {
     public let installState: InstallState
     public let sizeOnDisk: Int64
     public let lastPlayed: Date?
-    /// Square app icon (PNG/JPEG file on disk).
+
     public let iconURL: URL?
-    /// Wide artwork for tiles and heroes; remote URLs are allowed (Steam CDN fallback).
+
     public let headerURL: URL?
     public let heroURL: URL?
-    /// What to run: a Windows path (or builtin) plus arguments and an optional Windows working directory.
+
     public let launchProgram: String
     public let launchArguments: [String]
     public let workingDirectory: String?
-    /// Host folder the app is installed in (Steam: steamapps/common/<dir>; programs: the executable's folder).
+
     public var installDirectory: URL? = nil
-    /// Extra environment for this program's launch (user launchers); sync and locale stay bottle-wide.
+
     public var launchEnvironment: [String: String] = [:]
-    /// Helper names explicitly declared by a profile. Arbitrary same-directory programs are independent.
+
     public var ownedProcessNames: Set<String> = []
     public var ownedProcessInstallationScopes: [String]? = nil
     public var prefixPath: String? = nil
-    /// File name of the program's main executable (the key for per-program Wine settings, AppDefaults).
+
     public var executableName: String? {
         switch kind {
         case .steamClient: return "steam.exe"
@@ -60,7 +60,7 @@ public struct CatalogApp: Identifiable, Hashable, Sendable {
 
     public var isGame: Bool { if case .steamGame = kind { return true }; return false }
 
-    /// Whether a running Windows process belongs to this app.
+
     public func owns(_ process: WineProcess) -> Bool {
         guard process.bottleID == bottleID, !process.isWineInfrastructure else { return false }
         if let prefixPath, let processPrefix = process.prefixPath, prefixPath != processPrefix { return false }
@@ -75,14 +75,14 @@ public struct CatalogApp: Identifiable, Hashable, Sendable {
         case .program(let target):
             let t = target.replacingOccurrences(of: "\\", with: "/").lowercased()
             if image == t { return true }
-            // Launchers often start the real program from the same folder; never widen matching to system folders.
+
             let dir = t.split(separator: "/").dropLast().joined(separator: "/")
             guard !dir.hasPrefix("c:/windows"), dir.count > 3, image.hasPrefix(dir + "/") else { return false }
-            // Installed games can live underneath their launcher's folder. Stopping the launcher must
-            // not recursively stop those independent applications (miHoYo's default is <root>/games).
+
+
             let child = image.dropFirst(dir.count + 1).split(separator: "/").first
-            // Wine may preserve an extensionless CreateProcess image (e.g. CEF's HYPHelper).
-            // Accept only the corresponding explicitly declared .exe, within this app's folder.
+
+
             let name = process.imageName
             let declaredHelper = ownedProcessNames.contains(name)
                 || (!name.contains(".") && ownedProcessNames.contains(name + ".exe"))
@@ -93,7 +93,7 @@ public struct CatalogApp: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Builds the library for a bottle: the Steam client, its games, and programs from Start Menu / Desktop shortcuts.
+
 public struct AppCatalog: Sendable {
     public let iconCache: IconCache
     public let compat: CompatDB
@@ -139,7 +139,7 @@ public struct AppCatalog: Sendable {
         }
     }
 
-    /// The bottle's saved launchers (`BottleConfig.launchers`).
+
     func launchers(in bottle: Bottle) -> [CatalogApp] {
         (bottle.config.launchers ?? []).map { launcher in
             let host = launcher.program.hasPrefix("/") ? URL(fileURLWithPath: launcher.program)
@@ -156,7 +156,7 @@ public struct AppCatalog: Sendable {
         }
     }
 
-    /// Programs reachable from the bottle's Start Menu and Desktop shortcuts, deduplicated by target.
+
     func shortcutPrograms(in bottle: Bottle, excludingRoots: [String]) -> [CatalogApp] {
         let fm = FileManager.default
         var roots = [bottle.driveC.appendingPathComponent("ProgramData/Microsoft/Windows/Start Menu/Programs")]
@@ -191,8 +191,8 @@ public struct AppCatalog: Sendable {
         return apps.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
-    /// Best guess of a game's main .exe (for its icon): the largest .exe in the top two folder levels,
-    /// skipping installers and crash reporters.
+
+
     func mainExecutable(in directory: URL) -> URL? {
         let fm = FileManager.default
         guard let walker = fm.enumerator(at: directory, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles]) else { return nil }
@@ -207,7 +207,7 @@ public struct AppCatalog: Sendable {
         return best?.0
     }
 
-    /// Shortcut arguments exclude the executable; use the runtime's argument-tail rules.
+
     func splitArguments(_ line: String) -> [String] {
         WindowsArgumentParser.parse(line)
     }

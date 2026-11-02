@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Exact code requirements, enforced by XPC against the connected process (not a PID/path check).
+
 public struct RPCIdentity: Sendable {
     public let gui: String
     public let client: String

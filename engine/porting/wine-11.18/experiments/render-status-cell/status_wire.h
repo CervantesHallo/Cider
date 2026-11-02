@@ -20,7 +20,7 @@ enum macdrv_status_publish_result
     MACDRV_STATUS_PUBLISHED=0, MACDRV_STATUS_PUBLISH_INVALID,
     MACDRV_STATUS_PUBLISH_BUSY, MACDRV_STATUS_PUBLISH_EXHAUSTED
 };
-/* These are local structures, never copied across the process boundary. */
+
 struct macdrv_status_identity
 {
     uint32_t session_id, root_pid, producer_pid, context_id, kind;
@@ -39,7 +39,7 @@ struct macdrv_status_snapshot
 };
 static inline uint32_t macdrv_status_load(const struct macdrv_status_wire *w, unsigned i)
 {
-    return __atomic_load_n(&w->word[i],__ATOMIC_ACQUIRE); /* pure load, RO-view safe */
+    return __atomic_load_n(&w->word[i],__ATOMIC_ACQUIRE);
 }
 static inline void macdrv_status_store(struct macdrv_status_wire *w,unsigned i,uint32_t value)
 {
@@ -98,7 +98,7 @@ static inline void macdrv_status_write_values(struct macdrv_status_wire *w,const
     macdrv_status_store(w,30,v->pending_requests);macdrv_status_store(w,31,v->pending_models);
     macdrv_status_store(w,32,v->cleanup_pending);
 }
-/* Exactly one externally serialized writer. No OS call or borrowed buffer. */
+
 static inline int macdrv_status_initialize(struct macdrv_status_wire *w,const struct macdrv_status_identity *id,
                                           const struct macdrv_status_values *v)
 {
@@ -126,8 +126,8 @@ static inline enum macdrv_status_publish_result macdrv_status_publish_wire(struc
     if(sequence&1)return MACDRV_STATUS_PUBLISH_BUSY;
     if(macdrv_status_load(w,5)||sequence>UINT32_MAX-2)
     {
-        macdrv_status_store(w,5,1); /* latch; never wrap to an earlier sequence */
-        if(mark_safe)macdrv_status_store(w,6,1); /* explicit safe bit; dynamic values remain invalid */
+        macdrv_status_store(w,5,1);
+        if(mark_safe)macdrv_status_store(w,6,1);
         return MACDRV_STATUS_PUBLISH_EXHAUSTED;
     }
     macdrv_status_store(w,3,sequence+1);__atomic_thread_fence(__ATOMIC_SEQ_CST);
@@ -135,15 +135,15 @@ static inline enum macdrv_status_publish_result macdrv_status_publish_wire(struc
     if(mark_safe)macdrv_status_store(w,6,1);
     return MACDRV_STATUS_PUBLISHED;
 }
-/* One attempt, no blocking. All shared reads are atomic32 loads, including
- * split64 values; no compare-exchange/RMW writes are made to a read-only view. */
+
+
 static inline enum macdrv_status_read_result macdrv_status_read_wire(const struct macdrv_status_wire *w,
     const struct macdrv_status_identity *expected,struct macdrv_status_snapshot *out)
 {
     uint32_t before,after;unsigned i;
     struct macdrv_status_identity expected_copy;
     if(!w||!out||!macdrv_status_identity_valid(expected))return MACDRV_STATUS_READ_INVALID;
-    expected_copy=*expected; /* expected may alias out->identity */
+    expected_copy=*expected;
     memset(out,0,sizeof(*out));
     if(!macdrv_status_load(w,4))return MACDRV_STATUS_READ_RETRY;
     if(macdrv_status_load(w,4)!=1)return MACDRV_STATUS_READ_INVALID;

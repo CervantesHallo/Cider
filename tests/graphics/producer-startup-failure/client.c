@@ -88,7 +88,7 @@ static BOOL within(const struct deadline *d)
 static BOOL pause_poll(const struct deadline *d)
 {
     if (!within(d)) return FALSE;
-    Sleep(10); /* pacing only; every accepted observation comes from an actual call */
+    Sleep(10);
     return within(d);
 }
 
@@ -115,13 +115,13 @@ static BOOL operation(struct client *client, unsigned op, const struct deadline 
     f->size = sizeof(*f); f->version = PRODUCER_STARTUP_FIXTURE_VERSION;
     f->operation = op; f->mode = client->mode; f->root = (uint32_t)(uintptr_t)client->root;
     f->status = ERROR_INVALID_DATA; f->flags = 0; f->reserved = 0;
-    f->pe_watches = f->pe_timers = UINT32_MAX; /* wrapper must postfill actual counts */
+    f->pe_watches = f->pe_timers = UINT32_MAX;
     if (op == PRODUCER_STARTUP_RUN) client->run_called = TRUE;
     if (op == PRODUCER_STARTUP_CLEAR)
     { client->clear_attempted = TRUE; client->clear_retryable = FALSE; }
     status = client->fixture(f);
     shape = frame_shape(client, op);
-    /* Applied effect and resource capture are tracked before timing rejection. */
+
     if (!status && shape && (f->flags & PRODUCER_STARTUP_OWNER_CAPTURED) && f->owner_id)
         client->owner_id = f->owner_id;
     if (!status && shape && op == PRODUCER_STARTUP_CLEAR && !f->status &&
@@ -209,7 +209,7 @@ static BOOL poll_snapshot(struct client *client, BOOL want_empty)
     {
         BOOL ready;
         if (!operation(client, PRODUCER_STARTUP_SNAPSHOT, &d, FALSE)) return FALSE;
-        /* Any PE process-watch object disqualifies the no-watch experiment. */
+
         if (client->frame.pe_watches && !client->failures) return FALSE;
         ready = want_empty ? empty(client) : retained(client);
         if (!within(&d)) return FALSE;
@@ -226,7 +226,7 @@ static BOOL clear_owned(struct client *client, BOOL cleanup_attempt)
     {
         BOOL ok = operation(client, PRODUCER_STARTUP_CLEAR, &d, first && cleanup_attempt);
         first = FALSE;
-        if (!ok) return FALSE; /* an actual clear is still latched if it returned late */
+        if (!ok) return FALSE;
         if (client->frame.pe_watches) return FALSE;
         if (!client->frame.status) return client->cleared && within(&d);
         if (client->frame.status != ERROR_IO_PENDING || !pause_poll(&d)) return FALSE;
@@ -252,63 +252,63 @@ int main(int argc, char **argv)
         if (!strcmp(argv[2], "1")) client.mode = PRODUCER_STARTUP_SECTION_FAILURE;
         if (!strcmp(argv[2], "2")) client.mode = PRODUCER_STARTUP_THREAD_FAILURE;
     }
-    if (!check(&client, client.mode != 0, "one-mode-one-fresh-process")) goto cleanup; /* 1 */
+    if (!check(&client, client.mode != 0, "one-mode-one-fresh-process")) goto cleanup;
     ok = QueryPerformanceFrequency(&frequency) && frequency.QuadPart > 0 &&
          frequency.QuadPart <= LLONG_MAX / 4;
     if (ok) client.frequency = frequency.QuadPart;
-    if (!check(&client, ok, "monotonic-clock")) goto cleanup;                         /* 2 */
+    if (!check(&client, ok, "monotonic-clock")) goto cleanup;
     cls.hInstance = instance; cls.lpfnWndProc = DefWindowProcW; cls.lpszClassName = class_name;
     atom = RegisterClassW(&cls);
-    if (!check(&client, atom != 0, "register-root-class")) goto cleanup;              /* 3 */
+    if (!check(&client, atom != 0, "register-root-class")) goto cleanup;
     client.root = CreateWindowW(class_name, L"Cider startup failure", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                                 20, 20, 360, 240, NULL, NULL, instance, NULL);
-    if (!check(&client, client.root != NULL, "create-real-root")) goto cleanup;       /* 4 */
+    if (!check(&client, client.root != NULL, "create-real-root")) goto cleanup;
     tid = GetWindowThreadProcessId(client.root, &pid);
     ok = tid == GetCurrentThreadId() && pid == GetCurrentProcessId() &&
          GetAncestor(client.root, GA_ROOT) == client.root &&
          GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user);
     if (ok) client.birth = (uint64_t)created.dwLowDateTime | ((uint64_t)created.dwHighDateTime << 32);
-    if (!check(&client, ok && client.birth != 0, "actual-self-pid-tid-birth-root")) goto cleanup; /* 5 */
+    if (!check(&client, ok && client.birth != 0, "actual-self-pid-tid-birth-root")) goto cleanup;
     client.module = LoadLibraryW(L"winemac.drv");
-    if (!check(&client, client.module != NULL, "load-private-driver")) goto cleanup; /* 6 */
+    if (!check(&client, client.module != NULL, "load-private-driver")) goto cleanup;
     client.fixture = (fixture_fn)(uintptr_t)GetProcAddress(client.module, "cider_producer_startup_failure_fixture");
-    if (!check(&client, client.fixture != NULL, "resolve-startup-fixture")) goto cleanup; /* 7 */
+    if (!check(&client, client.fixture != NULL, "resolve-startup-fixture")) goto cleanup;
     client.probe = (fixture_fn)(uintptr_t)GetProcAddress(client.module, "cider_remote_transport_probe");
-    if (!check(&client, client.probe != NULL, "resolve-existing-probe")) goto cleanup; /* 8 */
+    if (!check(&client, client.probe != NULL, "resolve-existing-probe")) goto cleanup;
     ok = probe(&client) && client.probe_frame.roots >= 1 && !client.probe_frame.producers &&
          !client.probe_frame.watch_pins && !client.probe_frame.hosts &&
          !client.probe_frame.pe_watches && !client.probe_frame.cleanup_pins;
-    if (!check(&client, ok, "fresh-native-and-pe-baseline")) goto cleanup;            /* 9 */
+    if (!check(&client, ok, "fresh-native-and-pe-baseline")) goto cleanup;
 
     d = new_deadline(&client);
     ok = operation(&client, PRODUCER_STARTUP_RUN, &d, FALSE);
-    if (!check(&client, ok, "ordinary-acquire-return-and-owner-capture")) goto cleanup; /* 10 */
+    if (!check(&client, ok, "ordinary-acquire-return-and-owner-capture")) goto cleanup;
     expected_error = client.mode == PRODUCER_STARTUP_SECTION_FAILURE ? ERROR_ACCESS_DENIED :
         RtlNtStatusToDosError(STATUS_HANDLE_NOT_CLOSABLE);
     ok = !client.frame.returned_lease && client.frame.acquire_error == expected_error &&
          client.owner_id && (client.frame.flags & (PRODUCER_STARTUP_RUN_RETURNED |
          PRODUCER_STARTUP_OWNER_CAPTURED)) == (PRODUCER_STARTUP_RUN_RETURNED | PRODUCER_STARTUP_OWNER_CAPTURED);
-    if (!check(&client, ok, "no-lease-exact-real-acquisition-error")) goto cleanup;     /* 11 */
+    if (!check(&client, ok, "no-lease-exact-real-acquisition-error")) goto cleanup;
     ok = client.mode == PRODUCER_STARTUP_THREAD_FAILURE ?
         (client.frame.flags & PRODUCER_STARTUP_LAST_CLOSE_VALID) &&
         client.frame.last_close == (uint32_t)STATUS_HANDLE_NOT_CLOSABLE :
         !(client.frame.flags & PRODUCER_STARTUP_LAST_CLOSE_VALID) && client.frame.last_close == UINT32_MAX;
-    if (!check(&client, ok, "close-code-witness-or-explicitly-unavailable")) goto cleanup; /* 12 */
-    if (!check(&client, poll_snapshot(&client, FALSE), "retained-owner-no-pe-watch-timer-live")) goto cleanup; /* 13 */
+    if (!check(&client, ok, "close-code-witness-or-explicitly-unavailable")) goto cleanup;
+    if (!check(&client, poll_snapshot(&client, FALSE), "retained-owner-no-pe-watch-timer-live")) goto cleanup;
     ok = probe(&client) && client.probe_frame.roots >= 1 && !client.probe_frame.producers &&
          !client.probe_frame.hosts && !client.probe_frame.pe_watches && client.probe_frame.cleanup_pins &&
          !client.probe_frame.target_active &&
          client.probe_frame.watch_pins == (client.mode == PRODUCER_STARTUP_SECTION_FAILURE ? 1u : 0u) &&
          client.probe_frame.target_watched == (client.mode == PRODUCER_STARTUP_SECTION_FAILURE ? 1u : 0u);
-    if (!check(&client, ok, "independent-read-only-pending-probe")) goto cleanup;      /* 14 */
-    if (!check(&client, DestroyWindow(client.root), "destroy-root-before-clear")) goto cleanup; /* 15 */
+    if (!check(&client, ok, "independent-read-only-pending-probe")) goto cleanup;
+    if (!check(&client, DestroyWindow(client.root), "destroy-root-before-clear")) goto cleanup;
     client.root = NULL; client.root_destroyed = TRUE;
     ok = probe(&client) && !client.probe_frame.producers &&
          !client.probe_frame.hosts && !client.probe_frame.pe_watches && client.probe_frame.cleanup_pins;
-    if (!check(&client, ok, "root-registry-gone-owner-still-retained")) goto cleanup; /* 16 */
-    if (!check(&client, poll_snapshot(&client, FALSE), "retention-survives-root-destroy")) goto cleanup; /* 17 */
+    if (!check(&client, ok, "root-registry-gone-owner-still-retained")) goto cleanup;
+    if (!check(&client, poll_snapshot(&client, FALSE), "retention-survives-root-destroy")) goto cleanup;
     client.pending = client.frame; client.pending_seen = TRUE;
-    if (!check(&client, clear_owned(&client, FALSE), "actual-clear-within-4s")) goto cleanup; /* 18 */
+    if (!check(&client, clear_owned(&client, FALSE), "actual-clear-within-4s")) goto cleanup;
     ok = client.cleared && (client.frame.flags & (PRODUCER_STARTUP_CLEARED |
         PRODUCER_STARTUP_QUERY_ATTEMPTED | PRODUCER_STARTUP_SET_ATTEMPTED | PRODUCER_STARTUP_WAS_PROTECTED)) ==
         (PRODUCER_STARTUP_CLEARED | PRODUCER_STARTUP_QUERY_ATTEMPTED |
@@ -316,28 +316,28 @@ int main(int argc, char **argv)
         !client.frame.query_status && !client.frame.set_status && !client.frame.pe_watches &&
         (client.mode != PRODUCER_STARTUP_SECTION_FAILURE ||
          (client.frame.flags & PRODUCER_STARTUP_RETRY_UNDER_CLEAR_PIN));
-    if (!check(&client, ok, "real-query-set-success-protected-handle")) goto cleanup; /* 19 */
+    if (!check(&client, ok, "real-query-set-success-protected-handle")) goto cleanup;
     client.settled = poll_snapshot(&client, TRUE);
-    if (!check(&client, client.settled, "autonomous-native-and-pe-timer-zero")) goto cleanup; /* 20 */
+    if (!check(&client, client.settled, "autonomous-native-and-pe-timer-zero")) goto cleanup;
     ok = probe(&client) && !client.probe_frame.producers &&
          !client.probe_frame.watch_pins && !client.probe_frame.hosts && !client.probe_frame.pe_watches &&
          !client.probe_frame.cleanup_pins && !client.probe_frame.target_active && !client.probe_frame.target_watched;
-    if (!check(&client, ok, "independent-final-zero-probe")) goto cleanup;             /* 21 */
+    if (!check(&client, ok, "independent-final-zero-probe")) goto cleanup;
     ok = client.owner_id == client.frame.owner_id && client.pending_seen && client.root_destroyed &&
          client.cleared && (client.frame.flags & PRODUCER_STARTUP_CLEARED) &&
          !client.frame.returned_lease && client.frame.acquire_error == expected_error;
-    if (!check(&client, ok, "same-owner-actual-failure-and-clear")) goto cleanup;      /* 22 */
-    if (!check(&client, FreeLibrary(client.module), "release-driver")) goto cleanup; /* 23 */
+    if (!check(&client, ok, "same-owner-actual-failure-and-clear")) goto cleanup;
+    if (!check(&client, FreeLibrary(client.module), "release-driver")) goto cleanup;
     client.module = NULL;
-    if (!check(&client, UnregisterClassW(class_name, instance), "unregister-root-class")) goto cleanup; /* 24 */
+    if (!check(&client, UnregisterClassW(class_name, instance), "unregister-root-class")) goto cleanup;
     atom = 0;
-    check(&client, !client.io_failed, "json-output-healthy");                        /* 25 */
+    check(&client, !client.io_failed, "json-output-healthy");
 
 cleanup:
-    /* No root or unrelated USER message can drive cleanup after this point.
-     * On failure, clearing is attempted only for the captured protected owner.
-     * Native's own cleared latch prevents replay after a late applied clear.
-     */
+
+
+
+
     if (client.root)
     {
         if (DestroyWindow(client.root)) { client.root = NULL; client.root_destroyed = TRUE; }

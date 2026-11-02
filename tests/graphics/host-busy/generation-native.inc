@@ -1,5 +1,5 @@
-/* Two unmanaged generations have independent actual retirement obligations.
- * The original caller's context/window are held; no rescue retain is added. */
+
+
 #include "generation.h"
 extern bool macdrv_generation_arm(void *,unsigned int,uint64_t,uint64_t);
 extern void macdrv_generation_observe(void *,unsigned int,uint64_t,uint64_t,struct generation_frame *);
@@ -31,7 +31,7 @@ static DWORD generation_run(void)
         return ERROR_INVALID_STATE;
     generation_owner.used=TRUE;generation_owner.items[0].generation=(uint64_t)1<<33;
     generation_owner.items[1].generation=((uint64_t)1<<33)+1;
-    generation_owner.mask=3; /* before any possible outer/nested import effects */
+    generation_owner.mask=3;
     if(!macdrv_generation_arm(live_host.window,live_host.context_id,generation_owner.items[0].generation,
         generation_owner.items[1].generation))return ERROR_INVALID_STATE;
     generation_owner.outer_called=TRUE;
@@ -39,7 +39,7 @@ static DWORD generation_run(void)
         generation_owner.items[0].generation,CGRectMake(12,18,160,80),CGRectMake(20,22,100,50),7,true);
     if(generation_owner.outer_result&&!macdrv_generation_busy_update(live_host.window,live_host.context_id,
         generation_owner.items[0].generation))return ERROR_INVALID_STATE;
-    return ERROR_SUCCESS; /* procedure completion, not nested import success */
+    return ERROR_SUCCESS;
 }
 static DWORD generation_collect(void)
 {

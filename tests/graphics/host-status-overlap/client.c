@@ -151,7 +151,7 @@ int main(int argc,char **argv)
     overlap_fixture=(fixture_fn)(uintptr_t)GetProcAddress(module,"cider_host_overlap_fixture");
     if(!check(overlap_fixture!=NULL,"overlap-export"))goto done;
     event_handle=CreateEventW(NULL,TRUE,FALSE,NULL);if(!check(event_handle!=NULL,"owned-manual-event"))goto done;
-    /* Commit the ARM effect before applying a post-call elapsed test. */
+
     if(!now(&start))goto done;
     {BOOL timely=overlap_operation(OVERLAP_ARM,start);armed=overlap_state.bound!=0;
      if(!check(timely&&!overlap_state.status&&armed,"arm-before-worker"))goto done;}

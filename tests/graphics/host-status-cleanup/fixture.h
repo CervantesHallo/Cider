@@ -4,7 +4,7 @@
 #include <stdint.h>
 #define HOST_CLEANUP_VERSION 1u
 #define HOST_CLEANUP_HIGH (UINT64_C(1) << 33)
-/* Opaque reservation metadata ONLY: never imported, not a real CAContext ID. */
+
 #define HOST_CLEANUP_METADATA_ID UINT32_C(0x6d657461)
 enum host_cleanup_operation
 {
@@ -12,12 +12,12 @@ enum host_cleanup_operation
     HOST_CLEANUP_RUN_CANCEL, HOST_CLEANUP_FINISH, HOST_CLEANUP_DISARM
 };
 enum host_cleanup_flag { HOST_CLEANUP_BOUND = 1u, HOST_CLEANUP_FINISHED = 2u };
-/* Private normal Unix slot7/count8, no native pointers. writer_handle and
- * event_handle are explicit process-local Wine HANDLE32 values, not pointers
- * or duplicated owners. Client retains the real event until worker exit.
- * decision_local_closed is the actual local variable, NOT an NT result unless
- * decision_attempted==1. Unavailable observations/statuses are UINT32_MAX.
- */
+
+
+
+
+
+
 struct host_cleanup_fixture
 {
     uint32_t size, version, operation, status;

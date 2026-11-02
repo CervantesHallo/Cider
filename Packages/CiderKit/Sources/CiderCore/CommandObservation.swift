@@ -1,6 +1,6 @@
 import Foundation
 
-/// Lifetime of a command's external observer. Detaching never terminates a launched program.
+
 public final class CommandObservation: @unchecked Sendable {
     private let lock = NSLock()
     private var detached = false

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Colors and metrics from the approved design (https://claude.ai/artifact/CX8EF8Q8pG6EXzbHWxtdJk).
+
 enum Theme {
     static let window = Color(hex: 0x1A1816)
     static let sidebar = Color(hex: 0x201D1A)
@@ -25,7 +25,7 @@ enum Theme {
     static let tune = Color(hex: 0xF2BE6E)
     static let bad = Color(hex: 0xF09A92)
 
-    /// Placeholder poster colors, picked deterministically per title until real artwork loads.
+
     static let posterPalette: [(Color, Color)] = [
         (Color(hex: 0x46304C), Color(hex: 0xEBD9EE)), (Color(hex: 0x2E3D52), Color(hex: 0xD6E2F2)),
         (Color(hex: 0x4A3A2A), Color(hex: 0xF1E0C9)), (Color(hex: 0x2F4640), Color(hex: 0xD3EAE2)),
@@ -36,7 +36,7 @@ enum Theme {
         posterPalette[abs(key.unicodeScalars.reduce(0) { $0 &* 31 &+ Int($1.value) }) % posterPalette.count]
     }
 
-    /// Display serif for titles (Fraunces in the mockup; New York is the closest system face).
+
     static func display(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
         .system(size: size, weight: weight, design: .serif)
     }
@@ -52,7 +52,7 @@ extension Color {
     }
 }
 
-/// Compatibility verdict shown as a chip (docs/plan/06; statuses match the design).
+
 enum Verdict: String, Sendable {
     case good, ok, tune, unsupported, unknown
 

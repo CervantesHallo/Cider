@@ -1,11 +1,11 @@
 #!/bin/bash
-# Builds the toolchain used to build Cider's Wine engines (docs/plan/02-engine-r-wine.md):
-#   host/   arm64 host tools: bison, pkgconf, plus gmp/mpfr/mpc for GCC
-#   mingw/  mingw-w64 GCC cross compilers for i686 and x86_64 PE (llvm-mingw breaks Steam's login)
-# Every input is pinned by sha256. Steps are stamped, so rerunning only redoes what is missing.
-#
-#   engine/toolchain.sh            # build everything
-#   CIDER_TOOLCHAIN=/path ...      # build elsewhere (default ~/Library/Caches/Cider/toolchain)
+
+
+
+
+
+
+
 set -euo pipefail
 
 ROOT=${CIDER_TOOLCHAIN:-$HOME/Library/Caches/Cider/toolchain}
@@ -18,18 +18,18 @@ mkdir -p "$SRC" "$BUILD" "$HOST" "$MINGW" "$ROOT/stamps"
 
 export PATH="$HOST/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 unset CC CXX CFLAGS CXXFLAGS LDFLAGS CPPFLAGS PKG_CONFIG_PATH
-export MAKEINFO=true   # Apple's makeinfo is too old for the GNU manuals; docs are not needed
+export MAKEINFO=true
 
 log() { printf '\n==> %s\n' "$*"; }
 
-# fetch <url> <sha256>
+
 fetch() {
     local file="$SRC/$(basename "$1")"
     [ -s "$file" ] || curl -fsSL --retry 3 -o "$file.part" "$1" && { [ -s "$file" ] || mv "$file.part" "$file"; }
     echo "$2  $file" | shasum -a 256 -c --quiet - || { echo "checksum mismatch: $file" >&2; rm -f "$file"; exit 1; }
 }
 
-# unpack <archive> → prints the extracted directory (fresh each time)
+
 unpack() {
     local name
     name=$(basename "$1"); name=${name%.tar.*}
@@ -41,7 +41,7 @@ unpack() {
 done_() { [ -e "$ROOT/stamps/$1" ]; }
 mark() { touch "$ROOT/stamps/$1"; }
 
-# --- inputs -----------------------------------------------------------------------------------------
+
 BISON=https://ftpmirror.gnu.org/bison/bison-3.8.2.tar.xz;                         BISON_SHA=9bba0214ccf7f1079c5d59210045227bcf619519840ebfa80cd3849cff5a5bf2
 PKGCONF=https://distfiles.ariadne.space/pkgconf/pkgconf-2.5.1.tar.xz;              PKGCONF_SHA=cd05c9589b9f86ecf044c10a2269822bc9eb001eced2582cfffd658b0a50c243
 GMP=https://ftpmirror.gnu.org/gmp/gmp-6.3.0.tar.xz;                                GMP_SHA=a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
@@ -53,8 +53,8 @@ GCC=https://ftpmirror.gnu.org/gcc/gcc-15.2.0/gcc-15.2.0.tar.xz;                 
 MINGWW64=https://downloads.sourceforge.net/project/mingw-w64/mingw-w64/mingw-w64-release/mingw-w64-v14.0.0.tar.bz2
 MINGWW64_SHA=6eaf921d9eb987d3820b364ea9775bc19b965ec81490b6fdd716526c28e1995c
 
-# --- host tools (arm64) -----------------------------------------------------------------------------
-autotools_host() { # <url> <sha> <stamp> [configure args...]
+
+autotools_host() {
     local url=$1 sha=$2 stamp=$3; shift 3
     done_ "$stamp" && return
     log "host: $stamp"
@@ -67,7 +67,7 @@ autotools_host() { # <url> <sha> <stamp> [configure args...]
 autotools_host "$BISON" "$BISON_SHA" bison --disable-nls
 autotools_host "$PKGCONF" "$PKGCONF_SHA" pkgconf --with-pkg-config-dir="$HOST/lib/pkgconfig"
 [ -e "$HOST/bin/pkg-config" ] || ln -s pkgconf "$HOST/bin/pkg-config"
-# msgfmt: Wine compiles its translations (UTF-8 .po files; macOS iconv fails gettext's strict self-test but converts those fine) (po/*.po) into resources; without it the UI stays English.
+
 autotools_host "$GETTEXT" "$GETTEXT_SHA" gettext --disable-shared --disable-java --disable-csharp --disable-openmp \
     --disable-libasprintf --disable-curses --without-emacs --without-git --without-bzip2 --without-xz --disable-acl \
     CFLAGS="-O2 -Wno-incompatible-function-pointer-types" am_cv_func_iconv_works=yes
@@ -75,7 +75,7 @@ autotools_host "$GMP" "$GMP_SHA" gmp --disable-shared --enable-static
 autotools_host "$MPFR" "$MPFR_SHA" mpfr --disable-shared --enable-static --with-gmp="$HOST"
 autotools_host "$MPC" "$MPC_SHA" mpc --disable-shared --enable-static --with-gmp="$HOST" --with-mpfr="$HOST"
 
-# --- mingw-w64 GCC, one prefix per target (like Homebrew's formula) ----------------------------------
+
 fetch "$BINUTILS" "$BINUTILS_SHA"
 fetch "$GCC" "$GCC_SHA"
 fetch "$MINGWW64" "$MINGWW64_SHA"

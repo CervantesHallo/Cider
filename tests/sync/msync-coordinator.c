@@ -1,29 +1,29 @@
-/* Exercise the exact production Darwin coordinator, not a replacement.
- * Coordinator recovery only: this is not Windows/Wine API equivalence.
- *
- * The launcher MUST use a fresh session (e.g. subprocess start_new_session=True).
- * We require pid == sid == pgid before creating resources. An independent child
- * watchdog bounds coordinator calls, joins and resource teardown to 120 seconds.
- * It can kill ONLY this verified private process group, including itself. A
- * watchdog abort has no successful completion marker; the wrapper must treat a
- * signal/missing completion as failure and may remove the owned temporary file.
- * Normal and initialization-failure teardown is checked before completion.
- *
- * Requires the lease-token header API: msync_coord_new_lease(coord,fd), and
- * msync_coord_enter(coord,fd,token,guard). Each thread opens its own description;
- * closing it releases the lifetime lease. Fork children close/reset inherited
- * descriptions/tokens. No performance acceptance threshold lives in this file.
- *
- * The APPLIED and stale-helper fixtures assert shared per-slot notification
- * delivery. The latter leaves a NEW pending journal on indices 3/4 while a helper
- * holds an OLD snapshot of 1/2. Separate isolated-header mutations that omit a
- * recovered notification or remove the sequence guard should be rejected; such
- * mutation builds/runs are the parent's responsibility, not claimed here.
- * Live-owner probes confirm SIGSTOP, observe a fresh contender wait hint, and
- * require exclusion beyond the 1 ms reclaim timeout until explicit release.
- * A killed-waiter probe checks later transactions and a fresh contended handoff.
- * These are native header fixtures, not production Wine atfork coverage.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #define _DARWIN_C_SOURCE
 #include <errno.h>
 #include <inttypes.h>
@@ -66,8 +66,8 @@ struct shared_state
 _Static_assert(sizeof(struct shared_state) <= SHARED_SIZE, "shared state bounds");
 static struct shared_state *shared;
 static struct msync_coord coord;
-/* Distinct real pages let death injection trap the second payload store,
- * independent of how many times a production header resolves its slot. */
+
+
 static void *slot_memory;
 static size_t slot_page_size, slot_memory_size;
 #define SLOT(i) (*(uint64_t *)((char *)slot_memory + (size_t)(i) * slot_page_size))
@@ -82,8 +82,8 @@ static pthread_key_t fd_key;
 static int key_created;
 static const char *test_name = "initialization";
 
-/* Optional tagged headers keep the same journal phases in one versioned word.
- * Constructed phase inputs run without workers, as documented at each fixture. */
+
+
 static unsigned int journal_phase(void)
 {
 #ifdef CIDER_TEST_MSYNC_TAGGED_DECISION
@@ -158,7 +158,7 @@ static int make_pipe(int result[2])
     }
     return 1;
 }
-/* Deadline/retry handling never changes a blocking descriptor's status flags. */
+
 static int pipe_byte(int fd,int writing,char expected)
 {
     uint64_t start, current;
@@ -180,9 +180,9 @@ static int pipe_byte(int fd,int writing,char expected)
         return 0;
     }
 }
-/* This is the ONLY group-signal site. The creator must already be a session
- * leader; each invocation rechecks membership in that exact private session AND
- * group. A watchdog/worker child has a different pid but the same recorded sid. */
+
+
+
 static void abort_owned_session(pid_t owner)
 {
     if (owner > 1 && getsid(0) == owner && getpgrp() == owner)
@@ -214,7 +214,7 @@ static int reap_for(pid_t pid,int *status)
         if (ret == pid) { children[index] = 0; return 1; }
         if (ret < 0 && errno != EINTR)
         {
-            if (errno == ECHILD) children[index] = 0; /* never signal a potentially reused pid */
+            if (errno == ECHILD) children[index] = 0;
             fail("waitpid owned child"); return -1;
         }
         if (!now_ns(&current)) return -1;
@@ -227,7 +227,7 @@ static int send_owned_signal(pid_t pid,int signo)
     pid_t sid,pgid;
     if (pid <= 1 || owned_index(pid) < 0) { fail("refuse signal to non-owned child"); return 0; }
     sid = getsid(pid); pgid = getpgid(pid);
-    if ((sid < 0 || pgid < 0) && errno == ESRCH) return 1; /* reap already-exited child */
+    if ((sid < 0 || pgid < 0) && errno == ESRCH) return 1;
     if (sid != session_owner || pgid != session_owner)
     {
         fail("owned child left private session/group"); return 0;
@@ -268,7 +268,7 @@ static int stop_child(pid_t *pid)
 {
     int status = 0, ok;
     if (*pid <= 1) { *pid = -1; return 1; }
-    if (owned_index(*pid) < 0) { *pid = -1; return 1; } /* already reaped */
+    if (owned_index(*pid) < 0) { *pid = -1; return 1; }
     ok = signal_owned_child(*pid);
     if (reap_for(*pid,&status) != 1)
     {
@@ -320,7 +320,7 @@ static void watchdog_loop(pid_t owner)
         if (ret <= 0 || (pfd.revents & (POLLNVAL | POLLERR))) abort_owned_session(owner);
         count = read(watchdog_pipe[0],&byte,1);
         if (count < 0 && (errno == EAGAIN || errno == EINTR)) continue;
-        if (count != 1 || byte != 'D') abort_owned_session(owner); /* EOF includes parent death */
+        if (count != 1 || byte != 'D') abort_owned_session(owner);
         if (close(watchdog_pipe[0])) _exit(126);
         _exit(0);
     }
@@ -358,8 +358,8 @@ static int fd(void)
 }
 static void child_fd(void)
 {
-    /* Parent is single-threaded at each fork; the watchdog is another process.
-     * Drop the inherited lease before making an independent open/token. */
+
+
     if (work_fd >= 0 && close(work_fd)) _exit(88);
     work_fd = -1; work_token = 0;
     if (pthread_setspecific(fd_key,NULL)) _exit(89);
@@ -379,7 +379,7 @@ static pid_t fork_owned(void)
 }
 static void enter(struct msync_coord_guard *guard)
 {
-    /* Separate statements: C argument evaluation must not read token before fd(). */
+
     int local_fd = fd();
     uint64_t local_token = work_token;
     msync_coord_enter(&coord,local_fd,local_token,guard);
@@ -409,8 +409,8 @@ static int notify(unsigned int idx,void *shm,int blocking)
         __atomic_store_n(&shared->notify_under_owner,1,__ATOMIC_RELAXED);
 #endif
     if (injection == 2 && !blocking) return 0;
-    /* Inject at delivery entry even if a broken header cleared its phase early:
-     * such a mutation must expose the lost wake, rather than skip the crash. */
+
+
     if (injection == 3) _exit(38);
     if (blocking && notify_ready_fd >= 0)
     {
@@ -438,7 +438,7 @@ static void reset(void)
     unsigned int i;
     injection = 0; notify_block_fd = notify_ready_fd = -1;
     enter(&guard); msync_coord_commit(&coord,entries,4); finish(&guard);
-    /* No case child/worker is live when resetting these shared observations. */
+
     for (i=0;i<SLOT_COUNT;++i) __atomic_store_n(&shared->notices[i],0,__ATOMIC_RELEASE);
     __atomic_store_n(&shared->stop,0,__ATOMIC_RELEASE);
     __atomic_store_n(&shared->worker_error,0,__ATOMIC_RELEASE);
@@ -453,9 +453,9 @@ static void report(int before)
          failures == before && !output_error ? "true" : "false");
     flush_output();
 }
-/* Child-local page protection changes no shared value. Reads/preparation stay
- * valid, but the actual production store to slot2 faults after slot1 is written.
- * Only async-signal-safe operations are used at this deliberate fault boundary. */
+
+
+
 static void payload_fault(int signal_number, siginfo_t *info, void *context)
 {
     uintptr_t address=(uintptr_t)info->si_addr, first=(uintptr_t)&SLOT(protected_slot);
@@ -484,8 +484,8 @@ static void arm_payload_fault_at(unsigned int index)
 }
 static void arm_payload_fault(void) { arm_payload_fault_at(2); }
 
-/* All three boundaries use the real production count1 path. The first is a
- * constructed unpublished metadata input, not an observed interrupted copy. */
+
+
 static void single_recovery_case(int kind)
 {
     struct msync_coord_guard guard;
@@ -500,8 +500,8 @@ static void single_recovery_case(int kind)
         if(kind==0)
         {
             enter(&guard);
-            /* CLEAN metadata is not a published decision, even if an entry
-             * would be invalid if a helper incorrectly tried to replay it. */
+
+
             coord.header->count=1;
             coord.header->entries[0]=(struct msync_coord_entry){0,1,99};
             _exit(36);
@@ -572,7 +572,7 @@ static void simple_recovery(int kind)
         if (kind == 0)
         {
             enter(&guard);
-            /* Constructed PREPARING input, not an observed interrupted memcpy. */
+
             set_journal_phase(MSYNC_COORD_PREPARING);
             _exit(36);
         }
@@ -647,9 +647,9 @@ static void stale_helper_case(void)
     }
     close_fd(&ready[1]); close_fd(&resume[0]);
     if (!pipe_byte(ready[0],0,'N')) { fail("old helper notification boundary absent"); goto done; }
-    /* Another helper drains the old journal while the child is outside the gate. */
+
     enter(&guard); msync_coord_leave(&guard);
-    set_pair(7,7,0); /* old snapshot must never overwrite these new values */
+    set_pair(7,7,0);
     enter(&guard); injection = 2; msync_coord_commit(&coord,newer,2); injection = 0;
     new_sequence = journal_serial();
     CHECK(journal_phase() == MSYNC_COORD_APPLIED && new_sequence > old_sequence,"new pending journal not established");
@@ -659,8 +659,8 @@ static void stale_helper_case(void)
     if (!pipe_byte(resume[1],1,'R')) { fail("resume old helper"); goto done; }
     close_fd(&resume[1]);
     if (!wait_child(child,0)) goto done;
-    /* Do NOT enter/recover in the parent before these assertions: that would
-     * hide a stale helper that incorrectly cleared the newer APPLIED journal. */
+
+
     CHECK(notices(3) >= 1 && notices(4) >= 1,"owed wakes for distinct new slots 3/4 were lost");
     CHECK(SLOT(1) == 7 && SLOT(2) == 7,"old helper replayed old slot 1/2 values");
     CHECK(SLOT(3) == 8 && SLOT(4) == 8,"new slot 3/4 values changed");
@@ -683,9 +683,9 @@ static void cleanup_gate_child(struct gate_child *child)
     close_fd(&child->ready[0]); close_fd(&child->ready[1]);
     close_fd(&child->command[0]); close_fd(&child->command[1]);
 }
-/* Staging only: these children call the actual header's enter/leave functions.
- * No production Wine atfork hooks or admission algorithm are replicated here.
- * A contender opens its own lease before W, but cannot attempt entry until G. */
+
+
+
 static int start_gate_child(struct gate_child *child,int holder)
 {
     int before = failures;
@@ -781,7 +781,7 @@ static void stopped_live_owner_case(void)
     if (!pipe_byte(contender.command[1],1,'G')) { fail("start contender"); goto done; }
     if (!observe_contention(token) || !observe_held(token,LIVE_OWNER_HOLD_MS,&stopped_ns)) goto done;
     if (!send_owned_signal(owner.pid,SIGCONT)) goto done;
-    /* SIGCONT alone is not permission to release: the owner now waits for R. */
+
     if (!observe_held(token,10,&resumed_ns)) goto done;
     if (!pipe_byte(owner.command[1],1,'R')) { fail("explicit owner release"); goto done; }
     close_fd(&owner.command[1]);
@@ -803,7 +803,7 @@ static void killed_contending_waiter_case(void)
     int before = failures, held = 0, status = 0;
     test_name = "killed-contending-waiter-preserves-later-progress"; reset();
     if (!start_gate_child(&victim,0)) goto done;
-    /* Fork while idle, then admit the parent owner BEFORE sending G. */
+
     enter(&guard); held = 1; token = work_token;
     if (__atomic_load_n(&coord.header->wait_hint,__ATOMIC_SEQ_CST)) { fail("unexpected initial victim wait hint"); goto done; }
     if (!pipe_byte(victim.command[1],1,'G')) { fail("start victim contender"); goto done; }
@@ -903,8 +903,8 @@ static void stress_case(unsigned int threads,unsigned int iterations)
     }
     for (i=0;i<created;++i)
     {
-        /* Independent watchdog bounds a join/coordinator deadlock. Never read
-         * worker memory or unmap shared state following a failed join. */
+
+
         if (pthread_join(workers[i],NULL)) { fail("pthread_join"); abort_owned_session(session_owner); }
         consumed+=args[i].consumed; released+=args[i].released;
         CHECK(args[i].completed == iterations,"thread iterations incomplete");
@@ -974,8 +974,8 @@ static void bench(void)
         if (!now_ns(&start)) goto done;
         for (i=0;i<iterations;++i)
         {
-            /* The production header elides unchanged entries. Alternate both
-             * values so every reported transaction really changes two slots. */
+
+
             entries[0].value=entries[1].value=i & 1u;
             enter(&guard); msync_coord_commit(&coord,entries,2); finish(&guard);
         }
@@ -1025,20 +1025,20 @@ static void tagged_serial_boundary_case(void)
     pid_t child;
     int before=failures;
     test_name="tagged-serial-boundary";
-    /* Last case, no live workers/helpers: jump forward only, never reset a
-     * serial. The child supplies a constructed maximum-serial CLEAN input. */
+
+
     child=fork_owned();
     if (child < 0) return;
     if (!child)
     {
         enter(&guard);
         __atomic_store_n(&coord.header->decision,MSYNC_COORD_SERIAL_MAX<<2,__ATOMIC_RELEASE);
-        msync_coord_commit(&coord,&entry,1); /* must fail before a write/wrap */
+        msync_coord_commit(&coord,&entry,1);
         msync_coord_finish(&guard);
         _exit(99);
     }
     if (!wait_child(child,1)) return;
-    enter(&guard); /* reclaim the genuinely dead child's owner lease */
+    enter(&guard);
     CHECK(journal_phase()==MSYNC_COORD_CLEAN && journal_serial()==MSYNC_COORD_SERIAL_MAX,"serial maximum wrapped or journal changed");
     CHECK(__atomic_load_n(&SLOT(1),__ATOMIC_ACQUIRE)==before_value,"overflow commit wrote payload");
     msync_coord_leave(&guard);
@@ -1066,8 +1066,8 @@ static void snapshot_contract_case(void)
     CHECK(!msync_coord_snapshot_end(&coord,&view),"held owner rejects previously clean view");
     CHECK(!msync_coord_snapshot_begin(&coord,tid,2,&view),"held owner rejects begin");
     finish(&guard);
-    /* Single-threaded fixture: only the independent timeout watchdog is live.
-     * No worker reads state while these guard rejection cases are staged. */
+
+
     for (state=MSYNC_COORD_PREPARING;state<=MSYNC_COORD_APPLIED;++state)
     {
         CHECK(msync_coord_snapshot_begin(&coord,tid,2,&view),"state test starts clean");

@@ -1,9 +1,9 @@
 import Foundation
 
-/// `VS_VERSIONINFO` (RT_VERSION = 16) of a PE file: string fields and the language/codepage pairs.
+
 public struct PEVersionInfo: Sendable, Equatable {
-    public var strings: [String: String]          // CompanyName, ProductName, FileDescription, ProductVersion, …
-    public var translations: [UInt16]             // language ids (e.g. 0x0411 Japanese)
+    public var strings: [String: String]
+    public var translations: [UInt16]
 
     public var productName: String? { strings["ProductName"].flatMap { $0.isEmpty ? nil : $0 } ?? strings["FileDescription"] }
     public var company: String? { strings["CompanyName"] }
@@ -14,7 +14,7 @@ public struct PEVersionInfo: Sendable, Equatable {
               let root = pe.resourceRoot, let entry = pe.resourceEntries(type: 16, in: root).first,
               let block = pe.firstLeafData(of: entry) else { return nil }
         var info = parse(block)
-        // No Translation var: fall back to the resource's language level (third directory level).
+
         if info?.translations.isEmpty == true, let dir = entry.directoryOffset,
            let lang = pe.entries(directoryAt: dir, root: root).first?.id {
             info?.translations = [UInt16(truncatingIfNeeded: lang)]
@@ -22,8 +22,8 @@ public struct PEVersionInfo: Sendable, Equatable {
         return info
     }
 
-    /// Parses a VS_VERSIONINFO block. Every node is: wLength, wValueLength, wType, UTF-16 key, padding to 4,
-    /// value, padding to 4, children.
+
+
     static func parse(_ data: Data) -> PEVersionInfo? {
         let r = ByteReader(data)
         var strings: [String: String] = [:]
@@ -31,7 +31,7 @@ public struct PEVersionInfo: Sendable, Equatable {
 
         func align(_ o: Int) -> Int { (o + 3) & ~3 }
 
-        func key(at offset: Int) -> (String, Int)? {           // returns key and offset after its terminator
+        func key(at offset: Int) -> (String, Int)? {
             var o = offset, units: [UInt16] = []
             while let u = r.u16(o) { o += 2; if u == 0 { break }; units.append(u); if units.count > 256 { return nil } }
             return (String(decoding: units, as: UTF16.self), o)
@@ -42,7 +42,7 @@ public struct PEVersionInfo: Sendable, Equatable {
                   let valueLength = r.u16(offset + 2).map(Int.init), let type = r.u16(offset + 4),
                   let (name, afterKey) = key(at: offset + 6) else { return }
             let valueStart = align(afterKey)
-            // wValueLength counts WCHARs for text (type 1), bytes for binary (type 0).
+
             let valueBytes = type == 1 ? valueLength * 2 : valueLength
             if parent == "StringTable-child", type == 1 || valueLength > 0 {
                 var units: [UInt16] = []
@@ -67,7 +67,7 @@ public struct PEVersionInfo: Sendable, Equatable {
                 node(at: child, depth: depth + 1, parent: childParent)
                 child = align(child + l)
             }
-            // A StringTable's key is "LLLLCCCC" (language + codepage) — a translation hint when Translation is absent.
+
             if parent == "StringFileInfo", name.count == 8, let lang = UInt16(name.prefix(4), radix: 16), !translations.contains(lang) {
                 translations.append(lang)
             }
@@ -78,8 +78,8 @@ public struct PEVersionInfo: Sendable, Equatable {
     }
 }
 
-/// What kind of installer a Windows setup program is, and which bottle language it wants (docs/plan/05 §15
-/// row 5, "Install an unlisted application").
+
+
 public struct InstallerInfo: Sendable, Equatable {
     public enum Kind: String, Sendable { case inno = "Inno Setup", nsis = "NSIS", installShield = "InstallShield",
                                           msi = "Windows Installer", burn = "WiX Burn", sevenZip = "7-Zip SFX", unknown = "" }
@@ -87,14 +87,14 @@ public struct InstallerInfo: Sendable, Equatable {
     public var product: String?
     public var company: String?
     public var version: String?
-    /// BottleLocale `ui` id the installer's language maps to (ja, zh-Hans, zh-Hant, ko, en), if known.
+
     public var locale: String?
 
     public static func inspect(fileAt url: URL) -> InstallerInfo {
         if url.pathExtension.lowercased() == "msi" { return InstallerInfo(kind: .msi, locale: nil) }
         let version = PEVersionInfo.read(fileAt: url)
         var kind = Kind.unknown
-        // Installer stubs are small; data is appended or beside them, so the head is enough.
+
         if let handle = try? FileHandle(forReadingFrom: url), let head = try? handle.read(upToCount: 6 << 20) {
             try? handle.close()
             let text = String(decoding: head, as: UTF8.self)
@@ -111,15 +111,15 @@ public struct InstallerInfo: Sendable, Equatable {
                              version: version?.version, locale: preferredLocale(version?.translations ?? []))
     }
 
-    /// A locale preference only for single-language installers: multilingual ones (Steam's lists a dozen)
-    /// or English/neutral ones run fine in any bottle.
+
+
     static func preferredLocale(_ translations: [UInt16]) -> String? {
         let languages = Set(translations.filter { $0 != 0 })
         guard languages.count == 1, let lang = languages.first else { return nil }
         return locale(forLanguage: lang)
     }
 
-    /// Windows LANGID → BottleLocale id; neutral/English ids return nil (no preference).
+
     static func locale(forLanguage lang: UInt16) -> String? {
         switch lang {
         case 0x0411: return "ja"

@@ -143,7 +143,7 @@ import CiderSchema
         }
         var block = info(base: Data(#"C:\Tools\app.exe"#.utf8), unicodeBase: #"C:\Tools"#, unicodeSuffix: "app.exe")
         block.removeLast(2); block.replaceSubrange(0..<4, with: le32(block.count))
-        #expect(ShellLink.parse(link(flags: 0, linkInfo: block)) == nil) // ExtraData zero is not the string's terminator.
+        #expect(ShellLink.parse(link(flags: 0, linkInfo: block)) == nil)
     }
 
     @Test func localVolumeOffsetFollowsLinkInfoFlag() {
@@ -176,8 +176,8 @@ import CiderSchema
     }
 
     @Test func incidentalSignatureWithoutExtensionPointerIsNotAnError() throws {
-        // ItemID is namespace-defined opaque data; a coincidental signature in
-        // additional metadata must not create a new invalid-extension refusal.
+
+
         var item = fileItem(name: Data("app.exe".utf8))
         item.append(le32(0xBEEF_0004) + Data(repeating: 0, count: 8))
         item.replaceSubrange(0..<2, with: le16(item.count))

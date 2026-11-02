@@ -4,7 +4,7 @@ import CiderStore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// First run (design canvas "首次运行"): Rosetta, an engine, then a first thing to install.
+
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -80,7 +80,7 @@ struct WelcomeView: View {
     }
 }
 
-/// Downloads the recommended engine from the bundled index, with progress.
+
 struct EngineDownloadButton: View {
     @Environment(AppModel.self) private var model
 

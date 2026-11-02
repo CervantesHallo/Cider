@@ -106,21 +106,21 @@ int main(int argc,char **argv)
     UINT64 epoch=0,lease=0,ticket=0;
     BOOL cleanup=TRUE,setup_called=FALSE;
     (void)argv;
-    if(!check(argc==1,"no-options"))goto done; /*1*/
-    if(!check(QueryPerformanceFrequency(&freq)&&freq.QuadPart>0&&freq.QuadPart<INT64_MAX/4,"clock"))goto done; /*2*/
+    if(!check(argc==1,"no-options"))goto done;
+    if(!check(QueryPerformanceFrequency(&freq)&&freq.QuadPart>0&&freq.QuadPart<INT64_MAX/4,"clock"))goto done;
     frequency=freq.QuadPart;wc.lpfnWndProc=DefWindowProcW;wc.hInstance=GetModuleHandleW(NULL);wc.lpszClassName=name;
-    atom=RegisterClassW(&wc);if(!check(atom!=0,"register-class"))goto done; /*3*/
+    atom=RegisterClassW(&wc);if(!check(atom!=0,"register-class"))goto done;
     root=CreateWindowW(name,L"Cider actual context",WS_OVERLAPPEDWINDOW|WS_VISIBLE,20,20,360,240,NULL,NULL,wc.hInstance,NULL);
-    if(!check(root!=NULL,"real-root"))goto done; /*4*/
+    if(!check(root!=NULL,"real-root"))goto done;
     child=CreateWindowW(name,L"actual child",WS_CHILD|WS_BORDER|WS_VISIBLE,10,10,180,100,root,NULL,wc.hInstance,NULL);
-    if(!check(child!=NULL&&GetAncestor(child,GA_ROOT)==root,"real-child"))goto done; /*5*/
+    if(!check(child!=NULL&&GetAncestor(child,GA_ROOT)==root,"real-child"))goto done;
     root_value=(UINT32)(uintptr_t)root;child_value=(UINT32)(uintptr_t)child;
-    module=LoadLibraryW(L"winemac.drv");if(!check(module!=NULL,"load-driver"))goto done; /*6*/
-    fixture=(fixture_fn)(uintptr_t)GetProcAddress(module,"cider_live_host_fixture");if(!check(fixture!=NULL,"fixture-export"))goto done; /*7*/
+    module=LoadLibraryW(L"winemac.drv");if(!check(module!=NULL,"load-driver"))goto done;
+    fixture=(fixture_fn)(uintptr_t)GetProcAddress(module,"cider_live_host_fixture");if(!check(fixture!=NULL,"fixture-export"))goto done;
     setup_called=TRUE;
-    if(!check(once(LIVE_SETUP),"actual-exported-context-and-v2-lease"))goto done; /*8*/
+    if(!check(once(LIVE_SETUP),"actual-exported-context-and-v2-lease"))goto done;
     epoch=frame.epoch;lease=frame.lease;
-    if(!check(epoch&&lease&&frame.context_id&&frame.context_owned&&frame.producer_reader_owned,"actual-context-identity"))goto done; /*9*/
+    if(!check(epoch&&lease&&frame.context_id&&frame.context_owned&&frame.producer_reader_owned,"actual-context-identity"))goto done;
     legacy_fixture=(fixture_fn)(uintptr_t)GetProcAddress(module,"cider_host_legacy_fixture");
     if(!check(legacy_fixture!=NULL,"legacy-owner-export"))goto done;
     if(!check(legacy_once(LEGACY_CREATE),"actual-legacy-generation-zero-import"))goto done;
@@ -160,13 +160,13 @@ int main(int argc,char **argv)
     if(!check((legacy_state.flags&LIVE_CONTEXT_RELEASED)&&legacy_state.legacy_absent&&legacy_state.drop_done&&legacy_state.cleanup_done,
               "actual-context-release-after-independent-legacy-permission"))goto done;
     if(!check(DestroyWindow(child),"destroy-child"))goto done;
-    child=NULL; /*22*/
+    child=NULL;
     if(!check(DestroyWindow(root),"destroy-root"))goto done;
-    root=NULL; /*23*/
+    root=NULL;
     if(!check(FreeLibrary(module),"release-driver"))goto done;
-    module=NULL; /*24*/
+    module=NULL;
     if(!check(UnregisterClassW(name,wc.hInstance),"unregister-class"))goto done;
-    atom=0; /*25*/
+    atom=0;
 done:
     if(setup_called&&fixture&&module)
     {

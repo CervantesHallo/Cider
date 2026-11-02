@@ -1,4 +1,4 @@
-/* Synthetic processes only: no account, network, service, VM, or driver access. */
+
 #define _CRT_SECURE_NO_WARNINGS
 #include <windows.h>
 #include <stdio.h>

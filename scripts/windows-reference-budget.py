@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conservative, persistent Windows machine-time reservations (no remote execution).
+PROGRAM_DESCRIPTION = """Conservative, persistent Windows machine-time reservations (no remote execution).
 
 Reservations are charged in full before a Windows operation and never refunded.
 An unresolved reservation prevents further work, including after a disconnect.
@@ -34,7 +34,7 @@ UNMEASURED = "unmeasured-attended-handoff"
 
 
 class CommitUnconfirmedError(OSError):
-    """Replacement happened; durability is uncertain. Never retry a new reservation."""
+
     def __init__(self, state, cause):
         super().__init__("Ledger replaced, but directory sync failed; read status before any further action.")
         self.result = {"status": "commit-unconfirmed", "ledger": str(STATE_FILE),
@@ -47,13 +47,13 @@ def valid_id(value):
 
 
 def finite_seconds(value):
-    # Compare integers before float conversion: untrusted JSON can contain huge ints.
+
     return (type(value) in (int, float) and 0 <= value <= 4200
             and (type(value) is int or math.isfinite(value)))
 
 
 def read_json_file(path, limit):
-    """Hash and parse the same bounded bytes from a regular, non-symlink file."""
+
     fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as stream:
         info = os.fstat(stream.fileno())
@@ -84,7 +84,7 @@ def read_json_file(path, limit):
 
 
 def duration(receipt, item, allow_overrun=False, require_cleanup_evidence=True):
-    """Legacy numeric/no-mode receipts are measured; explicit modes must agree."""
+
     elapsed = receipt.get("elapsed_seconds")
     mode = receipt.get("duration_measurement")
     upper = receipt.get("elapsed_seconds_upper_bound")
@@ -204,8 +204,8 @@ def validate(state):
             if item.get("duration_measurement") is not None or item.get("elapsed_seconds_upper_bound") is not None:
                 raise ValueError("Reconciled overrun must be measured.")
         elif item["status"] == "closed":
-            # Legacy ledgers kept the duration, but not the receipt's cleanup
-            # object. Receipt acceptance still requires it before close.
+
+
             duration({**item, "elapsed_seconds": item.get("observed_elapsed_seconds")}, item,
                      require_cleanup_evidence=False)
         elif any(k in item for k in ("observed_elapsed_seconds", "duration_measurement", "elapsed_seconds_upper_bound")):
@@ -225,8 +225,8 @@ def validate(state):
 
 def write_state(state):
     validate(state)
-    # A successful mutation upgrades legacy ledgers under the same lock. An old
-    # reader must reject v2, never silently reopen charged time after rollback.
+
+
     state["schema"] = SCHEMA_V2
     encoded = (json.dumps(state, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
     if len(encoded) > LEDGER_MAX_BYTES:
@@ -266,8 +266,8 @@ def locked_state():
             state, _ = read_json_file(STATE_FILE, LEDGER_MAX_BYTES)
         else:
             state = initial_state()
-            # A read or rejected command must not create a ledger. First adopted
-            # mutation writes the initial history together with its reservation/grant.
+
+
         validate(state)
         yield state
 
@@ -304,18 +304,18 @@ def status_after_commit(state):
     try:
         return status(state)
     except (ValueError, OSError) as error:
-        # An availability read cannot undo the acknowledged accounting mutation.
-        # Report the commit accurately and block work until availability is valid.
+
+
         return {**accounting_status(state), "status": "committed",
                 "availability_error": str(error), "windows_work_permitted": False}
 
 
 def reconcile_preparation(state, current, args):
-    """Only after the human approves both the exact old overrun and this bounded addition.
 
-    This is local accounting, not authorization to start Windows work. Existing
-    reservation seconds, receipt bytes and base limits are never rewritten.
-    """
+
+
+
+
     if (not args.user_approved or not 1 <= args.additional_seconds <= 3600
             or not re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,63}", args.authorization_id)
             or not 1 <= len(args.reason) <= 512
@@ -348,7 +348,7 @@ def reconcile_preparation(state, current, args):
                 or item.get("observed_elapsed_seconds") != elapsed):
             raise ValueError("Authorization already used for different reconciliation terms.")
         return status(state)
-    current = status(state)  # Receipt IO may have crossed a STOP/availability change.
+    current = status(state)
     if current["stopped_by_user"] or current["pending"] != [args.id] or item["status"] != "pending":
         raise ValueError("STOP or other unresolved work; refusing reconciliation and addition.")
     now = timestamp()
@@ -364,7 +364,7 @@ def reconcile_preparation(state, current, args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status")
     extend = commands.add_parser("extend", help="Apply one explicitly approved user addition; never use automatically.")

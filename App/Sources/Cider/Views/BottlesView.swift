@@ -4,8 +4,8 @@ import CiderSchema
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Bottle management (docs/plan/05 §15 parity rows 13–19, 21, 27, 32, 34): a list of bottles and, for the selected
-/// one, running programs and commands, Wine's Windows tools, settings, snapshots and maintenance.
+
+
 struct BottlesView: View {
     @Environment(AppModel.self) private var model
     @State private var selectedID: String?
@@ -102,7 +102,7 @@ struct BottleBadge: View {
     }
 }
 
-// MARK: - Detail
+
 
 struct BottleDetailView: View {
     @Environment(AppModel.self) private var model
@@ -117,7 +117,7 @@ struct BottleDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 header
-                // Two columns when the window is wide, one otherwise.
+
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: 20) {
                         primary.frame(minWidth: 480)
@@ -216,7 +216,7 @@ struct BottleDetailView: View {
     }
 }
 
-/// "运行程序" and "运行命令" (CrossOver's Run Command, with "Save as launcher" and a verbose-log option).
+
 struct RunCommandCard: View {
     @Environment(AppModel.self) private var model
     let bottle: Bottle
@@ -286,7 +286,7 @@ struct RunCommandCard: View {
 }
 
 enum ArgumentSplitter {
-    /// Splits an argument string like a shell: spaces separate, double quotes group.
+
     static func split(_ s: String) -> [String] {
         var args: [String] = []
         var current = ""
@@ -550,7 +550,7 @@ struct CreateBottleSheet: View {
     }
 }
 
-/// Copies CrossOver/Whisky bottles into Cider (docs/plan/05 §15 row 18 ★). The originals are never modified.
+
 struct ForeignImportSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

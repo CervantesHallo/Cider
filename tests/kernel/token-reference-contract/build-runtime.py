@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Compile the self-owned Wine fixture using the existing configured Wine tree."""
+PROGRAM_DESCRIPTION = """Compile the self-owned Wine fixture using the existing configured Wine tree."""
 import argparse
 from pathlib import Path
 import subprocess
 
-p = argparse.ArgumentParser(description=__doc__)
+p = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
 p.add_argument('--source', type=Path, required=True)
 p.add_argument('--build', type=Path, required=True)
 p.add_argument('--out', type=Path, required=True)

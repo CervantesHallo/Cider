@@ -1,51 +1,51 @@
-/*
- * Bounded standalone Win32 U-group attribution benchmark; no Wine internals.
- * Build: <target>-w64-mingw32-gcc -std=c11 -O2 -Wall -Wextra -Werror
- *        sync-user-bench.c -o sync-user-bench.exe
- * Usage: sync-user-bench.exe --bench cs|srw|cv|address|once iterations [threads=4] [batches=8]
- * Threads must be 2, 4, or 8. Iterations are PER WORKER PER BATCH, including
- * both peers of each address pair and every producer/consumer. No calibration,
- * subtraction, percentile latency, quiet-host claim, or backend selection.
- * Run the SAME PE under externally selected server/msync bottle settings.
- *
- * Every requested batch has its own fixed warmup, then fixed measured work
- * on those SAME worker threads. State resets between phases while all peers
- * are parked at an atomic gate; thread identities and primitive instances stay.
- * All raw warmup/measurement rows are retained. Worker QPC intervals enclose
- * only the workload loop, including predicates, payload, local accounting,
- * cancellation reads, and (for blocking predicates) deadline clock reads.
- * No event/semaphore/mutex/thread/process wait or signal is in that loop.
- * QPC and GetTickCount64 are clocks, not counted primitive operations.
- *
- * The main thread participates as worker 0. All workers leave the event gate
- * before the atomic start barrier opens; all stop their clocks before the
- * atomic finish barrier opens. Thus gate, thread exit, and join calls do not
- * overlap ANY worker's timed loop. Finishers spin outside their own timing;
- * this may affect unfinished peers and is not subtracted. The watchdog has
- * one independent bounded event wait, not a recurring hot-loop poll.
- *
- * Primary metrics: full worker interval envelope / completed worker iterations
- * and aggregate completed primitive API calls. Envelope is min(begin) to
- * max(end), NOT sum(worker times) and NOT gate-to-join wall time. These are
- * throughput costs, NOT isolated primitive latency or wakeup percentiles.
- * API counts include CV's accompanying CS calls and actual predicate sleeps;
- * address counts include actual WaitOnAddress calls and all single wakes.
- *
- * CS: all workers acquire ONE shared CS (spin count zero) and update a checked sequence. This
- * creates contention opportunity, not proof that every acquisition blocked.
- * SRW: even workers write exclusively; odd workers read shared and validate.
- * CV: one-slot MPMC queue, half producers/half consumers, separate predicates.
- * Address: independent two-thread pingpong pairs, release/acquire turn word;
- * a roundtrip is two worker iterations, not a fixed number of wait API calls.
- * Once: preinitialized before warmup; callback must remain at exactly one.
- *
- * No worker is forcibly terminated and then allowed to return through owned
- * stack/lock storage. Unprovable cleanup immediately terminates THIS process.
- * Complete ok:true AND exit 0 AND successful outer cleanup are required.
- * The 115s watchdog includes warmup, startup, output and cleanup. An external
- * <=120s wall bound remains necessary for OS suspension/watchdog starvation.
- * Source/API decisions and untested limits: out/sync-user-bench-20261024/source-notes.json.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0600
 #endif
@@ -120,7 +120,7 @@ struct group {
 };
 struct watchdog { HANDLE stop; ULONGLONG deadline; };
 
-/* Never block on stdio or unwind shared objects when cleanup is unprovable. */
+
 static void fatal(UINT code)
 {
     TerminateProcess(GetCurrentProcess(), code);
@@ -181,7 +181,7 @@ static void abort_group(struct group *g, struct counts *c)
         c->wake_calls += 2; c->containment_wake_calls += 2;
     } else if (g->kind == KIND_ADDRESS) {
         for (i = 0; i < g->threads / 2; ++i) {
-            /* At most two owned waiters per pair; deadlines also bound races. */
+
             wake_address((PVOID)&g->state.pairs[i].turn);
             wake_address((PVOID)&g->state.pairs[i].turn);
             c->wake_calls += 2; c->containment_wake_calls += 2;
@@ -203,7 +203,7 @@ static BOOL CALLBACK initialize_once(PINIT_ONCE once, PVOID opaque, PVOID *conte
     struct group *g = opaque;
     (void)once;
     __atomic_add_fetch(&g->callback_count, 1, __ATOMIC_RELAXED);
-    *context = &g->cookie; /* DWORD aligned; reserved context bits are zero. */
+    *context = &g->cookie;
     return TRUE;
 }
 
@@ -274,8 +274,8 @@ static void hot_cv(struct worker *w, struct counts *c)
                     if (!remaining(g->deadline)) worker_error(g, c, 31, ERROR_TIMEOUT);
                 } else worker_error(g, c, 32, error);
             }
-            /* Predicate is rechecked after success, timeout, or spurious wake.
-             * The absolute PHASE deadline is NEVER renewed by a wake. */
+
+
         }
         if (atomic_read(&g->abort)) {
             LeaveCriticalSection(&g->cs); ++c->release_calls;
@@ -375,7 +375,7 @@ static void worker_interval(struct worker *w, unsigned phase)
     }
     if (!QueryPerformanceCounter(&end) || end.QuadPart <= begin.QuadPart)
         worker_error(g, &c, 2, ERROR_INVALID_DATA);
-    /* No return/ExitThread/handle signal until every QPC interval has ended. */
+
     __atomic_add_fetch(&g->finished, 1, __ATOMIC_ACQ_REL);
     barrier(&g->finished, g->threads, g->deadline);
     w->samples[phase].begin = begin; w->samples[phase].end = end;
@@ -401,8 +401,8 @@ static DWORD WINAPI worker_main(void *opaque)
     worker_interval(w, 0);
     __atomic_add_fetch(&g->published, 1, __ATOMIC_ACQ_REL);
     if (w->index == 0) {
-        /* published proves every worker has LEFT the warmup finish barrier.
-         * Resetting its counter earlier could strand a late barrier reader. */
+
+
         barrier(&g->published, g->threads, g->deadline);
         capture_phase(g, 0);
         if (!g->phase_abort[0] && g->phase_end[0] < g->deadline) {
@@ -570,11 +570,11 @@ static int run_batch(struct group *g, unsigned batch, uint64_t warmup, uint64_t 
     for (i = 0; i < g->threads; ++i) { g->workers[i].group = g; g->workers[i].index = i; }
     for (i = 1; i < g->threads; ++i) {
         handles[i - 1] = CreateThread(NULL, 0, worker_main, &g->workers[i], 0, NULL);
-        if (!handles[i - 1]) fatal(122); /* Partial launch cannot unwind owned storage. */
+        if (!handles[i - 1]) fatal(122);
     }
     if (!SetEvent(g->gate)) fatal(122);
     (void)worker_main(&g->workers[0]);
-    /* Both phases ended before any of these N waits or thread exits. */
+
     if (WaitForMultipleObjects(g->threads - 1, handles, TRUE, JOIN_MS) != WAIT_OBJECT_0) fatal(122);
     for (i = 1; i < g->threads; ++i) {
         DWORD code;
@@ -593,8 +593,8 @@ static int run_batch(struct group *g, unsigned batch, uint64_t warmup, uint64_t 
 static int resolve_address(void)
 {
     FARPROC wait_proc, wake_proc;
-    /* Documented API-set, then ordinary exports for Wine/older loader layouts.
-     * Both functions always come from one module; hold its ref through joins. */
+
+
     address_module = LoadLibraryW(L"api-ms-win-core-synch-l1-2-0.dll");
     wait_proc = address_module ? GetProcAddress(address_module, "WaitOnAddress") : NULL;
     wake_proc = address_module ? GetProcAddress(address_module, "WakeByAddressSingle") : NULL;
@@ -698,7 +698,7 @@ int main(int argc, char **argv)
                        atomic_read(&g.callback_count) == 1, (uint64_t)atomic_read(&g.callback_count), 1)) ok = 0;
         }
         if (ok) ok = run_batch(&g, batch, warmup, iterations, &total_ticks, &total_units, &total_calls);
-        /* run_batch joined every owned worker, or terminated us. */
+
         if (cs_initialized) DeleteCriticalSection(&g.cs);
         if (ok) ++completed_batches;
     }
@@ -726,7 +726,7 @@ finish:
                ok ? "true" : "false", checks, failures, completed_batches,
                (uint64_t)(GetTickCount64() - process_start), output_failed ? "true" : "false") < 0) output_failed = 1;
     flush_output();
-    /* Keep watchdog active through output flush; then join it before guard dies. */
+
     if (!SetEvent(guard.stop) || WaitForSingleObject(watchdog, JOIN_MS) != WAIT_OBJECT_0) fatal(122);
     if (!CloseHandle(watchdog) || !CloseHandle(guard.stop)) fatal(122);
     return ok && !output_failed ? 0 : 1;

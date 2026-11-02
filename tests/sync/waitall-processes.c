@@ -1,12 +1,12 @@
-/* Actual Win32 named-object, cross-process fixture; native coordinator tests
- * cannot substitute for this executable. Build with either MinGW C target.
- * Usage: waitall-processes.exe [iterations=100000, maximum 1000000].
- * Four owned self children, four roles each. No per-operation ledger lock.
- * The section is pagefile-backed: unmap/last close deletes the named objects;
- * no filesystem file is created. Only the parent writes JSONL. Acceptance needs
- * a complete ok:true record AND exit status zero; partial/broken stdout fails.
- * Safety deadlines are containment, not performance acceptance thresholds.
- */
+
+
+
+
+
+
+
+
+
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0600
 #endif
@@ -232,7 +232,7 @@ static DWORD child_main(const char *nonce,unsigned index,DWORD iterations)
         else if (need("GetExitCodeThread",GetExitCodeThread(threads[i],&code))) check("thread.exit",code==0,code,0);
         close_handle(&threads[i]);
     }
-    if (!reaped) ExitProcess(3); /* never return through live workers' stack contexts */
+    if (!reaped) ExitProcess(3);
     for (i=0;i<ROLES;++i) {
         row *s=&r.view->rows[index][i];
         check("worker.finished",s->completed==(LONG)iterations && !s->stage,s->completed,iterations);
@@ -307,7 +307,7 @@ static int complete_parent(int reaped)
 {
     int ok;
     flush_output();
-    if (!reaped) return 2; /* no receipt for unconfirmed child teardown */
+    if (!reaped) return 2;
     ok=!errors && !output_error;
     if (printf("{\"type\":\"complete\",\"ok\":%s,\"errors\":%d,\"output_error\":%s,\"pointer_bits\":%u,\"iterations_per_role\":%lu,\"cleanup_checked\":true}\n",ok?"true":"false",errors,output_error?"true":"false",(unsigned)(sizeof(void*)*8),(unsigned long)iterations_per_role)<0) output_error=1;
     flush_output(); return ok && !output_error ? 0 : 1;

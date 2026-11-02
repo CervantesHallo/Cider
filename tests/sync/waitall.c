@@ -1,41 +1,41 @@
-/*
- * Standalone Win32 synchronization acceptance probe. No Wine-private interfaces.
- * Build with either MinGW target, e.g. gcc -std=c99 -O2 -Wall -Wextra waitall.c.
- *
- *   waitall.exe --correctness
- *   waitall.exe --stress iterations [threads=6, minimum 4]
- *   waitall.exe --duration seconds [threads=6, minimum 4]  (1..3600 seconds)
- *   waitall.exe --bench iterations [independent-sem/private-CS threads=4]
- *
- * Iterations are PER WORKER, including both pingpong peers. A benchmark operation
- * is one wait, release, SetEvent, EnterCriticalSection or LeaveCriticalSection
- * API call; a pingpong roundtrip is four ops.
- * Batch percentiles describe observed batch durations (sizes can differ by one
- * iteration). Parallel ns/op uses gate-to-join wall time / aggregate operations.
- * Warmups, thread creation, object creation and final validation are excluded.
- * Scheduling/gate/join overhead is included in wall time, but not batch timings.
- * Separate RTT samples span worker 0's SetEvent(ping1) to its next completed
- * Wait(ping0), after the initial ready token. Every 64th measured outgoing is
- * sampled, capped at the first 4096 completed samples. Warmups/gate are excluded;
- * an outgoing without a following iteration is discarded. Percentiles use
- * nearest rank over actual completed RTT samples, never batch averages.
- * Safety timeouts are failure containment, not performance acceptance thresholds.
- *
- * Workers never use stdio/heap allocation. TerminateThread is used ONLY for this
- * executable's deliberately abandoned owner, or to contain a failed test. A child
- * is created suspended and assigned to a kill-on-close job before it can run.
- * Child cases return stage-specific exit codes; only the parent emits JSONL.
- * A complete record with ok:true AND exit status 0 is required for acceptance.
- * A broken output stream may prevent a complete record; that is always failure.
- * No execution/native-Windows equivalence is implied by compiling this file.
- * Quick stress runs two scenarios, each with iterations per worker. Duration
- * stress runs the randomized mixed scenario for the requested wall-clock period;
- * its WaitAny role randomly mixes 0/1 ms waits to exercise blocking registration
- * and removal paths. Output counts calls/timeouts; public APIs cannot report the
- * runtime's actual Mach registration or pool occupancy.
- * Wide correctness covers 8/64 handles first with a manual sentinel, then with
- * every handle consumable (semaphore + 7/63 autos), covering a full 64 updates.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0600
 #endif
@@ -65,8 +65,8 @@ static LARGE_INTEGER frequency;
 static unsigned checks, failures;
 static int output_failed;
 static const char *mode_name = "arguments";
-/* Only measured ping worker 0 writes these fields; the parent reads after join.
- * Keep the sample buffer out of the 32-element worker array and worker stacks. */
+
+
 static struct {
     LONGLONG ticks[RTT_CAPACITY];
     LARGE_INTEGER begin;
@@ -74,9 +74,9 @@ static struct {
     unsigned count;
     int pending;
 } ping_rtt;
-/* One sender publishes the timestamp before the event; the receiving worker
- * owns the samples. Interlocked arming/disarming makes the timestamp handoff
- * explicit on both PE widths. This is distinct from the four-API RTT. */
+
+
+
 static struct {
     LARGE_INTEGER begin;
     LONGLONG ticks[RTT_CAPACITY];
@@ -123,7 +123,7 @@ static int sem_read(HANDLE handle, semaphore_basic *info, LONG *status)
 {
     ULONG length = 0;
     memset(info, 0, sizeof(*info));
-    *status = query_semaphore(handle, 0 /* SemaphoreBasicInformation */, info,
+    *status = query_semaphore(handle, 0                                , info,
                               (ULONG)sizeof(*info), &length);
     return *status >= 0 && length == sizeof(*info);
 }
@@ -152,7 +152,7 @@ static int finish(int requested_status)
     return ok && !output_failed ? 0 : 1;
 }
 
-/* Do not return through a stack still referenced by an unreapable worker. */
+
 static void fatal_cleanup(void)
 {
     check("cleanup.unreapable_worker", 0, 1, 0);
@@ -188,7 +188,7 @@ static void release_unowned_check(HANDLE mutex)
     error = GetLastError();
     check("mutex.no_extra_recursion", !result && error == ERROR_NOT_OWNER,
           result ? 0 : error, ERROR_NOT_OWNER);
-    /* Drain an incorrectly retained recursion before discarding this fixture. */
+
     if (result) {
         unsigned i;
         for (i = 0; i < 16 && ReleaseMutex(mutex); ++i) { }
@@ -275,7 +275,7 @@ static void wide_waitall(unsigned count)
     equal("wide.not_ready_zero_timeout", WaitForMultipleObjects(count, blocked, TRUE, 0), WAIT_TIMEOUT);
     sem_check("wide.not_ready_permit_preserved", h[0], 1, 1);
     for (i = 1; i < count; ++i) {
-        /* Probing consumes each auto signal; restore it for the ready phase. */
+
         equal("wide.auto_preserved", WaitForSingleObject(h[i], 0), WAIT_OBJECT_0);
         equal("wide.auto_exactly_one_signal", WaitForSingleObject(h[i], 0), WAIT_TIMEOUT);
         api("wide.restore_probed_auto", SetEvent(h[i]));
@@ -292,13 +292,13 @@ static void wide_waitall(unsigned count)
     equal("wide.manual_signal_preserved", WaitForSingleObject(sentinel, 0), WAIT_OBJECT_0);
     equal("wide.manual_still_signaled", WaitForSingleObject(sentinel, 0), WAIT_OBJECT_0);
     equal("wide.sentinel_ready_cannot_consume_twice", WaitForMultipleObjects(count, blocked, TRUE, 0), WAIT_TIMEOUT);
-    /* The final auto was outside the sentinel wait, so it must still be set. */
+
     equal("wide.excluded_auto_preserved", WaitForSingleObject(h[count - 1], 0), WAIT_OBJECT_0);
     api("wide.restore_excluded_auto", SetEvent(h[count - 1]));
     if (failures != before) goto done;
 
-    /* Keeping a manual sentinel inside a 64-handle wait would allow only 63
-     * changes. Replace it with the final auto for the full consuming case. */
+
+
     if (!api("wide.restore_semaphore", ReleaseSemaphore(h[0], 1, &previous))) goto done;
     check("wide.semaphore_was_empty", previous == 0, previous, 0);
     for (i = 1; i + 1 < count; ++i) api("wide.restore_consumed_auto", SetEvent(h[i]));
@@ -359,7 +359,7 @@ static void apc_priority(void)
             equal("apc.ready_after_dispatch", WaitForMultipleObjectsEx(2, h, TRUE, 0, TRUE), WAIT_OBJECT_0);
             sem_check("apc.permit_then_consumed", h[0], 0, 1);
         }
-        /* Drain a pending callback even when a backend violated priority. */
+
         (void)SleepEx(0, TRUE);
         api("apc.restore_permit", ReleaseSemaphore(h[0], 1, NULL));
         api("apc.restore_auto_nonalertable", SetEvent(h[1]));
@@ -391,7 +391,7 @@ static DWORD WINAPI own_mutex(void *argument)
         result = WaitForSingleObject(ctx->hold, RUN_MS);
         ctx->error = result == WAIT_OBJECT_0 ? ERROR_CANCELLED : ERROR_TIMEOUT;
     }
-    /* Intentionally exit while owning the mutex. */
+
     return 0;
 }
 
@@ -424,7 +424,7 @@ static void abandoned(int terminate_case)
     api("abandon.restore_auto", SetEvent(h[1]));
     api("abandon.make_ready", SetEvent(h[3]));
     result = WaitForMultipleObjects(4, h, TRUE, TEST_MS);
-    /* WaitAll does not promise the abandoned object's index. */
+
     check(terminate_case ? "abandon.terminated_WaitAll" : "abandon.exited_WaitAll",
           result >= WAIT_ABANDONED_0 && result < WAIT_ABANDONED_0 + 4,
           result, WAIT_ABANDONED_0);
@@ -668,8 +668,8 @@ static int observe_semaphore(worker *w)
     return 1;
 }
 
-/* A producer can refill while an acquirer holds a permit. Failure with
- * ERROR_TOO_MANY_POSTS is valid; count ONLY successful releases in the ledger. */
+
+
 static int stress_release(worker *w)
 {
     LONG previous = -1;
@@ -707,10 +707,10 @@ static DWORD WINAPI stress_worker(void *argument)
         }
         random ^= random << 13; random ^= random >> 17; random ^= random << 5;
         if (g->workload == STRESS_BLOCKED) {
-            /* The manual event is permanently unsignaled, and NOBODY consumes
-             * a permit successfully. The semaphore starts full. A release that
-             * succeeds here exposes temporary WaitAll consumption even if a
-             * later rollback/query misses the transient count > maximum. */
+
+
+
+
             if (role == 0 || role == 2) {
                 h[i & 1] = g->semaphore;
                 h[1 - (i & 1)] = g->manual;
@@ -725,7 +725,7 @@ static DWORD WINAPI stress_worker(void *argument)
                 if (w->released) { worker_fail(w, 51, ERROR_INVALID_DATA); break; }
             }
         } else if (role == 0) {
-            /* Rotate all positions, including pre-acquisition of the mutex. */
+
             HANDLE original[4];
             unsigned j;
             original[0] = g->semaphore; original[1] = g->automatic;
@@ -811,7 +811,7 @@ static int join_workers(group *g, HANDLE *threads)
             if (WaitForSingleObject(threads[i], REAP_MS) != WAIT_OBJECT_0) fatal_cleanup();
         }
     }
-    /* Handles stay open until timing has ended. */
+
     return ok;
 }
 
@@ -823,8 +823,8 @@ static int duration_join(group *g, HANDLE *threads, ULONGLONG start)
         ULONGLONG now = GetTickCount64();
         if (now >= g->stop_at) InterlockedExchange(&g->stop, 1);
         if (now >= next_progress) {
-            /* Per-worker 64-bit counters are read only after joining, so this
-             * progress record cannot introduce torn loads on 32-bit targets. */
+
+
             if (printf("{\"type\":\"progress\",\"mode\":\"duration\",\"elapsed_ms\":%" PRIu64 ","
                        "\"remaining_ms\":%" PRIu64 ",\"threads\":%u,\"stop_requested\":%s}\n",
                        (uint64_t)(now - start), (uint64_t)(now < g->stop_at ? g->stop_at - now : 0),
@@ -854,7 +854,7 @@ static void cleanup_workers(group *g, HANDLE *threads, worker *workers)
     while (count < g->threads && threads[count]) ++count;
     if (count && WaitForMultipleObjects(count, threads, TRUE, REAP_MS) != WAIT_OBJECT_0) {
         check("cleanup.workers_did_not_stop", 0, 1, 0);
-        /* Stop every still-running worker before starting bounded reaps. */
+
         for (i = 0; i < count; ++i)
             if (WaitForSingleObject(threads[i], 0) != WAIT_OBJECT_0)
                 api("cleanup.TerminateThread", TerminateThread(threads[i], 2));
@@ -962,8 +962,8 @@ done:
     cleanup_workers(&g, threads, workers);
     close_group(&g);
     if (api("stress.handle_count_after", GetProcessHandleCount(GetCurrentProcess(), &handles_after)) && handles_before_ok) {
-        /* Runtime lazy initialization can retain handles. Observe the process
-         * count for parent leak analysis; every owned handle is checked above. */
+
+
         if (printf("{\"type\":\"resources\",\"scenario\":\"%s\",\"scope\":\"test_process_handles\","
                    "\"before\":%lu,\"after\":%lu,\"delta\":%" PRId64 ",\"observation_only\":true}\n",
                    blocked ? "blocked_waitall_release_race" : "mixed_waitall_waitany_events",
@@ -988,7 +988,7 @@ static int bench_iteration(worker *w)
         result = WaitForSingleObject(g->ping[w->index], TEST_MS);
         wake_armed = w->index == 1 ? InterlockedExchange(&ping_wake.armed, 0) : 0;
         if (wake_armed) wake_timed = QueryPerformanceCounter(&wake_end);
-        /* Capture BEFORE validation/bookkeeping, immediately on wait return. */
+
         if (finish_sample) timed = QueryPerformanceCounter(&end);
         if (result != WAIT_OBJECT_0) return worker_fail(w, 30, result);
         if (wake_armed) {
@@ -1010,8 +1010,8 @@ static int bench_iteration(worker *w)
             start_sample = ping_rtt.count < RTT_CAPACITY && ping_rtt.outgoing % RTT_INTERVAL == 0;
             ping_rtt.pending = start_sample;
         }
-        /* The one-way measurement includes timestamp publication/disarm cost;
-         * neither this cost nor QPC cost is subtracted from reported latency. */
+
+
         if (start_sample) {
             if (!QueryPerformanceCounter(&ping_rtt.begin)) return worker_fail(w, 43, GetLastError());
             ping_wake.begin = ping_rtt.begin;
@@ -1022,7 +1022,7 @@ static int bench_iteration(worker *w)
         EnterCriticalSection(&w->private_cs);
         LeaveCriticalSection(&w->private_cs);
     } else if (g->workload == BENCH_MANUAL) {
-        h[0] = g->automatic; h[1] = g->manual; /* both manual-reset */
+        h[0] = g->automatic; h[1] = g->manual;
         result = WaitForMultipleObjects(2, h, TRUE, 0);
         if (result != WAIT_OBJECT_0) return worker_fail(w, 32, result);
     } else if (g->workload == BENCH_ALL_SEM) {
@@ -1046,8 +1046,8 @@ static uint64_t bench_warmup(const group *g)
     return g->iterations < 1024 ? g->iterations : UINT64_C(1024);
 }
 
-/* Cancellation polling is a read. A shared CAS here adds cross-worker cache
- * traffic to the private-CS control and the event sampling workload. */
+
+
 static LONG bench_stop_requested(const group *g)
 {
     return __atomic_load_n(&g->stop, __ATOMIC_ACQUIRE);
@@ -1072,8 +1072,8 @@ static DWORD WINAPI bench_worker(void *argument)
         uint64_t size = g->iterations / batches + (b < g->iterations % batches ? 1 : 0);
         if (!QueryPerformanceCounter(&begin)) { worker_fail(w, 38, GetLastError()); break; }
         for (i = 0; i < size; ++i) {
-            /* A shared atomic on EVERY iteration would serialize the independent
-             * semaphore benchmark. Sample cancellation/deadlines every 128 ops. */
+
+
             if ((i & 127) == 0) {
                 if (bench_stop_requested(g)) { w->completed += i; return 0; }
                 if (GetTickCount64() >= deadline) {
@@ -1106,7 +1106,7 @@ static double ticks_ns(LONGLONG ticks)
 
 static unsigned rtt_rank(unsigned numerator, unsigned denominator)
 {
-    /* Called only for nonempty samples; 4096 * 999 fits unsigned int. */
+
     return (ping_rtt.count * numerator + denominator - 1) / denominator - 1;
 }
 
@@ -1131,7 +1131,7 @@ static void report_roundtrips(void)
                    ticks_ns(ping_rtt.ticks[rtt_rank(999, 1000)]),
                    ticks_ns(ping_rtt.ticks[count - 1])) < 0) output_failed = 1;
     } else {
-        /* Fewer than 65 measured iterations cannot finish outgoing sample 64. */
+
         if (printf("\"p50_ns\":null,\"p95_ns\":null,\"p99_ns\":null,"
                    "\"p99_9_ns\":null,\"max_ns\":null}\n") < 0) output_failed = 1;
     }
@@ -1200,7 +1200,7 @@ static void benchmark(int workload, const char *name, uint64_t iterations, unsig
         }
     }
     if (!start_workers(&g, workers, threads, bench_worker)) goto done;
-    /* No stdio or validation between the two wall-clock samples. */
+
     begin_ok = QueryPerformanceCounter(&begin);
     begin_error = begin_ok ? 0 : GetLastError();
     start_ok = begin_ok ? SetEvent(g.go) : FALSE;
@@ -1289,7 +1289,7 @@ int main(int argc, char **argv)
     int child = argc == 4 && !strcmp(argv[1], "--child");
     ntdll = GetModuleHandleW(L"ntdll.dll");
     address = ntdll ? GetProcAddress(ntdll, "NtQuerySemaphore") : NULL;
-    /* Function pointer copy avoids a nonportable object/function pointer cast. */
+
     if (sizeof(address) != sizeof(query_semaphore)) return child ? 30 : finish(1);
     memcpy(&query_semaphore, &address, sizeof(query_semaphore));
     if (child) return query_semaphore ? child_main(argv[2], argv[3]) : 31;
@@ -1330,12 +1330,12 @@ int main(int argc, char **argv)
         benchmark(BENCH_MANUAL, "ready_WaitAll2_manual", iterations, 1);
         benchmark(BENCH_ALL_SEM, "WaitAll2_semaphores_releases", iterations, 1);
         benchmark(BENCH_PRIVATE, "independent_per_thread_semaphore", iterations, (unsigned)count);
-        /* The syscall benchmarks need short iteration counts; the attribution
-         * control needs a longer interval to avoid thread-start/join noise.
-         * Its JSON row records this actual, distinct iteration count. */
-        /* The v2 control lasted roughly 0.1s and varied between identical PE
-         * paths. Use a fixed longer warmup and measurement; retain v2 results
-         * separately rather than discard noisy trials or relax the threshold. */
+
+
+
+
+
+
         benchmark(BENCH_CS, "uncontended_private_critical_section", iterations * 1024, (unsigned)count);
         benchmark(BENCH_PING, "two_thread_event_pingpong", iterations, 2);
     }

@@ -1,7 +1,7 @@
-/* Exact extracted WinMM metadata bodies with deterministic COM/allocator doubles.
- * Native algorithm/ownership fixture, NOT Windows, CoreAudio or ABI evidence.
- * run-winmm-metadata-native.py generates metadata-under-test.inc from the full
- * prepared source. No devices, capture streams or real COM objects are used. */
+
+
+
+
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -177,7 +177,7 @@ static HRESULT IMMDeviceEnumerator_GetDefaultAudioEndpoint(IMMDeviceEnumerator *
 static HRESULT IMMDevice_GetId(IMMDevice *d,WCHAR **out)
 {
     int failed=fail();*out=device_id(d->flow,(unsigned)d->index);
-    /* A deliberately partial output on failure exercises defensive ownership. */
+
     return failed?E_FAIL:(*out?S_OK:E_OUTOFMEMORY);
 }
 static void IMMDevice_Release(IMMDevice *d){require(d!=NULL,"no null COM release");tracked_free(d);}
@@ -190,7 +190,7 @@ static BOOL InitializeCriticalSectionEx(CRITICAL_SECTION *lock,DWORD spin,DWORD 
 {
     (void)spin;(void)flags;if(fail())return FALSE;
     lock->DebugInfo=tracked_calloc(1,sizeof(*lock->DebugInfo));
-    /* Match the reviewed Wine contract: TRUE can coexist with NULL DebugInfo. */
+
     lock->initialized=1;++locks;return TRUE;
 }
 static void DeleteCriticalSection(CRITICAL_SECTION *lock)
@@ -223,7 +223,7 @@ static void deliver_default(EDataFlow flow,ERole role,const WCHAR *id)
     require(registered&&registered_enumerator==g_devenum&&live_pointer(g_devenum)&&registered_client==&g_notif,"provider delivery needs committed live subscription");
     notif_OnDefaultDeviceChanged(registered_client,flow,role,id);
 }
-/* Serial gate double only: actual INIT_ONCE concurrency is a separate Wine check. */
+
 static BOOL InitOnceExecuteOnce(INIT_ONCE *once,BOOL (*callback)(INIT_ONCE *,void *,void **),void *param,void **context)
 {
     require(map_lock_depth==0,"metadata gate precedes map lock");

@@ -3,14 +3,14 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Turns Windows executables' icons into cached PNG files (largest image in the icon group).
+
 public struct IconCache: Sendable {
     public let directory: URL
 
     public init(directory: URL) { self.directory = directory }
 
-    /// PNG for the icon of the PE file at `executable`, extracting and caching it on first use.
-    /// The cache key covers path, size and modification date, so updated executables get fresh icons.
+
+
     public func pngURL(forExecutable executable: URL) -> URL? {
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: executable.path) else { return nil }
         let size = (attrs[.size] as? NSNumber)?.int64Value ?? 0
@@ -24,7 +24,7 @@ public struct IconCache: Sendable {
 
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         guard let ico = PEIcon.icoData(fromFileAt: executable), Self.writeLargestImage(ico: ico, to: png) else {
-            FileManager.default.createFile(atPath: miss.path, contents: nil)  // remember misses (no icon resource)
+            FileManager.default.createFile(atPath: miss.path, contents: nil)
             return nil
         }
         return png

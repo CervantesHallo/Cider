@@ -1,4 +1,4 @@
-// Lists on-screen and off-screen windows owned by Wine processes: id, owner, title, width, height.
+
 import CoreGraphics
 let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
 for w in list {

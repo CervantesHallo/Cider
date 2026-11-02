@@ -1,5 +1,5 @@
-/* Self-owned event/reference/work-item fixture for Wine's user-space driver
- * host. No token APIs, third-party drivers, memory interfaces or hooks. */
+
+
 #include <stdarg.h>
 #include "ntstatus.h"
 #define WIN32_NO_STATUS
@@ -39,7 +39,7 @@ static void WINAPI work_callback(PDEVICE_OBJECT device, void *context)
 {
     OWNED_WORK *work = context;
     UNREFERENCED_PARAMETER(device);
-    /* K3 must capture its device before a callback frees the work item. */
+
     IoFreeWorkItem(work->item);
     KeWaitForSingleObject(&work->start, Executive, KernelMode, FALSE, NULL);
     {
@@ -51,8 +51,8 @@ static void WINAPI work_callback(PDEVICE_OBJECT device, void *context)
             KeWaitForSingleObject(&work->release, Executive, KernelMode, FALSE, NULL);
         }
         if (work->reference_status == STATUS_SUCCESS) {
-            /* The original handle may already be closed. A successful owned
-             * reference must keep the returned event usable until release. */
+
+
             KeReadStateEvent(object);
             ObDereferenceObject(object);
         }
@@ -102,8 +102,8 @@ static NTSTATUS WINAPI dispatch(PDEVICE_OBJECT device, PIRP irp)
         status = ZwCreateEvent(&event, EVENT_ALL_ACCESS, NULL, NotificationEvent, FALSE);
         CHECK(r, status == STATUS_SUCCESS, status);
         if (status) break;
-        /* This optional output is explicitly unsupported by the candidate.
-         * Its status also distinguishes the repaired path from the old body. */
+
+
         status = ObReferenceObjectByHandle(event, 0, *event_type, KernelMode,
             &output, (POBJECT_HANDLE_INFORMATION)&timeout);
         r->unsupported_info_status = status;
@@ -153,16 +153,16 @@ static NTSTATUS WINAPI dispatch(PDEVICE_OBJECT device, PIRP irp)
             status = KeWaitForSingleObject(&work.pinned, Executive, KernelMode, FALSE, &timeout);
             CHECK(r, status == STATUS_SUCCESS && work.reference_status == STATUS_SUCCESS, status);
         }
-        /* Ordered positive/closed controls and real close/pin races all use
-         * an actual callback thread; no inner backend operation is mocked. */
+
+
         if (i % 3 != 1) ZwClose(work.event);
         KeSetEvent(&work.release, IO_NO_INCREMENT, FALSE);
         timeout.QuadPart = -100000000;
         status = KeWaitForSingleObject(&work.completed, Executive, KernelMode, FALSE, &timeout);
         CHECK(r, status == STATUS_SUCCESS && work.called == 1, status);
         if (status != STATUS_SUCCESS) {
-            /* Keep stack context alive until the callback really exits; the
-             * external owned-prefix deadline stops a genuinely stuck host. */
+
+
             KeWaitForSingleObject(&work.completed, Executive, KernelMode, FALSE, NULL);
             break;
         }

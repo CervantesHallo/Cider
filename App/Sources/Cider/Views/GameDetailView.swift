@@ -151,8 +151,8 @@ struct QuickAction: View {
     }
 }
 
-/// Per-game settings (design: 游戏设置). Graphics and locale options are shown; wiring them to the
-/// config layers (docs/plan/01 §7) comes with the profile system.
+
+
 struct GameSettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -230,7 +230,7 @@ struct GameSettingsSheet: View {
     }
 }
 
-/// Drop zone that copies files into the game's root folder (e.g. a galgame's restoration patch), with undo.
+
 struct PatchCard: View {
     @Environment(AppModel.self) private var model
     let item: LibraryItem
@@ -284,7 +284,7 @@ struct PatchCard: View {
     }
 }
 
-/// What the compatibility database knows: the verdict for this environment, where it was verified, known issues.
+
 struct CompatCard: View {
     @Environment(AppModel.self) private var model
     let item: LibraryItem
@@ -328,8 +328,8 @@ struct CompatCard: View {
     }
 }
 
-/// Steam settings that make the client lighter on Macs with little memory (docs/plan/02 P-4). They live in
-/// Steam's own settings store, so Cider explains them instead of editing them.
+
+
 struct SteamTipsCard: View {
     private let tips: [(String, String)] = [
         ("设置 → 界面 → 启动时的首选窗口：选「库」", "不再每次启动都加载带动画的商店页。"),

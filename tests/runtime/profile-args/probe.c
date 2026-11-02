@@ -1,9 +1,9 @@
-/* Owned, bounded child-process probe for the original CommandLineAppend rule.
- * Writes one newly-created AppDefaults key in an empty lab prefix, removes it,
- * and joins each owned child before continuing. If reaping is unprovable it
- * terminates itself; run ONLY through run-mac.py --suite profile-args, which
- * requires GUI shutdown and owned-prefix draining even on an ordinary failure.
- * Not a native Windows oracle. */
+
+
+
+
+
+
 #define _WIN32_WINNT 0x0602
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>

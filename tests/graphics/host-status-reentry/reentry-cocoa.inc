@@ -1,5 +1,5 @@
-/* Main-thread-only model observation around the actual ordinary Wine-thread CANCEL.
- * No model pointer survives this callback; Native owns independent h/p refs. */
+
+
 #include "reentry.h"
 extern bool macdrv_reentry_cancel_after_attach(void *,unsigned int,uint64_t,uint32_t,uint32_t,uint32_t,bool);
 extern void macdrv_reentry_record_after(void *,unsigned int,uint64_t,uint32_t,uint32_t,uint32_t,uint32_t);

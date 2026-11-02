@@ -1,11 +1,11 @@
-"""Owner-transition adaptation copied from renderer-reparent-fixture-v4/oracle.py.
 
-qualify() consumes one exact session's mixed stdout/native log. It does not
-capture PNGs or issue gates. The parent must bind three actual screenshots and
-all exact native route retirements and two local-freed owners before gate 4.
-Phase 0 is an ordinary-pipe bootstrap, separate from the four render/release phases.
-qualify_token() is available to that controller for the unchanged 64-byte ABI.
-"""
+
+
+
+
+
+
+
 
 import json
 import re
@@ -13,7 +13,7 @@ import struct
 
 
 def _require(condition, detail):
-    # Keep qualification effective under python -O as well.
+
     if not condition:
         raise AssertionError(detail)
 
@@ -50,12 +50,12 @@ def _root(identity, phase):
 
 
 def qualify_token(raw, phase, nonce, identity):
-    """Validate ready/gate bytes against qualified actual host/renderer identity.
 
-    identity must be a host record after bootstrap actual owner/tree validation.
-    The parent must independently bind that record to its owned session, preserve ready
-    bytes, and publish the exact same bytes only after real phase evidence.
-    """
+
+
+
+
+
     _require(phase in (1, 2, 3, 4), phase)
     _require(re.fullmatch('[0-9a-f]{32}', nonce) is not None, nonce)
     _require(identity['role'] == 'host' and identity['nonce'] == nonce and
@@ -77,8 +77,8 @@ def qualify_token(raw, phase, nonce, identity):
 
 
 def _user_id(value):
-    # Only USER handles have zero/sign-extended canonical32 representations.
-    # Do not use this function for CID/lease/ticket/generation or process birth.
+
+
     _require(isinstance(value, int) and 0 <= value <= 0xffffffffffffffff, value)
     low = value & 0xffffffff
     extended = low | 0xffffffff00000000 if low & 0x80000000 else low
@@ -150,7 +150,7 @@ def qualify(text, arch, peer, nonce, exit_code):
              p['local_com_released'] and p['gpu_drained'] and p['com_release_calls'] == 14, p)
     _require(all(h[k] == 0 for k in ('swapchains', 'frames', 'readbacks', 'presents', 'com_release_calls')), h)
 
-    # Controller owns Root2; renderer owns Root1 and both children from creation.
+
     host_root = _one(host, 'create-host-owned-root2', 0)
     own_intent = _one(renderer, 'renderer-root1-owner-before-create', 0)
     renderer_root = _one(renderer, 'create-renderer-owned-root1', 0)
@@ -202,8 +202,8 @@ def qualify(text, arch, peer, nonce, exit_code):
             _require(child_create[-1]['check'] < token['check'] < sent['check'] < received['check'] <
                      boot_echo['check'] < boot_done['check'], role)
             before, after = child_create[-1]['check'], token['check']
-        # Bootstrap claims do not supply owner proof: require the actual API
-        # observations between alias adoption/creation and the permitted echo.
+
+
         observed = [v for v in data if before < v['check'] < after]
         owners = _selected(observed, 'both-roots-actual-owner', 0)
         child_owners = _selected(observed, 'child-owner-is-renderer', 0)
@@ -297,7 +297,7 @@ def qualify(text, arch, peer, nonce, exit_code):
             _require(root_owners and all(v['raw'][:2] == [expected_pid, expected_pid] and
                      v['raw'][2] for v in root_owners), root_owners)
             if phase == 4:
-                continue  # children are destroyed by renderer BEFORE its release report
+                continue
             _require({v['raw'][2] for v in parents} == {0, 1} and
                      {v['raw'][2] for v in ancestors} == {0, 1} and
                      all(_user_id(v['raw'][0]) == v['raw'][1] == actual_root for v in parents + ancestors), (role, parents))
@@ -390,8 +390,8 @@ def qualify(text, arch, peer, nonce, exit_code):
                  {h['child_a'], h['child_b']}, role)
         empty = _one(data, 'exactly-five-messages', 4)
         _require(empty['raw'] == [0, 4 if role == 'host' else 5, 5, 0], empty)
-        # All actual destruction is guarded by a same-process, same-thread owner
-        # query. Host has exactly one owned window; no borrowed destruction.
+
+
         guards = _selected(data, 'destroy-slot-actual-self-owner', 4)
         expected_windows = {h['root2']} if role == 'host' else {h['root1'], h['child_a'], h['child_b']}
         _require(len(guards) == len(expected_windows) and
@@ -412,9 +412,9 @@ def qualify(text, arch, peer, nonce, exit_code):
              join['check'] < root_gone['check'] < host_destroyed['check'] <
              _one(host, 'unregister-owned-class', 4)['check'], host_destroyed)
 
-    # Parse real existing TRACE records only. Six routes = two initial local
-    # routes + two foreign routes + two fresh local-return routes. These
-    # offline checks cannot establish PNG acceptance or external gate timing.
+
+
+
     number = r'(0x[0-9a-fA-F]+)'
     route_tail = (r' root ' + number + r' lease ' + number + r' ticket ' + number +
                   r' generation ' + number)
@@ -453,7 +453,7 @@ def qualify(text, arch, peer, nonce, exit_code):
                  len({route[5] for _, route in child_routes}) == 3 and
                  len({route[2:5] for _, route in child_routes}) == 3, child_routes)
         for position, route in child_routes:
-            key = route[:5]  # exact (child, full CID, root, full lease, full ticket)
+            key = route[:5]
             _require(key not in route_by_key, key)
             route_by_key[key] = position
     _require(len(route_by_key) == 6, routes)
@@ -462,8 +462,8 @@ def qualify(text, arch, peer, nonce, exit_code):
         a, cid, root, lease, ticket, host_safe, producer_safe = match.groups()
         key = (_native_user_id(a), _full_id(int(cid)), _native_user_id(root),
                _full_id(int(lease, 16)), _full_id(int(ticket, 16)))
-        # ProducerSAFE is the required release permission. host-safe is an
-        # observed boolean, not a forged substitute for producer-safe.
+
+
         _require(key in route_by_key and key not in retired_positions and
                  int(host_safe) in (0, 1) and int(producer_safe) == 1 and
                  route_by_key[key] < match.start(), match.group())

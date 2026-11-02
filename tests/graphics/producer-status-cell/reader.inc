@@ -1,4 +1,4 @@
-/* Private same-prefix opposite-width consumer; no fixture publication. */
+
 struct producer_cell_control
 {
     uint32_t magic,version,bits,pid,birth_low,birth_high,checks,failures;
@@ -27,7 +27,7 @@ static BOOL poll_terminal_cell(struct macdrv_status_cell *reader,const struct ma
             if(snapshot->safe||snapshot->values_valid||!macdrv_status_identity_equal(&snapshot->identity,identity))return FALSE;
         }
         else if(*last_kind!=MACDRV_STATUS_READ_RETRY)return FALSE;
-        Sleep(10); /* read-only observer; no producer cleanup entry */
+        Sleep(10);
     }
 }
 static int producer_cell_reader(int argc,char **argv)
@@ -58,7 +58,7 @@ static int producer_cell_reader(int argc,char **argv)
     if(!CHECK(SetEvent(events[2])))goto done;
     if(!CHECK(wait_before_deadline(events[3],10000)))goto done;
     control->primary_read=macdrv_status_cell_read(reader,&snapshot);
-    /* Exact negative oracle: a real held request must prevent terminal safety. */
+
     CHECK(control->primary_read==MACDRV_STATUS_READ_SNAPSHOT&&snapshot.values_valid&&snapshot.values.state==MACDRV_STATUS_ACTIVE&&!snapshot.safe);
     if(!CHECK(SetEvent(events[4])))goto done;
     if(!CHECK(wait_before_deadline(events[5],10000)))goto done;

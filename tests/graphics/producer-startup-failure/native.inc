@@ -1,7 +1,7 @@
-/* DIAGNOSTIC ONLY: include after ordinary producer-status-v4/v5 coordinator.
- * No ordinary mutation is replayed. SNAPSHOT only copies protected state.
- * The matching fault variant supplies real protection and real failing NT calls.
- */
+
+
+
+
 #include "fixture.h"
 
 static struct
@@ -20,7 +20,7 @@ static void startup_count(UINT32 *count)
     if (*count != ~(UINT32)0) ++*count;
 }
 
-/* remote_lock held. No pointer in this snapshot is borrowed by the caller. */
+
 static void startup_snapshot_locked(struct producer_startup_failure_fixture *frame)
 {
     struct remote_producer *producer;
@@ -120,8 +120,8 @@ static DWORD startup_capture_owner_locked(void)
         producer_startup_fixture_slot.last_close = close_status;
         producer_startup_fixture_slot.last_close_valid = TRUE;
     }
-    /* A mismatched fault module remains a failed case, but its exact captured
-     * owner can still be cleared safely during failure cleanup. */
+
+
     return kind == producer_startup_fixture_slot.mode ? ERROR_SUCCESS : ERROR_INVALID_DATA;
 }
 
@@ -157,8 +157,8 @@ static DWORD startup_run(const struct producer_startup_failure_fixture *frame)
 
     if (lease)
     {
-        /* Unexpected success is never accepted. Revoke the unexpected valid
-         * lease here solely for failure cleanup, not as an observed recovery. */
+
+
         pthread_mutex_lock(&remote_lock);
         producer = producer_lookup_locked(lease);
         if (producer) InterlockedIncrement(&producer->refs);
@@ -176,8 +176,8 @@ static DWORD startup_run(const struct producer_startup_failure_fixture *frame)
     return error;
 }
 
-/* Observe an actual ordinary retry AFTER its finalizer decision. Never
- * enqueue or close from this hook; the ordinary code must hand off ownership. */
+
+
 static UINT64 producer_startup_retry_before_finalize(struct remote_producer *producer)
 {
     UINT64 attempt = 0;
@@ -263,9 +263,9 @@ static DWORD startup_clear(void)
         if (setup->active || setup->busy || !setup->thread)
         { pthread_mutex_unlock(&remote_lock); return ERROR_IO_PENDING; }
         handle = setup->thread;
-        /* Deliberately do not retain setup or use it after unlock. Until the
-         * first successful clear, actual protection prevents handle closure.
-         * Native clearing/cleared latches exclude a second flag operation. */
+
+
+
     }
     ++producer_startup_fixture_slot.clear_attempt;
     producer_startup_fixture_slot.clearing = TRUE;
@@ -294,8 +294,8 @@ static DWORD startup_clear(void)
     producer_startup_fixture_slot.query_attempted = TRUE;
     producer_startup_fixture_slot.query_status = query_status;
     if (!query_status && flags.ProtectFromClose) producer_startup_fixture_slot.was_protected = TRUE;
-    /* flags was changed before NtSet; successful query plus an attempted set
-     * also proves that its original ProtectFromClose value was TRUE. */
+
+
     if (set_attempted) producer_startup_fixture_slot.was_protected = TRUE;
     producer_startup_fixture_slot.set_attempted = set_attempted;
     producer_startup_fixture_slot.set_status = set_attempted ? set_status : ~(UINT32)0;
@@ -304,7 +304,7 @@ static DWORD startup_clear(void)
     if (producer) --producer->cleanup_inflight;
     pthread_mutex_unlock(&remote_lock);
     if (producer) producer_release(producer);
-    /* No handle/record use follows the successful set or producer pin drop. */
+
     return error;
 }
 

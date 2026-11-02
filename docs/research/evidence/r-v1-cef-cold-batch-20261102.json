@@ -1,0 +1,56 @@
+{
+  "schema": "cider.r-v1-cef-cold-batch/v1",
+  "count": 20,
+  "protocolSHA256": "f69854f0fa65459c27a0b7be87e03c9c8d1bc39051889856e5eee9543d2db003",
+  "rawSHA256": "6d05f5c6451a6d7f26091f287cfc5291dddd56f501931543389daf353028dc2c",
+  "summarySHA256": "3275b11f25a33c1f7157103fb551ab426939c21b48a257458093a75cf07f2f7a",
+  "classification": {
+    "fixedGate": {
+      "passed": false,
+      "total": 20,
+      "accepted": 18,
+      "rejected": [
+        6,
+        19
+      ]
+    },
+    "renderOnly": {
+      "mainAndColoredImage": 19
+    },
+    "symptoms": [
+      {
+        "index": 6,
+        "mainObserved": false,
+        "runtimeObservationPassed": false,
+        "contexts": 1,
+        "migrationObserved": false,
+        "commitHung": false
+      },
+      {
+        "index": 19,
+        "mainObserved": true,
+        "runtimeObservationPassed": true,
+        "contexts": 1,
+        "migrationObserved": true,
+        "commitHung": true
+      }
+    ],
+    "boundary": "Retain frozen18/20 gate; context-count rejection is not equivalent to absent main. No retroactive acceptance change."
+  },
+  "sourceReviewSHA256": "59984b398d5870d700838d6cf6410df3d38f025673b356591e2e162e07511795",
+  "sourceReviewMarkdownSHA256": "bb2573b2a64459b6723be4f06283e05b118f64de46447b1afae00dab6741b034",
+  "diagnosticFirstSHA256": "860684aeeca66df9ba24908bf059f5f8347165c57fd460cfd372758b4a719317",
+  "lldbFirstSHA256": "8f928068d48f36b0791ccd656a97d9d376570e6b185fb7027f1d660c92d22591",
+  "allResultsPreserved": true,
+  "gatePassed": false,
+  "rootCauseProved": false,
+  "implementationChanged": false,
+  "serverFallbackAdopted": false,
+  "cleanup": {
+    "noPending": true,
+    "protectedFourUnchanged": true
+  },
+  "windowsOperations": 0,
+  "actionsTriggered": 0,
+  "defaultChanged": false
+}

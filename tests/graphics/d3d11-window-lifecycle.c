@@ -1,5 +1,5 @@
-/* Engine R v1 targeted window lifecycle exercise; run only in an owned lab bottle.
- * This is resource/Present/readback evidence, not a screen or performance oracle. */
+
+
 #define COBJMACROS
 #include <windows.h>
 #include <d3d11.h>
@@ -150,8 +150,8 @@ int main(void)
                 hwnd = NULL; pump();
             }
             IDXGISwapChain_Release(swap);
-            /* D3D11 destruction is deferred; flush after the final Release
-             * before replacing a flip-model chain on the same HWND. */
+
+
             ID3D11DeviceContext_ClearState(context);
             ID3D11DeviceContext_Flush(context);
             pump();

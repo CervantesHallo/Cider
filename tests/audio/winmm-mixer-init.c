@@ -1,9 +1,9 @@
-/* Mixer metadata must not eagerly probe every waveform format.
- * No microphone stream is opened and no audio buffers are captured.
- * Build: x86_64-w64-mingw32-gcc -O2 -o winmm-mixer-init.exe
- *   winmm-mixer-init.c -lwinmm
- * A local watchdog bounds hung initialization, including concurrent callers.
- */
+
+
+
+
+
+
 #include <windows.h>
 #include <mmsystem.h>
 #include <stdio.h>
@@ -86,7 +86,7 @@ int main(int argc, char **argv)
     error = waveOutGetDevCapsW(WAVE_MAPPER, &output, sizeof(output));
     printf("mapper_result=%u mapper_formats=%#lx\n", error, error ? 0 : output.dwFormats);
     if (error != MMSYSERR_NOERROR || output.dwFormats != 0xffffffff) failed = 1;
-    /* A partial capture capability request does not include dwFormats. */
+
     UINT inputs = waveInGetNumDevs();
     for (UINT i = 0; i < inputs; ++i)
     {
@@ -95,8 +95,8 @@ int main(int argc, char **argv)
         printf("capture_metadata=%u result=%u\n", i, error);
         if (error != MMSYSERR_NOERROR || !input.szPname[0]) failed = 1;
     }
-    /* Genuine output capabilities and the open-HWAVE branch, without writing
-     * audio buffers. No capture handle is created. */
+
+
     error = waveOutGetDevCapsW(0, &output, sizeof(output));
     printf("output_caps_result=%u formats=%#lx\n", error, error ? 0 : output.dwFormats);
     if (error != MMSYSERR_NOERROR || !output.dwFormats) failed = 1;

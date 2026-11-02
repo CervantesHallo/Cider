@@ -1,4 +1,4 @@
-/* Only copied into an empty, project-owned test prefix; never uses game files. */
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>
@@ -45,7 +45,7 @@ int wmain(int argc, WCHAR **argv)
     if (argc == 2 && !wcscmp(argv[1], L"--child")) return 73;
     if (argc != 2 || (wcscmp(argv[1], L"C:\\CiderPreviewPolicy\\pe32") &&
                       wcscmp(argv[1], L"C:\\CiderPreviewPolicy\\pe64"))) return 64;
-    /* Run the positive control first: a blanket child-launch failure must not pass. */
+
     failures += check_child(argv[1], L"allowed.exe", "allowed", FALSE);
     failures += check_child(argv[1], L"YuAnShEn.ExE", "yuanshen", TRUE);
     failures += check_child(argv[1], L"GenshinImpact.exe", "genshinimpact", TRUE);

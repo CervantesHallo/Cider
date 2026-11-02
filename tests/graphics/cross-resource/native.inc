@@ -1,5 +1,5 @@
-/* Actual known-ticket control using the ordinary v2 sender. Serialized private
- * PE controls run on Wine threads; no NT calls occur in the Cocoa observer. */
+
+
 #include "fixture.h"
 extern void macdrv_live_host_probe(void *,UINT,UINT64,struct live_host_fixture *);
 static struct
@@ -48,7 +48,7 @@ static DWORD live_host_send(UINT operation,UINT64 ticket,UINT context_id,struct 
     if(operation>MACDRV_REMOTE_ACQUIRE_PRODUCER)packet->sequence=++live_host.sequence;
     if(operation==MACDRV_REMOTE_PREPARE_HOST)packet->child=wine_server_user_handle(live_host.child);
     if(!macdrv_remote_prepared_packet_send(live_host.root,packet))
-    {live_host.reply_status=ERROR_IO_PENDING;return ERROR_IO_PENDING;} /* unknown, never replay an import */
+    {live_host.reply_status=ERROR_IO_PENDING;return ERROR_IO_PENDING;}
     live_host.reply_status=packet->status;
     return packet->status;
 }
@@ -92,7 +92,7 @@ static DWORD live_host_cleanup(struct live_host_fixture *f)
     NTSTATUS status;
     if(live_host.lease&&!live_host.release_sent)
     {
-        /* Explicit irreversible release is cleanup, not an automatic INSTALL replay. */
+
         live_host.release_sent=TRUE;
         error=live_host_send(MACDRV_REMOTE_RELEASE_PRODUCER,0,0,&packet);
         if(error&&error!=ERROR_IO_PENDING)return error;
@@ -103,11 +103,11 @@ static DWORD live_host_cleanup(struct live_host_fixture *f)
     live_host_snapshot(f);
     if(live_host.install_sent&&!live_host.resource_safe)
     {
-        /* The producer owns the context; the actual foreign root supplies
-         * the page permission. Physical model observation is independently
-         * obtained by the PE coordinator from that root via WM_COPYDATA. */
+
+
+
         if(h!=MACDRV_STATUS_READ_SAFE_ONLY&&p!=MACDRV_STATUS_READ_SAFE_ONLY)return ERROR_IO_PENDING;
-        live_host.resource_safe=TRUE; /* before reader close makes later reads invalid */
+        live_host.resource_safe=TRUE;
     }
     if(live_host.context)
     {
@@ -249,7 +249,7 @@ NTSTATUS macdrv_live_host_fixture(void *args)
            macdrv_status_cell_read(live_host.host_reader,&snapshot)!=MACDRV_STATUS_READ_SNAPSHOT)error=ERROR_INVALID_STATE;
         else
         {
-            live_host.install_sent=TRUE; /* preserve unknown side effects before send */
+            live_host.install_sent=TRUE;
             error=live_host_send(MACDRV_REMOTE_INSTALL_PREPARED_HOST,live_host.ticket,0,&packet);
         }
     }

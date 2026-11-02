@@ -1,5 +1,5 @@
-/* Exact extracted late-park bodies + production coordinator. Explicit native
- * admission/control/time/notification doubles; not Wine/Windows/signal proof. */
+
+
 #define _DARWIN_C_SOURCE
 #include <assert.h>
 #include <stdatomic.h>
@@ -75,11 +75,11 @@ static int ulock_wait(uint32_t flags,void *address,uint64_t value,uint64_t timeo
  check(current->published_before_raw);
  if(current->mode==EINTR_RETRY&&current->raw_calls==1)return -EINTR;
  if(current->mode==EFAULT_RETRY&&current->raw_calls==1)return -EFAULT;
- /* Explicit timeout-double injection: the fixed absolute end is expired
-  * between raw attempts. No real elapsed-time claim is made for these cases. */
+
+
  if(current->mode==EXPIRE_EINTR&&current->raw_calls==1){current->time_expired=1;return -EINTR;}
  if(current->mode==EXPIRE_EFAULT&&current->raw_calls==1){current->time_expired=1;return -EFAULT;}
- if(current->time_expired)return -ETIMEDOUT; /* stale-timeout mutant must be caught */
+ if(current->time_expired)return -ETIMEDOUT;
  stage(STAGE_RAW);
  return __ulock_wait(flags,address,value,timeout_ns?(uint32_t)((timeout_ns+999)/1000):1000000);
 }

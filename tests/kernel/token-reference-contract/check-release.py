@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact release wrapper delegation; dependency behavior is a host model."""
+PROGRAM_DESCRIPTION = """Exact release wrapper delegation; dependency behavior is a host model."""
 import argparse
 import hashlib
 import json
@@ -8,7 +8,7 @@ import re
 import subprocess
 import tempfile
 
-parser = argparse.ArgumentParser(description=__doc__)
+parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
 parser.add_argument('--source', type=Path, required=True)
 parser.add_argument('--report', type=Path, required=True)
 args = parser.parse_args()

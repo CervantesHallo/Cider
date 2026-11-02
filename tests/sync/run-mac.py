@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Run one owned Wine acceptance program through the packaged GUI/XPC path.
 
-Requires a prepared private CIDER_HOME and private signed Cider.app. It never
-selects a normal user bottle, changes sync mode, or launches Wine directly.
-"""
+
+
+
+
 import argparse
 from collections import Counter
 import fcntl
@@ -102,7 +102,7 @@ def valid_metadata(suite, arch, iterations, mode, begins, completes):
     if suite == 'lifecycle':
         return complete.get('requested_per_case') == iterations
     if suite == 'processes':
-        # Reject partial or contradictory receipts, even if their CLI exited 0.
+
         return (type(begin.get('iterations_per_role')) is int
                 and begin['iterations_per_role'] == iterations
                 and type(complete.get('iterations_per_role')) is int
@@ -114,8 +114,8 @@ def valid_metadata(suite, arch, iterations, mode, begins, completes):
 
 
 def clock_discontinuity(active_delta, wall_delta):
-    # mach_absolute_time stops during macOS sleep; wall time can also jump in
-    # either direction. Neither establishes an uninterrupted bounded test.
+
+
     return abs(wall_delta - active_delta) > 2
 
 
@@ -322,9 +322,9 @@ def sample_statistics():
         now_monotonic, now_wall = time.monotonic(), time.time()
         gap = (now_wall - last_wall) - (now_monotonic - last_monotonic)
         if clock_discontinuity(now_monotonic - last_monotonic, now_wall - last_wall):
-            # Lifecycle deadlines are invalidated too, even when the guest
-            # happens to exit 0. Preserve its original checks and stop only
-            # this laboratory; do not infer a lock failure from a clock gap.
+
+
+
             pause = {'wallGapSeconds': gap, 'elapsedActiveSeconds': now_monotonic - start,
                      'cause': 'sleep-or-wall-clock-discontinuity-not-distinguished'}
             system_pauses.append(pause)
@@ -336,7 +336,7 @@ def sample_statistics():
             try:
                 files.append((path.stat().st_birthtime, path))
             except FileNotFoundError:
-                pass  # server exited/unlinked between directory scan and stat
+                pass
         files.sort(key=lambda item: item[0], reverse=True)
         files = [item[1] for item in files]
         if files:
@@ -369,8 +369,8 @@ def record_runner_exception(error, phase):
 previous_term_handler = signal.signal(signal.SIGTERM, request_runner_stop)
 try:
     try:
-        # Only this thread may submit or stop a run. The sampler merely reports a
-        # clock failure, so it cannot finish cleanup before a delayed submission.
+
+
         if clock_failed.is_set() or clock_discontinuity(time.monotonic() - start, time.time() - wall_start):
             record.update(cliExitCode=125, launchSkipped=True, stdout='', stderr='')
             clock_failed.set()
@@ -390,14 +390,14 @@ try:
                     record.update(cliExitCode=process.returncode, stdout=stdout, stderr=stderr)
                     break
                 except subprocess.TimeoutExpired:
-                    # communicate() retains its partial output across calls. Drain
-                    # it after termination too; do not discard TimeoutExpired data.
+
+
                     continue
     except OSError as error:
         record.update(cliExitCode=126, launchError=str(error))
 except BaseException as error:
-    # A submitted command is not cancelled by killing its CLI. Always reach
-    # owned-root shutdown, including interruption and output decoding errors.
+
+
     record_runner_exception(error, 'launch-or-communicate')
 finally:
     saved_handlers = {sig: signal.signal(sig, signal.SIG_IGN)
@@ -415,8 +415,8 @@ finally:
                         try:
                             stdout, stderr = process.communicate(timeout=5)
                         except subprocess.TimeoutExpired as error:
-                            # Another process may retain a pipe after the client dies.
-                            # EOF is not a prerequisite for cleanup or the result record.
+
+
                             def partial(value):
                                 return value.decode('utf-8', 'replace') if isinstance(value, bytes) else value or ''
                             stdout, stderr = partial(error.output), partial(error.stderr)
@@ -453,9 +453,9 @@ finally:
             record.setdefault('timingDiscontinuity', True)
         finally:
             if record['timingDiscontinuity'] or record.get('timeout') or record.get('launchError') or record.get('runnerExceptions') or requires_owned_cleanup:
-                # Includes gaps only discovered after the last sampler tick. Reap the
-                # laboratory GUI (the only Wine spawner), then drain its owned processes;
-                # an empty snapshot alone cannot exclude a queued or paused launch.
+
+
+
                 cleanup_record = {}
                 try:
                     cleanup = subprocess.run([str(root / 'owned-processes'), 'stop-runtime', str(root)],
@@ -474,7 +474,7 @@ finally:
                     record['ownedRootCleanup'] = cleanup_record
                 else:
                     record['interruptionCleanup'] = cleanup_record
-            # Persist cleanup even if later receipt parsing rejects the run.
+
             record['state'] = 'post-cleanup'
             result_path.write_text(json.dumps(record, indent=2) + '\n')
     finally:
@@ -598,7 +598,7 @@ if args.suite == 'wait-widths':
             expected = Counter({'blocked_timeout': 1, 'blocked_preserves_ready': count - 1,
                 'sentinel_still_empty': 1, 'all_ready_range': 1, 'final_object_state': count,
                 'cannot_consume_twice': 1, 'release_previous_zero': (count - 1) // 3})
-        # Python 3.9 compares explicit zero entries; this group may have no semaphore.
+
         expected = Counter({name: value for name, value in expected.items() if value})
         metadata_ok = (metadata_ok and all(type(r.get('name')) is str and r.get('ok') is True
             and type(r.get('actual')) is int and type(r.get('expected')) is int for r in group)

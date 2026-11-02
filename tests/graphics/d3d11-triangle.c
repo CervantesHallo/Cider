@@ -1,7 +1,7 @@
-/* Minimal Direct3D 11 program for engine smoke tests (docs/plan/04, milestone M-A "DXMT sample"): opens a
- * window, creates a device and swap chain, compiles shaders at run time, draws a triangle for N frames and
- * prints the feature level and frame rate. Exit code 0 when every Present succeeded.
- * Build: x86_64-w64-mingw32-gcc -O2 -o d3d11-triangle.exe d3d11-triangle.c -ld3d11 -ld3dcompiler_47 -ldxgi -luuid -mwindows */
+
+
+
+
 #define COBJMACROS
 #include <windows.h>
 #include <d3d11.h>

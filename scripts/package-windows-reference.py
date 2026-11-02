@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package only self-owned reference sources, with exact per-file provenance."""
+
 import argparse
 import hashlib
 import json
@@ -30,7 +30,7 @@ for path in sorted(source.rglob("*")):
     if path.is_file():
         payload[relative.as_posix()] = path.read_bytes()
 payload["shared/source-version.h"] = (
-    "/* Generated source-bundle provenance. */\n#define CR_SOURCE_COMMIT \"" + commit + "\"\n"
+    "\n#define CR_SOURCE_COMMIT \"" + commit + "\"\n"
 ).encode("ascii")
 payload["SOURCE_COMMIT.txt"] = (commit + "\n").encode("ascii")
 manifest = {

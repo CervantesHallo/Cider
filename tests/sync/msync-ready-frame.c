@@ -1,19 +1,19 @@
-/*
- * Native EXACT-FRAME helper WITH EXPLICIT STUBS for optional candidate0120.
- * Not Wine execution, Windows/API equivalence, or signal-handler validation.
- *
- * Run extract-ready-source.py --part frame --source <applied-sync.c> before EACH build.
- * It extracts struct inproc_frame through just before inproc_thread_cleanup
- * from the explicitly selected sync.c. No frame function is modeled here.
- * Compile as C11 with pthreads; do not define NDEBUG. See the prepare script.
- * The caller MUST create a new process session and impose an external deadline.
- * This process additionally owns a 25-second alarm and bounded handshakes.
- *
- * The parent owns every worker, argument/frame/object record, and private pipe.
- * It joins the exact pthread_t before closing the pipe or releasing its stack.
- * A failed handshake/join terminates the process, never returns past a live
- * worker's storage. No detached threads, shared pipes, Wine, or network access.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #ifndef _DARWIN_C_SOURCE
 #define _DARWIN_C_SOURCE 1
 #endif
@@ -43,13 +43,13 @@
 
 #define MAXIMUM_WAIT_OBJECTS 64
 #define HANDSHAKE_NS UINT64_C(2000000000)
-typedef int32_t LONG; /* Wine LONG is 32 bits on both native architectures. */
+typedef int32_t LONG;
 _Static_assert(sizeof(LONG) * CHAR_BIT == 32, "LONG must be exactly 32 bits");
 
 struct worker;
 struct inproc_frame;
 
-/* Explicit replacement for Wine's native thread_data, NOT a Wine layout. */
+
 struct thread_data
 {
     struct inproc_frame *msync_frames;
@@ -58,10 +58,10 @@ struct thread_data
     struct worker *owner;
 };
 
-/* Only the refcount and saved close descriptor are relevant to the stub. */
+
 struct inproc_sync
 {
-    LONG refcount; /* Accessed exclusively with production-style __atomic ops. */
+    LONG refcount;
     int fd;
 };
 
@@ -73,7 +73,7 @@ static struct thread_data *get_thread_data(void)
     return fixture_thread_data;
 }
 
-/* Wine Interlocked return values and full sequential consistency, not LP64 long. */
+
 static inline LONG InterlockedCompareExchange(LONG *dest, LONG value, LONG comparand)
 {
     __atomic_compare_exchange_n(dest, &comparand, value, 0,
@@ -90,7 +90,7 @@ static void msync_control_begin_data(struct thread_data *data);
 static void msync_control_end_data(struct thread_data *data);
 static void release_inproc_sync(struct inproc_sync *sync);
 
-/* The ONLY definitions of all six tested frame functions come from sync.c. */
+
 #ifndef FRAME_FIXTURE_EXTRACTED_HEADER
 #define FRAME_FIXTURE_EXTRACTED_HEADER "frame-extracted.h"
 #endif
@@ -137,11 +137,11 @@ struct worker
     struct thread_data data;
     struct inproc_frame frames[2];
     struct inproc_sync syncs[2];
-    LONG expected_refs[2]; /* Surviving EXTERNAL refs are not frame obligations. */
+    LONG expected_refs[2];
     atomic_uint events, go, cancel_sent, checks, failures, first_failure;
     atomic_uint cleanup_calls, release_calls, close_calls, close_returns;
     atomic_uint begins, ends, replays;
-    const char *first_expression; /* Written by worker; read only after join. */
+    const char *first_expression;
     struct cancel_policy entry_policy, close_policy, slow_policy, kernel_policy;
     struct cancel_policy exit_policy;
     struct cleanup_record cleanup;
@@ -157,7 +157,7 @@ static void fatal(const char *message, int status)
 {
     if (fprintf(stderr, "frame-fixture: %s\n", message) < 0 ||
         fflush(stderr) == EOF || ferror(stderr)) _exit(125);
-    _exit(status); /* Never unwind storage while an owned worker may be live. */
+    _exit(status);
 }
 
 static void alarm_expired(int signal_number)
@@ -203,7 +203,7 @@ static void publish(struct worker *w, unsigned int bits)
     atomic_fetch_or_explicit(&w->events, bits, memory_order_release);
 }
 
-/* No CP in gate polling: sched_yield and clock_gettime are not POSIX CPs. */
+
 static void await_go(struct worker *w)
 {
     uint64_t deadline = now_ns() + HANDSHAKE_NS;
@@ -216,7 +216,7 @@ static void await_go(struct worker *w)
                == (unsigned int)w->expect_cancel);
 }
 
-/* Parent stops expecting further stages after an early cancellation cleanup. */
+
 static int await_event(struct worker *w, unsigned int bit)
 {
     uint64_t deadline = now_ns() + HANDSHAKE_NS;
@@ -230,12 +230,12 @@ static int await_event(struct worker *w, unsigned int bit)
     }
 }
 
-/*
- * State/type have no POSIX getter. This readback temporarily disables, records
- * the old settings, then RESTORES BOTH before any test read. A missing mask
- * therefore still exposes the pending cancellation at that read (or restore).
- * It never leaves the worker artificially protected across a tested CP.
- */
+
+
+
+
+
+
 static struct cancel_policy read_policy(void)
 {
     struct cancel_policy old;
@@ -251,11 +251,11 @@ static sig_atomic_t depth(struct thread_data *data)
     return __atomic_load_n(&data->msync_control_depth, __ATOMIC_RELAXED);
 }
 
-/*
- * EXPLICIT Wine-control doubles: same single-executor depth load/store and
- * compiler-fence ordering as production; replay is counted, no signals sent.
- * These doubles neither mask cancellation nor repair leaked control depth.
- */
+
+
+
+
+
 static void msync_control_begin_data(struct thread_data *data)
 {
     unsigned int old = (unsigned int)depth(data);
@@ -294,7 +294,7 @@ static void active_frame(struct worker *w, unsigned int count)
     EXPECT(w, w->frames[0].count == count);
 }
 
-/* Real read(2) CP on this worker's private pipe; cancellation is already queued. */
+
 static void pipe_cp(struct worker *w, unsigned int enter, unsigned int returned,
                     char token, int expected_type, struct cancel_policy *policy,
                     unsigned int pin_count)
@@ -309,15 +309,15 @@ static void pipe_cp(struct worker *w, unsigned int enter, unsigned int returned,
     publish(w, enter);
     do result = read(w->pipefd[0], &byte, 1); while (result < 0 && errno == EINTR);
     EXPECT(w, result == 1 && byte == token);
-    active_frame(w, pin_count); /* The protected CP returned with frame intact. */
+    active_frame(w, pin_count);
     publish(w, returned);
 }
 
-/*
- * EXPLICIT reference-release double, not Wine's release function. Preserve its
- * seq_cst decrement and save-fd-before-decrement rule. Terminal close deliberately
- * substitutes a blocking read CP. Never dereference sync after decrement to 0.
- */
+
+
+
+
+
 static void release_inproc_sync(struct inproc_sync *sync)
 {
     struct worker *w = get_thread_data()->owner;
@@ -336,7 +336,7 @@ static void release_inproc_sync(struct inproc_sync *sync)
     }
 }
 
-/* Record obligations BEFORE any repair; deliberately do not call frame_leave. */
+
 static void record_cleanup(void *opaque)
 {
     struct worker *w = opaque;
@@ -359,7 +359,7 @@ static void record_cleanup(void *opaque)
         ++r->linked_frames;
         frame = frame->prev;
     }
-    if (frame) r->unknown_frame = 1; /* Unknown pointer, cycle, or excessive chain. */
+    if (frame) r->unknown_frame = 1;
     for (i = 0; i < 2; ++i)
     {
         r->frame_counts[i] = w->frames[i].count;
@@ -422,7 +422,7 @@ static void *worker_main(void *opaque)
                ? w->incoming_type : PTHREAD_CANCEL_DEFERRED));
     active_frame(w, 1);
     EXPECT(w, frame->prev == NULL);
-    publish(w, ARMED); /* Parent cannot cancel until the frame/pin is published. */
+    publish(w, ARMED);
     await_go(w);
 
     switch (w->scenario)
@@ -430,16 +430,16 @@ static void *worker_main(void *opaque)
     case READY_NONTERMINAL:
     case READY_NONTERMINAL_PENDING:
         EXPECT(w, refs(&w->syncs[0]) == 2);
-        inproc_frame_leave(frame); /* Exact CAS fast path, never the release stub. */
+        inproc_frame_leave(frame);
         EXPECT(w, atomic_load_explicit(&w->release_calls, memory_order_relaxed) == 0);
         break;
     case READY_TERMINAL:
     case ORIGINAL_ENTRY:
-        inproc_frame_leave(frame); /* The terminal release contains a real CP. */
+        inproc_frame_leave(frame);
         break;
     case SAME_FRAME_PROMOTE:
         inproc_frame_promote(frame);
-        active_frame(w, 0); /* SAME pointer; no replacement frame or extra begin. */
+        active_frame(w, 0);
         EXPECT(w, frame->cancel_type == -1);
         EXPECT(w, frame->cancel_state == w->incoming_state);
         EXPECT(w, refs(&w->syncs[0]) == 0);
@@ -449,7 +449,7 @@ static void *worker_main(void *opaque)
     case BEFORE_KERNEL:
         inproc_prepare_kernel();
         EXPECT(w, frame->cancel_state == w->incoming_state);
-        inproc_prepare_kernel(); /* Repeated callback must retain the saved state. */
+        inproc_prepare_kernel();
         EXPECT(w, frame->cancel_state == w->incoming_state);
         EXPECT(w, refs(&w->syncs[0]) == 1);
         pipe_cp(w, KERNEL_ENTER, KERNEL_RETURN, 'K', PTHREAD_CANCEL_DEFERRED,
@@ -466,9 +466,9 @@ static void *worker_main(void *opaque)
         EXPECT(w, w->data.msync_private_frames == 2 && depth(&w->data) == 2);
         inproc_frame_mask(inner);
         EXPECT(w, inner->cancel_state == w->incoming_state);
-        inproc_frame_mask(inner); /* Direct mask, including its idempotent path. */
+        inproc_frame_mask(inner);
         EXPECT(w, inner->cancel_state == w->incoming_state);
-        EXPECT(w, frame->cancel_state == -1); /* Only the innermost frame changed. */
+        EXPECT(w, frame->cancel_state == -1);
         inproc_frame_leave(inner);
         active_frame(w, 1);
         middle = read_policy();
@@ -482,34 +482,34 @@ static void *worker_main(void *opaque)
         fatal("invalid scenario", 2);
     }
 
-    check_exit(w); /* Pending ASYNC may legitimately cancel before this point. */
+    check_exit(w);
     if (w->expect_cancel)
     {
         char byte;
-        /* All obligations are gone. DISABLE-input cases now permit delivery.
-         * Change to DEFERRED while disabled solely for the final private read CP.
-         * Cancellation may also arrive at the exact function's earlier restore.
-         */
+
+
+
+
         if (pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, NULL) ||
             pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED, NULL)) fatal("delivery policy", 2);
         publish(w, DELIVERY_ENTER);
         if (pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, NULL)) fatal("delivery enable", 2);
-        /* Explicitly observe a request queued while the caller was DISABLE.
-         * This is AFTER all obligations are drained. Do not rely on re-enable
-         * alone propagating a pending library request to a subsequent syscall. */
+
+
+
         pthread_testcancel();
-        (void)read(w->pipefd[0], &byte, 1); /* No parent token is sent for this CP. */
-        EXPECT(w, 0); /* Returning instead of cancellation is a failure. */
+        (void)read(w->pipefd[0], &byte, 1);
+        EXPECT(w, 0);
     }
     publish(w, NORMAL_RETURN);
-    pthread_cleanup_pop(1); /* Also snapshot normal exits; never repair state. */
+    pthread_cleanup_pop(1);
     return &w->normal_token;
 }
 
 static void release_read(struct worker *w, unsigned int stage, char token)
 {
     ssize_t result;
-    if (!await_event(w, stage)) return; /* Early cancellation will fail after join. */
+    if (!await_event(w, stage)) return;
     do result = write(w->pipefd[1], &token, 1); while (result < 0 && errno == EINTR);
     if (result != 1) fatal("private pipe write failed", 2);
 }
@@ -552,14 +552,14 @@ static void initialize_worker(struct worker *w, unsigned int id, enum scenario s
 static int run_case(unsigned int id, enum scenario scenario, int type, int state,
                     unsigned int *total_checks)
 {
-    struct worker w; /* Entire record stays alive through the EXACT join below. */
+    struct worker w;
     pthread_t thread;
     void *result = NULL;
     unsigned int required, seen, failed;
     int close_read_result, close_write_result;
     initialize_worker(&w, id, scenario, type, state);
     if (pthread_create(&thread, NULL, worker_main, &w)) fatal("pthread_create failed", 2);
-    /* Default POSIX attributes are joinable. There is exactly one owner/joiner. */
+
     if (await_event(&w, ARMED))
     {
         if (w.expect_cancel)
@@ -573,7 +573,7 @@ static int run_case(unsigned int id, enum scenario scenario, int type, int state
         if (scenario == SAME_FRAME_PROMOTE) release_read(&w, SLOW_ENTER, 'S');
     }
     if (pthread_join(thread, &result)) fatal("exact pthread_join failed", 2);
-    /* No worker can touch w or its descriptors after this successful join. */
+
     close_read_result = close(w.pipefd[0]);
     close_write_result = close(w.pipefd[1]);
     EXPECT(&w, close_read_result == 0 && close_write_result == 0);
@@ -646,10 +646,10 @@ int main(void)
                                                  types[type], states[state], &checks);
                 ++owned;
             }
-    /* One completion record, only after ALL exact joins and descriptor closes.
-     * Exit status, pass, source hashes, 28 cases, and this record all matter.
-     * A timeout, assertion, output error, or unjoined worker cannot claim pass.
-     */
+
+
+
+
     if (printf("{\"kind\":\"completion\",\"pid\":%ld,\"run_stamp\":%" PRIu64 ","
                "\"workers\":%u,\"joined\":%u,\"failed_cases\":%u,\"checks\":%u,\"pass\":%s}\n",
                (long)pid, run_stamp, owned, owned, failed, checks,

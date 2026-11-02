@@ -4,8 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Metadata/NT-page qualification only. Context1 is deliberately never imported;
- * this is not a CAContext, renderer, cross-process or gameplay test. */
+
+
 static unsigned checks, failures;
 static int output_failed;
 static HWND root;
@@ -88,7 +88,7 @@ static BOOL read_safe(struct macdrv_status_cell *cell, const char *label)
             return snapshot.safe == 1 && !snapshot.values_valid;
         if (result != MACDRV_STATUS_READ_SNAPSHOT && result != MACDRV_STATUS_READ_RETRY &&
             result != MACDRV_STATUS_READ_EXHAUSTED) return FALSE;
-        Sleep(5); /* pacing only; no USER/Native recovery request */
+        Sleep(5);
     }
 }
 
@@ -112,74 +112,74 @@ int main(int argc, char **argv)
     unsigned expected = 28;
     (void)argv;
     memset(&wc, 0, sizeof(wc)); memset(&id, 0, sizeof(id));
-    if (!check(argc == 1, "no-options")) goto done; /* 1 */
-    if (!check(QueryPerformanceFrequency(&f) && f.QuadPart > 0 && f.QuadPart < INT64_MAX / 4, "clock")) goto done; /* 2 */
+    if (!check(argc == 1, "no-options")) goto done;
+    if (!check(QueryPerformanceFrequency(&f) && f.QuadPart > 0 && f.QuadPart < INT64_MAX / 4, "clock")) goto done;
     frequency = f.QuadPart;
     wc.lpfnWndProc = DefWindowProcW; wc.hInstance = GetModuleHandleW(NULL); wc.lpszClassName = name;
     atom = RegisterClassW(&wc);
-    if (!check(atom != 0, "register-class")) goto done; /* 3 */
+    if (!check(atom != 0, "register-class")) goto done;
     root = CreateWindowW(name, L"Cider metadata only", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                          20, 20, 320, 240, NULL, NULL, wc.hInstance, NULL);
-    if (!check(root != NULL, "real-root")) goto done; /* 4 */
+    if (!check(root != NULL, "real-root")) goto done;
     ok = GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user) &&
          ProcessIdToSessionId(GetCurrentProcessId(), &session_id);
     if (ok) birth = (UINT64)created.dwLowDateTime | (UINT64)created.dwHighDateTime << 32;
-    if (!check(ok && birth, "actual-birth-session")) goto done; /* 5 */
+    if (!check(ok && birth, "actual-birth-session")) goto done;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_QUERY_ROOT, 0, 0, 0) && !packet.status && packet.root_epoch,
-               "actual-user96-v2-root-query")) goto done; /* 6 */
+               "actual-user96-v2-root-query")) goto done;
     epoch = packet.root_epoch;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_ACQUIRE_PRODUCER, 0, 0, 0) && !packet.status && packet.lease_id,
-               "actual-v2-acquire")) goto done; /* 7 */
+               "actual-v2-acquire")) goto done;
     lease = packet.lease_id;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_ACQUIRE_PRODUCER, 0, 0, 0) && !packet.status && packet.lease_id == lease,
-               "same-protocol-idempotence")) goto done; /* 8 */
+               "same-protocol-idempotence")) goto done;
     if (!check(send_packet(&packet, 1, MACDRV_REMOTE_ACQUIRE_PRODUCER, 0, 0, 0) && packet.status == ERROR_REVISION_MISMATCH && !packet.lease_id,
-               "cross-version-acquire-rejected")) goto done; /* 9 */
+               "cross-version-acquire-rejected")) goto done;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_ACQUIRE_PRODUCER, 0, 0, 0) && !packet.status && packet.lease_id == lease,
-               "existing-v2-unchanged")) goto done; /* 10 */
+               "existing-v2-unchanged")) goto done;
     id.kind = MACDRV_STATUS_PRODUCER; id.root_pid = id.producer_pid = GetCurrentProcessId();
     id.root_birth = id.producer_birth = birth; id.root_epoch = epoch; id.generation = UINT64_C(1) << 33;
     id.lease = lease; id.session_id = session_id;
     status = macdrv_status_cell_open(&id, &producer);
-    if (!check(status == 0 && producer, "real-producer-ro-page")) goto done; /* 11 */
+    if (!check(status == 0 && producer, "real-producer-ro-page")) goto done;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_PREPARE_HOST, (UINT64_C(1) << 33) + 11, 0, 1) && !packet.status && packet.host_ticket,
-               "metadata-reserve-never-import")) goto done; /* 12 */
+               "metadata-reserve-never-import")) goto done;
     ticket = packet.host_ticket;
     id.kind = MACDRV_STATUS_HOST; id.ticket = ticket; id.context_id = 1;
     status = macdrv_status_cell_open(&id, &host);
-    if (!check(status == 0 && host, "actual-host-ro-page")) goto done; /* 13 */
+    if (!check(status == 0 && host, "actual-host-ro-page")) goto done;
     if (!check(macdrv_status_cell_read(host, &snapshot) == MACDRV_STATUS_READ_SNAPSHOT && snapshot.values_valid && !snapshot.safe &&
                snapshot.values.state == MACDRV_STATUS_ACTIVE && !snapshot.values.applied_sequence && !snapshot.values.quiescent_sequence,
-               "bootstrap-not-installed-prefix")) goto done; /* 14 */
+               "bootstrap-not-installed-prefix")) goto done;
     view = macdrv_status_cell_view(host, &bytes);
     if (!check(view && bytes >= sizeof(struct macdrv_status_wire) && VirtualQuery(view, &info, sizeof(info)) == sizeof(info) &&
-               (info.Protect & 0xff) == PAGE_READONLY, "actual-page-read-only")) goto done; /* 15 */
+               (info.Protect & 0xff) == PAGE_READONLY, "actual-page-read-only")) goto done;
     wrong_id = id; ++wrong_id.generation;
     status = macdrv_status_cell_open(&wrong_id, &wrong);
     if (!check(status == 0 && wrong && macdrv_status_cell_read(wrong, &snapshot) == MACDRV_STATUS_READ_MISMATCH,
-               "same-name-wrong-immutable-identity-rejected")) goto done; /* 16 */
-    if (!check(macdrv_status_cell_close(&wrong) == 0 && !wrong, "close-wrong-reader")) goto done; /* 17 */
+               "same-name-wrong-immutable-identity-rejected")) goto done;
+    if (!check(macdrv_status_cell_close(&wrong) == 0 && !wrong, "close-wrong-reader")) goto done;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_INSTALL_HOST, (UINT64_C(1) << 33) + 12, 0, 1) && packet.status == ERROR_NOT_SUPPORTED,
-               "v2-one-phase-import-rejected")) goto done; /* 18 */
+               "v2-one-phase-import-rejected")) goto done;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_CANCEL_HOST, (UINT64_C(1) << 33) + 13, ticket, 0) &&
-               (packet.status == 0 || packet.status == ERROR_IO_PENDING), "known-ticket-cancel")) goto done; /* 19 */
-    if (!check(read_safe(host,"host-terminal"), "retained-host-view-actual-safe")) goto done; /* 20 */
+               (packet.status == 0 || packet.status == ERROR_IO_PENDING), "known-ticket-cancel")) goto done;
+    if (!check(read_safe(host,"host-terminal"), "retained-host-view-actual-safe")) goto done;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_INSTALL_PREPARED_HOST, (UINT64_C(1) << 33) + 14, ticket, 0) &&
-               packet.status == ERROR_INVALID_HANDLE, "late-install-cannot-resurrect")) goto done; /* 21 */
+               packet.status == ERROR_INVALID_HANDLE, "late-install-cannot-resurrect")) goto done;
     if (!check(macdrv_status_cell_read(host, &snapshot) == MACDRV_STATUS_READ_SAFE_ONLY && !snapshot.values_valid,
-               "safe-is-permission-only")) goto done; /* 22 */
-    if (!check(macdrv_status_cell_close(&host) == 0 && !host, "close-host-reader")) goto done; /* 23 */
+               "safe-is-permission-only")) goto done;
+    if (!check(macdrv_status_cell_close(&host) == 0 && !host, "close-host-reader")) goto done;
     if (!check(send_packet(&packet, 2, MACDRV_REMOTE_RELEASE_PRODUCER, (UINT64_C(1) << 33) + 16, 0, 0) &&
-               (packet.status == 0 || packet.status == ERROR_IO_PENDING), "real-release-producer")) goto done; /* 24 */
-    if (!check(read_safe(producer,"producer-terminal"), "whole-producer-waits-host-nt-owner-drain")) goto done; /* 25 */
-    if (!check(macdrv_status_cell_close(&producer) == 0 && !producer, "close-producer-reader")) goto done; /* 26 */
-    if (!check(DestroyWindow(root), "destroy-root")) goto done; /* 27 */
+               (packet.status == 0 || packet.status == ERROR_IO_PENDING), "real-release-producer")) goto done;
+    if (!check(read_safe(producer,"producer-terminal"), "whole-producer-waits-host-nt-owner-drain")) goto done;
+    if (!check(macdrv_status_cell_close(&producer) == 0 && !producer, "close-producer-reader")) goto done;
+    if (!check(DestroyWindow(root), "destroy-root")) goto done;
     root = NULL;
-    if (!check(UnregisterClassW(name, wc.hInstance), "unregister-class")) goto done; /* 28 */
+    if (!check(UnregisterClassW(name, wc.hInstance), "unregister-class")) goto done;
     atom = 0;
 done:
-    /* No INSTALL was ever sent with a usable reserved ticket before cancellation.
-     * Failure cleanup closes only owned RO readers and the owned root. */
+
+
     if (wrong && macdrv_status_cell_close(&wrong)) cleanup = FALSE;
     if (host && macdrv_status_cell_close(&host)) cleanup = FALSE;
     if (producer && macdrv_status_cell_close(&producer)) cleanup = FALSE;

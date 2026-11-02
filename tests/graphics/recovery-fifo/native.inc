@@ -14,9 +14,9 @@ static struct producer_setup *fifo_lookup_locked(UINT64 id)
     for(s=producer_setups;s;s=s->next)if(s->id==id)return s;
     return NULL;
 }
-/* Test schedule only: serialize real ordinary cleanup consumers, then hold
- * the older selected item until the independent client clears the newer one.
- * No ordinary queue decision is replaced by these hooks. */
+
+
+
 static pthread_mutex_t fifo_schedule_lock=PTHREAD_MUTEX_INITIALIZER;
 static void recovery_fifo_after_pop(struct producer_setup *s)
 {
@@ -40,7 +40,7 @@ static void recovery_fifo_after_pop(struct producer_setup *s)
 failed:
     pthread_mutex_lock(&remote_lock);fifo_fixture.schedule_failed=TRUE;pthread_mutex_unlock(&remote_lock);
 }
-/* remote_lock held AFTER the actual ordinary requeue. */
+
 static void recovery_fifo_requeue_observed_locked(struct producer_setup *s)
 {
     struct producer_setup *cursor,*newer;UINT32 position=0,old_pos=~(UINT32)0,new_pos=~(UINT32)0;
@@ -124,8 +124,8 @@ static DWORD fifo_clear(unsigned index)
     if(s->active||s->busy||!s->thread){pthread_mutex_unlock(&remote_lock);return ERROR_IO_PENDING;}
     h=s->thread;fifo_fixture.clearing[index]=TRUE;
     pthread_mutex_unlock(&remote_lock);
-    /* Never use s after unlock. Actual protection preserves this H until the
-     * first successful clear; the persistent latch prevents a second mutation. */
+
+
     q=NtQueryObject(h,ObjectHandleFlagInformation,&flags,sizeof(flags),NULL);
     if(!q&&flags.ProtectFromClose)
     {

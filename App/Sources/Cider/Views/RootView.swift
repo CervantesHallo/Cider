@@ -51,7 +51,7 @@ struct MessageBar: View {
     }
 }
 
-/// Primary amber button from the design.
+
 struct AccentButtonStyle: ButtonStyle {
     var height: CGFloat = 40
     func makeBody(configuration: Configuration) -> some View {
@@ -64,7 +64,7 @@ struct AccentButtonStyle: ButtonStyle {
     }
 }
 
-/// Outlined secondary button.
+
 struct OutlineButtonStyle: ButtonStyle {
     var height: CGFloat = 40
     func makeBody(configuration: Configuration) -> some View {
@@ -106,7 +106,7 @@ struct Card<Content: View>: View {
     }
 }
 
-/// Section title bar used at the top of each page.
+
 struct PageHeader<Trailing: View>: View {
     let title: String
     @ViewBuilder var trailing: Trailing

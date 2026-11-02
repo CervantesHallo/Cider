@@ -1,6 +1,6 @@
 import Foundation
 
-/// Shared by launch and copy: a partly patched prefix must not escape by losing its journal.
+
 public enum PatchState {
     private struct State: Decodable { let state: String }
     public static func requireRecovered(in bottleDirectory: URL) throws {

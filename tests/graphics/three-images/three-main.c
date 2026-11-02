@@ -1,15 +1,15 @@
-/* The qualified producer is deliberately compiled without changing its source. */
+
 #define main two_pixel_main
 #include "client.c"
 #undef main
 
-/* Test-only three-process schedule, GPU-only unless the host is given
- * --capture-images for two parent WindowServer single-window image gates.
- * Those images are independent of Space and do not prove physical display
- * visibility. Each child has its own actual
- * process, pipes, Native observer, identity and monotonically increasing probe
- * sequence. Selecting the legacy globals is only for validation and logging;
- * none of the old host's cleanup/ownership state is used by this host. */
+
+
+
+
+
+
+
 struct three_lane
 {
     const char *name;
@@ -97,15 +97,15 @@ static BOOL three_pending_room(const struct three_lane lanes[2])
     return !io_error&&!pipe_error&&!quit_seen;
 }
 
-/* Decode only real Native acknowledgements. This runs before output and before
- * all post-call clock checks, including for a late or partial setup/finish. */
+
+
 static void three_observe(struct three_lane *lane,unsigned op,
                           const struct live_host_fixture *f,NTSTATUS nt,UINT64 requested_probe)
 {
     if(nt||!three_envelope(lane,f,op)||f->role!=LIVE_ROLE_HOST||f->root_pid!=root_pid)return;
     if(op==LIVE_HOST_SETUP)
     {
-        lane->setup_ack=TRUE; /* status may report a partially completed setup. */
+        lane->setup_ack=TRUE;
         lane->setup_ok=!f->status&&f->root_birth==root_birth&&root_birth&&f->epoch&&
             f->window_owned==1&&!f->context_id&&!f->ticket&&!f->lease&&!f->producer_pid&&
             !f->birth&&!f->probe_bound&&!f->probe_sequence&&!f->context_owned&&
@@ -116,7 +116,7 @@ static void three_observe(struct three_lane *lane,unsigned op,
        !f->window_owned&&!f->producer_pid&&!f->birth&&!f->lease&&!f->ticket&&!f->context_id&&
        !f->context_owned&&!f->host_reader_owned&&!f->producer_reader_owned&&
        !f->probe_bound&&!f->probe_sequence&&!f->close_status&&!f->reply_status)
-        lane->native_finished=TRUE; /* Real unbound release, not model absence or SAFE. */
+        lane->native_finished=TRUE;
     if((op==LIVE_HOST_PROBE||op==LIVE_HOST_FINISH)&&three_observation(lane,f))
     {
         lane->bound=TRUE;
@@ -168,8 +168,8 @@ static BOOL three_native(struct three_lane lanes[2],struct three_lane *lane,unsi
     return !nt&&three_envelope(lane,f,op)&&call_in_time&&outer_in_time;
 }
 
-/* These are newly allocated copies for this child alone. Both pipe pairs and
- * the HANDLE_LIST are independent of the other lane. */
+
+
 static BOOL three_inheritance_cleanup(struct three_lane *lane)
 {
     BOOL ok=TRUE;
@@ -234,7 +234,7 @@ static BOOL three_spawn(struct three_lane lanes[2],struct three_lane *lane,
     created=CreateProcessW(peer,command,NULL,NULL,TRUE,EXTENDED_STARTUPINFO_PRESENT,
                            NULL,NULL,&startup.StartupInfo,&actual_pi);
     lane->create_error=created?ERROR_SUCCESS:GetLastError();
-    /* Save the real PI ownership before clocks, logging, or fallible queries. */
+
     lane->created=created;
     if(created){lane->pi=actual_pi;lane->pid=actual_pi.dwProcessId;}
     copies_closed=three_inheritance_cleanup(lane);
@@ -267,19 +267,19 @@ static BOOL three_receive(struct three_lane lanes[2],struct three_lane *lane,uns
     if(!three_check(lane,read_message(lane->request_read,&lane->request,lane->pi.hProcess,held),
        "bounded-pumped-complete-200-byte-request"))return FALSE;
     lane->pending=TRUE;lane->probe_ready=FALSE;lane->probe_nt_valid=FALSE;lane->reply_bytes=0;
-    /* This starts on actual receipt; the child independently bounds its whole
-     * exchange. B's phase 2 remains under that real 64s producer budget. */
+
+
     if(!three_check(lane,begin_budget(&lane->reply_budget,phase<=2?64u:4u),"reply-budget-64s-or-4s"))return FALSE;
     three_select(lane);
     message_record("pipe-request","receive",&lane->request);
-    /* reply_status is the preserved control reply, which may legitimately be
-     * IO_PENDING after CANCEL/RELEASE even when this fresh SNAPSHOT is SAFE.
-     * The qualified validator distinguishes it from both actual statuses. */
+
+
+
     valid=host_request(&lane->request,phase,&lane->setup,lane->previous_native_sequence);
     if(!three_check(lane,valid,"strict-wire-header-nonce-phase-native-frame-root-child-pid-birth-ticket-sequence-status"))return FALSE;
     lane->received_phase=phase;lane->previous_native_sequence=lane->request.frame.sequence;
     if(!lane->identity_saved){lane->identity=lane->request.frame;lane->identity_saved=TRUE;}
-    if(phase==4)lane->cleanup_reported=TRUE; /* Real flags63/noowners report, not a kernel join. */
+    if(phase==4)lane->cleanup_reported=TRUE;
     three_select(lane);
     record("three-receive","\"lane\":\"%s\",\"child_pid\":%u,\"phase\":%u,"
            "\"cleanup_reported\":%s,\"native_sequence\":%llu,\"probed\":false,\"replied\":false",
@@ -301,9 +301,9 @@ static BOOL three_probe(struct three_lane lanes[2],struct three_lane *lane)
     return three_check(lane,lane->probe_ready,"fresh-native-probe-actual-models-and-matching-per-lane-sequence");
 }
 
-/* Record a full write as an actual effect before its post-clock check. There
- * are exactly four bounded replies per fresh 4096-byte pipe, so no peer can
- * cause a synchronous write to wait for pipe capacity. No ACK is replayed. */
+
+
+
 static BOOL three_reply(struct three_lane lanes[2],struct three_lane *lane)
 {
     struct cross_message reply;
@@ -338,8 +338,8 @@ static BOOL three_reply(struct three_lane lanes[2],struct three_lane *lane)
                        three_pending_room(lanes),"exact-actual-native-frame-reply-written-in-time");
 }
 
-/* WAIT_OBJECT_0 on this actual PI is the only way to set kernel_joined. The
- * result and exit query are latched before logging or any post-clock test. */
+
+
 static BOOL three_poll_join(struct three_lane *lane)
 {
     DWORD wait,error=ERROR_SUCCESS;
@@ -435,10 +435,10 @@ static BOOL three_both_joined(const struct three_lane lanes[2])
            (!lanes[1].created||lanes[1].kernel_joined);
 }
 
-/* Closing the host endpoints requests cooperative failure cleanup without
- * inventing a reply or cancelling a ticket on a producer's behalf. Both
- * children get the same pumped grace; force all remaining owned children
- * before joining either, so one stuck child cannot consume the other's time. */
+
+
+
+
 static void three_failure_stop(struct three_lane lanes[2])
 {
     struct budget grace;
@@ -467,7 +467,7 @@ static void three_failure_stop(struct three_lane lanes[2])
         struct three_lane *lane=&lanes[i];
         if(lane->created&&!lane->kernel_joined&&!lane->forced&&room(NULL))
         {
-            /* One last actual wait can avoid force if the child just exited. */
+
             if(!lane->wait_error)(void)three_poll_join(lane);
             if(lane->kernel_joined)continue;
             lane->forced=TRUE;
@@ -589,7 +589,7 @@ static int three_host_main(int argc,char **argv)
        lanes[0].request_read!=lanes[1].request_read&&lanes[0].reply_write!=lanes[1].reply_write,
        "two-distinct-created-processes-and-host-pipe-ends"))goto done;
 
-    /* Neither child can retire its active model until its real first reply. */
+
     if(!three_receive(lanes,&lanes[0],1)||!three_probe(lanes,&lanes[0]))goto done;
     if(!three_receive(lanes,&lanes[1],1)||!three_probe(lanes,&lanes[1]))goto done;
     if(!check(three_distinct(lanes)&&lanes[0].last_probe_sequence==1&&lanes[1].last_probe_sequence==1&&
@@ -601,9 +601,9 @@ static int three_host_main(int argc,char **argv)
     coexistence=TRUE;
     if(capture_images)
     {
-        /* Both producers still hold their real red frames until A1/B1. The
-         * pixel helper selects the shared root by A's exact CID/lease/ticket;
-         * it never overwrites either lane's saved Native probe or NTSTATUS. */
+
+
+
         three_select(&lanes[0]);
         if(!check(begin_budget(&capture_budget,60)&&
            capture_gate(1,&lanes[0].request,&lanes[0].reply_budget,&capture_budget),
@@ -612,13 +612,13 @@ static int three_host_main(int argc,char **argv)
     }
     if(!three_reply(lanes,&lanes[0])||!three_reply(lanes,&lanes[1]))goto done;
 
-    /* Receive both fresh blue snapshots. B2 remains buffered and unprobed. */
+
     if(!three_receive(lanes,&lanes[0],2)||!three_receive(lanes,&lanes[1],2))goto done;
     if(!three_probe(lanes,&lanes[0]))goto done;
     if(capture_images)
     {
-        /* Both real blue requests are held. A2 is probed, B2 stays buffered;
-         * A's earlier 64s reply budget also bounds the matching B2 hold. */
+
+
         three_select(&lanes[0]);
         if(!check(begin_budget(&capture_budget,60)&&
            capture_gate(2,&lanes[0].request,&lanes[0].reply_budget,&capture_budget),
@@ -631,8 +631,8 @@ static int three_host_main(int argc,char **argv)
     if(!three_join(lanes,&lanes[0])||!three_finish(lanes,&lanes[0]))goto done;
     lanes[0].complete=TRUE;
 
-    /* This is B's first and only Native sequence2. A's fresh FINISH frame
-     * precedes it; there is no duplicate probe or invented delayed ACK. */
+
+
     if(!three_check(&lanes[1],lanes[0].native_finished&&lanes[0].kernel_joined&&lanes[0].exit_zero&&
        !lanes[0].forced&&lanes[1].pending&&lanes[1].received_phase==2&&
        lanes[1].replied_phase==1&&lanes[1].last_probe_sequence==1&&three_distinct(lanes),
@@ -652,8 +652,8 @@ static int three_host_main(int argc,char **argv)
     if(!three_receive(lanes,&lanes[1],4)||!three_probe(lanes,&lanes[1])||!three_reply(lanes,&lanes[1]))goto done;
     if(!three_join(lanes,&lanes[1])||!three_finish(lanes,&lanes[1]))goto done;
     lanes[1].complete=TRUE;
-    /* Only capture_gate issues host pixel calls, always PIXEL_HOST_WINDOW (3).
-     * GPU drawing, present/readback and draining remain producer-only. */
+
+
     if(!check(coexistence&&independence&&screen_required==capture_images&&!capture_error&&
        pixel_calls==(capture_images?2u:0u)&&capture_acks==(capture_images?2u:0u)&&
        !pixel_attempted&&!red_results&&!blue_results&&pixel_clean&&
@@ -669,8 +669,8 @@ done:
     {capture_error=TRUE;local_cleanup=FALSE;}
     if(!close_owned(&gate_file,"cleanup-host-owned-capture-gate-file"))
     {capture_error=TRUE;local_cleanup=FALSE;}
-    /* A process exit never promotes unknown producer cleanup to known. An
-     * attempted setup without a real acknowledgement also stays retained. */
+
+
     for(i=0;i<2;++i)
     {
         struct three_lane *lane=&lanes[i];

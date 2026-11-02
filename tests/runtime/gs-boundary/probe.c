@@ -1,7 +1,7 @@
-/* New-base GS/FS ABI regression, not a test of private host QoS or all signals.
- * Only switches distinct, valid fibers; no reads of GetCurrentFiber before
- * conversion/after conversion back. Uses API setters and read-only raw slots.
- * Mandatory owned-prefix cleanup is provided by run-mac.py --suite gs-boundary. */
+
+
+
+
 #define _WIN32_WINNT 0x0602
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -57,7 +57,7 @@ static void fiber_state(struct context *c,const char *stage,void *expected)
     named(c,stage,"fiber_api",api==expected,(uintptr_t)api,(uintptr_t)expected);
     named(c,stage,"fiber_slot",slot==expected,(uintptr_t)slot,(uintptr_t)expected);
     named(c,stage,"fiber_teb",teb==expected,(uintptr_t)teb,(uintptr_t)expected);
-    /* GetFiberData dereferences the slot. Reject a bad slot before using it. */
+
     if(!expected||api!=expected||slot!=expected||teb!=expected)fatal();
     data=GetFiberData();
     named(c,stage,"fiber_data",data==c,(uintptr_t)data,(uintptr_t)c);
@@ -66,7 +66,7 @@ static void callback_thread(struct context *c,const char *name)
 {
     DWORD actual=GetCurrentThreadId();
     check(c->role,name,actual==c->tid,actual,c->tid);
-    /* GetCurrentFiber has no contract on an unconverted foreign thread. */
+
     if(actual!=c->tid)fatal();
 }
 static void error_state(struct context *c,const char *stage,DWORD expected)
@@ -84,7 +84,7 @@ static VOID WINAPI fiber_entry(void *opaque)
     fiber_state(c,"child",c->child_fiber);
     SetLastError(0x2468);error_state(c,"child_error",0x2468);
     c->child_seen=1;SwitchToFiber(c->main_fiber);
-    fatal(); /* Main deletes this suspended child; it must never be resumed. */
+    fatal();
 }
 static LRESULT CALLBACK window_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp)
 {
@@ -152,7 +152,7 @@ static DWORD run_case(const char *role,int extra)
     c.main_fiber=ConvertThreadToFiberEx(&c,0);check(role,"convert",c.main_fiber!=NULL,c.main_fiber!=NULL,1);if(!c.main_fiber)fatal();
     fiber_state(&c,"main",c.main_fiber);
     SetLastError(0x1357);error_state(&c,"set_error",0x1357);
-    Sleep(0);error_state(&c,"after_sleep",GetLastError()); /* Consistency, not an undocumented preservation promise. */
+    Sleep(0);error_state(&c,"after_sleep",GetLastError());
     file=CreateFileW(L"C:\\CiderTests\\cider-abi-definitely-missing.none",GENERIC_READ,FILE_SHARE_READ,NULL,OPEN_EXISTING,0,NULL);
     if(file!=INVALID_HANDLE_VALUE){CloseHandle(file);check(role,"missing.handle",0,0,1);fatal();}
     {

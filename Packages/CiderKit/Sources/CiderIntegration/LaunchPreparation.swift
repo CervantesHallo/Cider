@@ -4,8 +4,8 @@ import CiderRuntime
 import CiderSchema
 import Foundation
 
-/// Owns slow dependency preparation and the following short spawn as one
-/// cancellable product operation. Call before the outermost bottle lock.
+
+
 public enum LaunchPreparation {
     public static func perform<T>(plan: LaunchPlan, using runner: WineRunner,
                                   checking check: @escaping @Sendable () throws -> Void = {},

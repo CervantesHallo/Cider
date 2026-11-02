@@ -7,8 +7,8 @@ import CryptoKit
 import Darwin
 import Foundation
 
-/// Runs recipes (docs/plan/06 §4, §8): downloads into a content-addressed cache, checks hashes, installs
-/// dependencies first, executes the typed steps in the bottle and verifies the result with `detect`.
+
+
 public struct RecipeInstaller: Sendable {
     public let store: BottleStore
     public let db: CompatDB
@@ -41,7 +41,7 @@ public struct RecipeInstaller: Sendable {
         }
     }
 
-    /// Whether everything `detect` lists exists in the bottle.
+
     public func isInstalled(_ recipe: Recipe, in bottle: Bottle) -> Bool {
         guard RecipePolicy.detectionViolation(in: recipe.detect) == nil else { return false }
         let files = recipe.detect.files.allSatisfy { detectedFileExists($0, in: bottle) }
@@ -56,11 +56,11 @@ public struct RecipeInstaller: Sendable {
     private func detectedFileExists(_ path: String, in bottle: Bottle) -> Bool {
         guard let url = try? WindowsPath.hostURL(for: path, in: bottle) else { return false }
         var info = stat()
-        // Follow legitimate Wine drive mappings; presence checks do not authorize writes.
+
         return stat(url.path, &info) == 0 && info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG)
     }
 
-    /// A DWORD value from Wine's registry files, or nil.
+
     func registryDWORD(_ key: String, _ name: String, in bottle: Bottle) -> UInt32? {
         guard let block = registryBlock(for: key, in: bottle) else { return nil }
         for line in block {
@@ -78,7 +78,7 @@ public struct RecipeInstaller: Sendable {
         guard let header = lines.firstIndex(where: { line in
             guard let range = line.range(of: needle, options: [.anchored, .caseInsensitive]) else { return false }
             let suffix = line[range.upperBound...]
-            // Wine section headers may carry a timestamp after the closing bracket.
+
             return suffix.isEmpty || suffix.first?.isWhitespace == true
         }) else { return nil }
         let start = header + 1
@@ -99,14 +99,14 @@ public struct RecipeInstaller: Sendable {
         return (text, "[" + parts[1].replacingOccurrences(of: "\\", with: "\\\\") + "]")
     }
 
-    /// Looks the key up in Wine's registry files (`system.reg` for HKLM, `user.reg` for HKCU), where keys are
-    /// written as `[Software\\Microsoft\\…]` with doubled backslashes. Wine flushes these files a few seconds
-    /// after a change, which the post-install polling absorbs.
+
+
+
     func registryKeyExists(_ key: String, in bottle: Bottle) -> Bool {
         registryBlock(for: key, in: bottle) != nil
     }
 
-    /// Installs the recipe and its missing dependencies. `progress` gets short user-facing steps.
+
     public struct Result: Sendable {
         public let requiresRestart: Bool
     }
@@ -126,8 +126,8 @@ public struct RecipeInstaller: Sendable {
 
     private func installOrdered(_ recipeID: String, in bottle: Bottle,
                                 progress: @Sendable (String) -> Void) throws -> Result {
-        // Validate the complete accepted-data graph before any download or prefix mutation.
-        // An installed dependency does not make an invalid graph safe to execute.
+
+
         let ordered = try installationOrder(for: recipeID)
         var requiresRestart = false
         for recipe in ordered {
@@ -143,7 +143,7 @@ public struct RecipeInstaller: Sendable {
         var active: Set<String> = []
         var path: [String] = []
         var ordered: [Recipe] = []
-        // Iterative depth-first traversal avoids a Swift call stack per dependency.
+
         var pending: [(id: String, finish: Bool)] = [(recipeID, false)]
         while let frame = pending.popLast() {
             try InstallationActivity.checkCancellation()
@@ -200,8 +200,8 @@ public struct RecipeInstaller: Sendable {
         try InstallationActivity.checkCancellation()
         if isInstalled(recipe, in: bottle) { return false }
         var runner = try store.runner(for: bottle).checkingLaunches { try InstallationActivity.checkCancellation() }
-        // Resolve before downloading; a malformed/missing App tool is a preparation
-        // failure. It must not silently fall back to an 8-bit Unix success alias.
+
+
         let collector: WindowsExitCollector?
         if recipe.steps.contains(where: { $0.runInstaller != nil }) {
             collector = try exitCollector ?? WindowsExitCollector.bundled(cpuBackend: runner.engine.manifest.cpuBackend)
@@ -215,8 +215,8 @@ public struct RecipeInstaller: Sendable {
                 guard let source = recipe.sources[run.source] else { throw CiderError.invalid("配方引用了不存在的下载来源") }
                 let file: URL
                 if let cached = files[run.source] {
-                    // A previous installer can change the cache: check every consumption, including reuse
-                    // within this recipe. Floating downloads are bound to their content-addressed directory.
+
+
                     try verifyCachedFile(cached, source: source, name: run.source)
                     file = cached
                 } else {
@@ -255,8 +255,8 @@ public struct RecipeInstaller: Sendable {
                 _ = try runner.runToCompletion(runner.plan(program: "winecfg", arguments: ["/v", winver], label: "winver-\(recipe.id)"))
             }
         }
-        // Installers often hand off to a child process and exit early: poll for the result (bounded — other
-        // programs such as Steam may keep the bottle busy, so waiting for it to go idle could block forever).
+
+
         let deadline = Date().addingTimeInterval(120)
         while !isInstalled(recipe, in: bottle), Date() < deadline {
             try InstallationActivity.checkCancellation()
@@ -270,8 +270,8 @@ public struct RecipeInstaller: Sendable {
         return requiresRestart
     }
 
-    /// Return a restart requirement only from the full DWORD and declared installer
-    /// contract. File detection cannot turn an installer error into success.
+
+
     static func validateInstallerStatus(_ status: WindowsExitStatus, kind: String, convention: String?,
                                         title: String, report: URL) throws -> Bool {
         guard kind == "exe" || kind == "msi", convention == nil || convention == "msi" else {
@@ -289,7 +289,7 @@ public struct RecipeInstaller: Sendable {
         return false
     }
 
-    /// Downloads a source into `cas/<sha256>/<file>`; pinned sources must match one of their hashes.
+
     func fetch(_ source: Recipe.Source, name: String) throws -> URL {
         try InstallationActivity.checkCancellation()
         let fm = FileManager.default
@@ -306,7 +306,7 @@ public struct RecipeInstaller: Sendable {
         }
         _ = try cacheDirectory(create: true)
         let tmp = downloads.appendingPathComponent(".partial-\(UUID().uuidString)")
-        // Reserve a private regular file before curl opens it. Never treat a pre-existing link as a download.
+
         let fd = open(tmp.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode_t(0o600))
         guard fd >= 0 else { throw Self.fileError() }
         _ = close(fd)
@@ -321,7 +321,7 @@ public struct RecipeInstaller: Sendable {
                 lastError = nil
                 break
             } catch is CancellationError { throw CancellationError() } catch {
-                // Preserve a failed child termination instead of hiding it behind task cancellation.
+
                 if InstallationActivity.isCancelled { throw error }
                 lastError = error
             }
@@ -336,8 +336,8 @@ public struct RecipeInstaller: Sendable {
         guard let dir = try cacheDirectory(hash: sha, create: true) else { throw CiderError.invalid("无法创建安装缓存") }
         let dest = dir.appendingPathComponent(filename)
         if try Self.fileMode(at: dest) != nil {
-            // Another download may have filled the cache meanwhile. Consume only the verified fixed file;
-            // do not recursively remove a directory or overwrite an unexpected filesystem object.
+
+
             try verifyCachedFile(dest, source: source, name: name)
             return dest
         }
@@ -368,8 +368,8 @@ public struct RecipeInstaller: Sendable {
         return hashes
     }
 
-    /// Refuse links and non-directory objects in the cache hierarchy, including the CAS hash directory.
-    /// The caller chooses the cache root; the descendants are always fixed components or validated hashes.
+
+
     private func cacheDirectory(hash: String? = nil, create: Bool) throws -> URL? {
         let fm = FileManager.default
         var dir = store.paths.caches
@@ -413,8 +413,8 @@ public struct RecipeInstaller: Sendable {
 
     private static func fileError() -> POSIXError { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
 
-    /// Opening without following the final link, then fstat, avoids reading directories, FIFOs or devices.
-    /// Check cancellation per chunk rather than hashing an entire installer in an uncancellable call.
+
+
     private static func regularFileSHA256(of url: URL) throws -> String {
         try InstallationActivity.checkCancellation()
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)

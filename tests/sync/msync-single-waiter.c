@@ -1,25 +1,25 @@
-/* Exact production magic7 single-waiter helpers; native Darwin protocol only.
- * Build against the candidate include/ directory. No Wine/WinAPI, performance,
- * Mach-pump or complete transaction-recovery acceptance is supplied here.
- *
- * Launch in a fresh session/group, with one existing owned temporary directory:
- *   msync-single-waiter DIRECTORY [all|balance|sticky|fork|death|negative|aba]
- * pid == sid == pgid is required. An independent 120-second watchdog kills only
- * that verified private group on a hang/parent death. Missing completion fails.
- * Children are tracked, killed only while waitable, and reaped before teardown.
- *
- * Saturation and invalid-removal metadata are explicitly constructed inputs.
- * sticky-write-race uses a REAL read-only shared counter page: remove faults at
- * its write after reading the old count. A native thread in that child tells
- * the parent to set sticky through the production helper, restores protection,
- * then resumes the faulting instruction. The signal handler never mprotects.
- * ABA uses actual shared ulock: only the child main thread waits; a helper in
- * that same task confirms its exact Mach thread is TH_STATE_WAITING while its
- * phase is aboutToUlock. Parent cannot issue the second Set until that report.
- * Set/consume are native payload transitions under the real coordinator owner,
- * not claimed Windows event operations. Fault/write and park observations are
- * separate tests; neither substitutes for runtime lifecycle validation.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #define _DARWIN_C_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -96,7 +96,7 @@ static void report(int before,const char *mechanism)
          case_name,mechanism,failures==before ? "true":"false");
     flush_output();
 }
-/* Also used by the fault handler: only clock_gettime/poll/read/write, no stdio. */
+
 static uint64_t now_ns(void)
 {
     struct timespec t;
@@ -291,7 +291,7 @@ static void sticky_case(void)
     struct msync_single_waiter a={0},*head=NULL;
     int before=failures;
     case_name="saturation-and-unknown-sticky";
-    /* Constructed boundary, not billions of actual simultaneous waiters. */
+
     __atomic_store_n(msync_coord_hint(&coord,3),UINT32_MAX-1,__ATOMIC_SEQ_CST);
     enter(&guard); msync_coord_single_publish(&guard,&head,&a,3); msync_coord_leave(&guard);
     CHECK(count(3)==UINT32_MAX,"saturation must not wrap");
@@ -363,7 +363,7 @@ static void sticky_race_case(void)
         removing=1;
         msync_coord_single_remove(&head,&waiter);
         removing=0;
-        if (pthread_join(observer,NULL)) _exit(98); /* independent watchdog also bounds joins */
+        if (pthread_join(observer,NULL)) _exit(98);
         if (!fault_seen || head || waiter.counter || count(5)!=UINT32_MAX || obs->observer_error) _exit(99);
         close_pipe(fault); close_pipe(resume); close_work();
         _exit(failures ? 100:0);
@@ -419,7 +419,7 @@ static void death_case(void)
         close(p[0]);
         enter(&guard); msync_coord_single_publish(&guard,&head,&waiter,7); msync_coord_leave(&guard);
         if (!transfer(p[1],1,'R',IO_MS)) _exit(102);
-        for (;;) pause(); /* parent requests and verifies this exact child's SIGKILL */
+        for (;;) pause();
     }
     if (pid<0) goto done;
     close_fd(&p[1]);
@@ -467,7 +467,7 @@ static void negative_case(int wrong_owner)
         obs->negative_returned=1;
         _exit(104);
     }
-    if (pid>1) (void)expect_child(&pid,1,0); /* production fatal, not an arbitrary crash */
+    if (pid>1) (void)expect_child(&pid,1,0);
     CHECK(obs->negative_entered && !obs->negative_returned,"invalid operation must reach helper and fail closed");
     stop_child(&pid);
     report(before,wrong_owner ? "actual released guard input":"constructed stack metadata pointing to zero counter");
@@ -532,7 +532,7 @@ static void aba_case(void)
         if (__atomic_load_n(&obs->payload,__ATOMIC_ACQUIRE)!=0) _exit(106);
         args=(struct park_observer_args){pthread_mach_thread_np(pthread_self()),from_child[1]};
         if (pthread_create(&observer,NULL,park_observer,&args)) _exit(107);
-        /* No blocking call between this phase and the exact payload ulock. */
+
         __atomic_store_n(&obs->phase,ABOUT_TO_ULOCK,__ATOMIC_RELEASE);
         ret=__ulock_wait(UL_SHARED|UL_NO_ERRNO,&obs->payload,0,3000000);
         __atomic_store_n(&obs->wait_result,ret,__ATOMIC_RELEASE);
@@ -547,7 +547,7 @@ static void aba_case(void)
     close_fd(&to_child[0]); close_fd(&from_child[1]);
     if (!transfer(from_child[0],0,'R',IO_MS)) { fail("ABA registration deadline"); goto done; }
     CHECK(count(8)==1,"W1 published before first Set");
-    first=set_and_notify(8); /* W1 is still behind the parent gate: no park yet. */
+    first=set_and_notify(8);
     {
         struct msync_coord_guard guard;
         enter(&guard); __atomic_store_n(&obs->payload,0,__ATOMIC_RELEASE); msync_coord_leave(&guard);

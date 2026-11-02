@@ -1,7 +1,7 @@
 import Foundation
 
-/// `cider-bottle.json`, schema 1 (docs/plan/01-architecture.md §4).
-/// Fields not needed yet (components, drives, freeze, profilesApplied) are added with their features.
+
+
 public struct BottleConfig: Codable, Equatable, Sendable {
     public var schemaVersion: Int
     public var id: String
@@ -17,7 +17,7 @@ public struct BottleConfig: Codable, Equatable, Sendable {
     public var integration: Integration
     public var settings: [String: String]
     public var overrides: [String: String]
-    /// User-made launchers ("运行命令 → 另存为启动器"); they appear in the library like installed programs.
+
     public var launchers: [Launcher]?
 
     public static let currentSchemaVersion = 1
@@ -49,7 +49,7 @@ public struct BottleConfig: Codable, Equatable, Sendable {
         case engine, engineHistory, locale, integration, settings, overrides, launchers
     }
 
-    /// A saved command: a program (Windows path like `C:\Games\x.exe`, or a Mac path) with arguments.
+
     public struct Launcher: Codable, Equatable, Sendable, Identifiable {
         public var id: String
         public var name: String
@@ -71,7 +71,7 @@ public struct BottleConfig: Codable, Equatable, Sendable {
 
     public struct EnginePin: Codable, Equatable, Sendable {
         public var id: String
-        /// `exact` | `minor` | `line` — how far auto-updates may move this bottle.
+
         public var pin: String
         public init(id: String, pin: String = "exact") { self.id = id; self.pin = pin }
     }
@@ -91,9 +91,9 @@ public struct BottleConfig: Codable, Equatable, Sendable {
     }
 
     public struct Integration: Codable, Equatable, Sendable {
-        /// `isolated`: Windows shell folders stay inside the prefix (no links into ~/Documents etc.).
+
         public var shellFolders: String
-        /// Whether Z: maps to the host root. Off by default for privacy (docs/plan/01 §9).
+
         public var zDrive: Bool
         public init(shellFolders: String = "isolated", zDrive: Bool = false) {
             self.shellFolders = shellFolders
@@ -105,7 +105,7 @@ public struct BottleConfig: Codable, Equatable, Sendable {
 public enum BottleTemplate: String, Codable, CaseIterable, Sendable {
     case win7_64, win8_64, win10_64, win11_64
 
-    /// Value for `winecfg /v`.
+
     public var winver: String {
         switch self {
         case .win7_64: return "win7"

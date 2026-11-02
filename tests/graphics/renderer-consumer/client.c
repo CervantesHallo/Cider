@@ -1,21 +1,21 @@
-/* Standard Windows renderer consumer, v1. Console entry point; link d3d11,
- * dxgi and uuid. No private Wine/Native exports, shaders, helper DLLs or hooks.
- *
- * Host:     client.exe --host C:\CiderTests\opposite.exe <32 hex nonce>
- * Renderer: peer.exe --renderer <8 hex root> <8 hex A> <8 hex B>
- *           <32 lowercase hex nonce> <8 hex read handle> <8 hex write handle>
- * Wire integers use Windows little endian. Nonce halves are parsed as two
- * consecutive 16-digit hexadecimal integers. pattern 1 = A red / B blue;
- * pattern 2 = A blue / B red; pattern 0 = local COM release phase.
- *
- * The external parent owns PNG/Native-marker acceptance and a 210 s watchdog.
- * In-process clocks bound polling, not an uninterruptible driver/COM call.
- * All such calls have before/after budget observations. Work is <=150 s,
- * total <=180 s, with a separate <=10 s failure cleanup allowance. Neither
- * COM Release nor process exit proves Native ownership zero or display proof.
- * No success path uses TerminateProcess. A failure may attempt it once, only
- * against the PROCESS_INFORMATION returned by this host's CreateProcessW.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0601
 #endif
@@ -106,10 +106,10 @@ static BOOL local_released, gpu_drained, peer_release_reported;
 static BOOL kernel_signaled, joined_zero, force_attempted, force_succeeded;
 static DWORD joined_exit = STILL_ACTIVE;
 
-/* Every emitted record is exactly one WriteFile including its newline. raw[]
- * values are documented at their call sites; HRESULT always preserves the
- * actual signed 32-bit value, including positive DXGI status codes. A partial
- * stdout write is sticky and is never repaired by splitting the record. */
+
+
+
+
 static BOOL record(const char *event, const char *label, BOOL ok, HRESULT hr,
                    uint64_t a, uint64_t b, uint64_t c, uint64_t d)
 {
@@ -234,7 +234,7 @@ static BOOL close_owned(HANDLE *handle, const char *label)
     (void)budget();
     closed = CloseHandle(old);
     error = closed ? 0 : GetLastError();
-    if (closed) *handle = NULL; /* ownership changes BEFORE post-clock/log */
+    if (closed) *handle = NULL;
     else io_bad = TRUE;
     return note("close", label, closed, closed ? S_OK : winhr(error),
                 (uint64_t)(uintptr_t)old, error, closed, 0);
@@ -316,8 +316,8 @@ static BOOL parse_nonce(const char *text)
     return TRUE;
 }
 
-/* HWNDs are USER handles with a fixed 32-bit wire value. Accept only the
- * documented zero/sign extensions, never an arbitrary truncated pointer. */
+
+
 static BOOL window_id(HWND window, uint32_t *id)
 {
     uintptr_t raw = (uintptr_t)window;
@@ -395,9 +395,9 @@ static BOOL peer_alive(void)
                 wait == WAIT_FAILED ? winhr(error) : S_OK, wait, error, 0, 0);
 }
 
-/* Gate polling must service USER messages without flooding/draining stdout
- * with successful identity records on every 5 ms iteration. Full birth/PID
- * validation still occurs at every phase boundary, in both processes. */
+
+
+
 static BOOL probe_peer_alive(void)
 {
     DWORD wait, error;
@@ -519,8 +519,8 @@ static BOOL send_message(const pipe_message80 *message)
     DWORD wrote = 0, error;
     BOOL sent;
     if (!healthy() || !pump()) return FALSE;
-    /* Each fresh 4096-byte pipe carries only 3*80 bytes in total. A single
-     * synchronous 80-byte write cannot fill it, even if its reader stalls. */
+
+
     sent = WriteFile(output_pipe, message, sizeof(*message), &wrote, NULL);
     error = sent ? 0 : GetLastError();
     if (sent && wrote == sizeof(*message)) ++pipe_sends;
@@ -552,7 +552,7 @@ static BOOL receive_message(pipe_message80 *message, unsigned int phase)
         if (!budget()) return FALSE;
         read = ReadFile(input_pipe, (BYTE *)message + offset, request, &got, NULL);
         error = read ? 0 : GetLastError();
-        if (read && got <= request) offset += got; /* ledger before clock */
+        if (read && got <= request) offset += got;
         if (!read || !got || got > request) {
             io_bad = TRUE;
             return note("pipe", "bounded-partial-read", FALSE, read ? E_FAIL : winhr(error),
@@ -609,7 +609,7 @@ static BOOL ready_and_gate(unsigned int phase)
     BOOL ok = FALSE, result;
     DWORD wrote = 0, error;
     if (!healthy() || !pump()) return FALSE;
-    start = elapsed_ms; /* includes gate preflight and ready CREATE/Write/Flush/Close */
+    start = elapsed_ms;
     if (!gate_path(path, sizeof(path) / sizeof(path[0]), L"gate", phase)) return FALSE;
     {
         DWORD attributes = GetFileAttributesW(path);
@@ -835,10 +835,10 @@ static BOOL readable_mapping(const D3D11_MAPPED_SUBRESOURCE *mapping)
     if (at > UINTPTR_MAX - span)
         return record("gpu", "map-range-overflow", FALSE, E_FAIL, at, span, 0, 0);
     end = at + span;
-    /* Map(READ) owns a CPU-accessible resource until Unmap. Host Metal memory
-     * may not be represented in Wine's VirtualQuery view registry. That separate
-     * metadata limitation is not a precondition of the D3D11 data contract; the
-     * actual bounded pixel loads below remain the readback proof. */
+
+
+
+
     return record("gpu", "map-bounded-CPU-range", end > at, S_OK,
                   span, mapping->RowPitch, at, end);
 }
@@ -862,10 +862,10 @@ static BOOL render_frame(gpu_state *gpu, unsigned int index, unsigned int phase,
     memset(&t->mapping, 0, sizeof(t->mapping));
     hr = ID3D11DeviceContext_Map(gpu->context, (ID3D11Resource *)t->staging, 0,
                                 D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &t->mapping);
-    if (SUCCEEDED(hr)) t->mapped = TRUE; /* MUST precede post-clock */
+    if (SUCCEEDED(hr)) t->mapped = TRUE;
     if (!note("gpu", "actual-Map-READ", SUCCEEDED(hr), hr, index, t->mapping.RowPitch,
               (uint64_t)(uintptr_t)t->mapping.pData, t->mapped)) return FALSE;
-    if (!readable_mapping(&t->mapping)) return FALSE; /* cleanup owns Unmap */
+    if (!readable_mapping(&t->mapping)) return FALSE;
     for (y = 0; y < IMAGE_HEIGHT; ++y) {
         const BYTE *row = (const BYTE *)t->mapping.pData + (size_t)y * t->mapping.RowPitch;
         for (x = 0; x < IMAGE_WIDTH; ++x) {
@@ -877,7 +877,7 @@ static BOOL render_frame(gpu_state *gpu, unsigned int index, unsigned int phase,
     }
     pixels_ok = tested == IMAGE_WIDTH * IMAGE_HEIGHT && !mismatches;
     if (pixels_ok) ++readbacks_done;
-    /* Always unmap this successful Map, even after a failed/late observation. */
+
     (void)budget();
     ID3D11DeviceContext_Unmap(gpu->context, (ID3D11Resource *)t->staging, 0);
     t->mapped = FALSE;
@@ -1013,7 +1013,7 @@ static BOOL renderer_main(char **argv)
             !record("pipe", "reply-exactly-echoes-actual-report", !memcmp(&reply, &message, sizeof(reply)),
                     (HRESULT)reply.hresult, phase, reply.flags, 0, 0) ||
             !verify_windows(TRUE) || !verify_births()) goto done;
-        ++phases_done; /* COM resources stayed owned throughout the gate */
+        ++phases_done;
     }
     phase_now = 3;
     if (!release_gpu(&gpu, &hr) || !verify_windows(TRUE) || !verify_births()) goto done;
@@ -1033,7 +1033,7 @@ static BOOL renderer_main(char **argv)
                       local_released && gpu_drained, hr, phases_done, swaps_done, readbacks_done, presents_done);
 done:
     start_cleanup();
-    /* Even partially successful setup/Map calls retain their exact ownership. */
+
     if (!local_released) (void)release_gpu(&gpu, &hr);
     (void)close_owned(&input_pipe, "renderer-read-pipe");
     (void)close_owned(&output_pipe, "renderer-write-pipe");
@@ -1121,9 +1121,9 @@ static BOOL make_pipe(HANDLE *read_end, HANDLE *write_end, HANDLE *parent_end, c
                 changed ? S_OK : winhr(error), (uint64_t)(uintptr_t)*parent_end, error, 0, 0);
 }
 
-/* joined_zero can only be set from this actual owned PI wait + exit query.
- * Failure cleanup still records a signaled nonzero child without claiming it
- * satisfied the successful kernel-join contract. */
+
+
+
 static BOOL join_owned(PROCESS_INFORMATION *pi, uint64_t limit, BOOL require_zero)
 {
     ULONGLONG raw_start = GetTickCount64();
@@ -1138,8 +1138,8 @@ static BOOL join_owned(PROCESS_INFORMATION *pi, uint64_t limit, BOOL require_zer
         if (!cleaning) {
             if (!pump() || !budget()) return FALSE;
         } else {
-            /* Even with a sticky failed clock, perform an actual nonblocking
-             * PI wait after force. Never infer a join from TerminateProcess. */
+
+
             (void)pump();
             (void)budget();
         }
@@ -1163,10 +1163,10 @@ static BOOL join_owned(PROCESS_INFORMATION *pi, uint64_t limit, BOOL require_zer
             raw_now = GetTickCount64();
             if (elapsed_ms >= limit || elapsed_ms >= TOTAL_MS || raw_now < raw_start ||
                 raw_now - raw_start >= allowance || ++cleanup_polls >= 1000) return FALSE;
-            /* Independent finite count/tick bound permits a real post-force
-             * join even after a QPC failure. The failed clock stays sticky.
-             * Still service driver RPCs on every iteration; never Sleep/wait
-             * for the whole grace interval without dispatching messages. */
+
+
+
+
             (void)budget();
             wait = MsgWaitForMultipleObjectsEx(0, NULL, 5, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             error = wait == WAIT_FAILED ? GetLastError() : 0;
@@ -1197,7 +1197,7 @@ static BOOL host_main(char **argv)
     HANDLE heap = NULL;
     BOOL attributes_ready = FALSE, registered = FALSE, launched = FALSE, complete = FALSE;
     BOOL result;
-    HINSTANCE instance = NULL; /* borrowed GetModuleHandleW result: never FreeLibrary */
+    HINSTANCE instance = NULL;
     DWORD error, actual_pid;
     unsigned int i, phase;
     int n;
@@ -1287,7 +1287,7 @@ static BOOL host_main(char **argv)
                             NULL, L"C:\\CiderTests", &startup.StartupInfo, &pi);
     error = result ? 0 : GetLastError();
     if (result) {
-        launched = TRUE; renderer_pid = pi.dwProcessId; peer_process = pi.hProcess; /* borrowed alias */
+        launched = TRUE; renderer_pid = pi.dwProcessId; peer_process = pi.hProcess;
     }
     if (!note("process", "ordinary-CreateProcessW-owned-peer", result && pi.hProcess && pi.hThread &&
               pi.dwProcessId && pi.dwThreadId && pi.dwProcessId != self_pid,
@@ -1312,20 +1312,20 @@ static BOOL host_main(char **argv)
             ++peer_phase12_reports; peer_frames_reported += 2;
             peer_readbacks_reported += 2; peer_presents_reported += 2;
         } else {
-            peer_release_reported = TRUE; /* an authenticated local report, not Native proof */
+            peer_release_reported = TRUE;
             if (!destroy_owned(&children[0], "destroy-child-A-while-renderer-alive") ||
                 !peer_alive() || !destroy_owned(&children[1], "destroy-child-B-while-renderer-alive") ||
                 !peer_alive() || !pump()) goto done;
-            /* Wire child IDs stay in make_token; destroyed ownership stays NULL. */
+
         }
         if (!ready_and_gate(phase) || !verify_births()) goto done;
         if (phase < 3 && !verify_windows(TRUE)) goto done;
         if (phase == 3 && !pipe_empty(2)) goto done;
-        if (!send_message(&message)) goto done; /* exact actual report echo, after real gate */
+        if (!send_message(&message)) goto done;
         ++phases_done;
     }
-    /* Renderer may exit immediately after consuming reply 3; no liveness
-     * assertion or pipe peek is allowed here to turn that valid exit into error. */
+
+
     if (!join_owned(&pi, WORK_MS, TRUE)) {
         if (!failures) record("join", "renderer-join-deadline", FALSE,
                               HRESULT_FROM_WIN32(ERROR_TIMEOUT), elapsed_ms, 0, 0, 0);
@@ -1338,7 +1338,7 @@ static BOOL host_main(char **argv)
                       S_OK, phases_done, peer_phase12_reports, joined_exit, kernel_signaled);
 done:
     start_cleanup();
-    /* Close every host copy of a child endpoint before cooperative failure wait. */
+
     (void)close_owned(&child_read, "cleanup-child-read-copy");
     (void)close_owned(&child_write, "cleanup-child-write-copy");
     (void)close_owned(&stdout_copy, "cleanup-stdout-copy");
@@ -1389,7 +1389,7 @@ done:
     }
     (void)close_owned(&pi.hThread, "PI-thread-handle");
     (void)close_owned(&pi.hProcess, "PI-process-handle");
-    peer_process = pi.hProcess; /* preserve failed close ownership; no second alias close */
+    peer_process = pi.hProcess;
     return complete && !failures && !io_bad && !force_attempted;
 }
 
@@ -1398,7 +1398,7 @@ int main(int argc, char **argv)
     BOOL result = FALSE, got;
     DWORD error;
     self_pid = GetCurrentProcessId();
-    output = GetStdHandle(STD_OUTPUT_HANDLE); /* borrowed */
+    output = GetStdHandle(STD_OUTPUT_HANDLE);
     if (argc > 1 && !strcmp(argv[1], "--renderer")) role = "renderer";
     if (argc == 4 && !strcmp(argv[1], "--host")) (void)parse_nonce(argv[3]);
     else if (argc == 8 && !strcmp(argv[1], "--renderer")) (void)parse_nonce(argv[5]);

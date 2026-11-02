@@ -1,7 +1,7 @@
-/* Include after ordinary coordinator/host_status.inc and packet begin/end.
- * All shared fixture state uses remote_lock. No fixture pointer is sent to PE.
- * The independent host/producer pins are lifetime observers, not resource or
- * status_controls guards. They cannot repair a lost ordinary cell owner. */
+
+
+
+
 #include "fixture.h"
 static struct
 {
@@ -26,9 +26,9 @@ static UINT32 cleanup_count64(UINT64 value)
 static void cleanup_increment(UINT32 *value)
 { if (*value != ~(UINT32)0) ++*value; }
 
-/* Called ONLY after an actual macdrv_status_cell_close invocation, outside
- * remote_lock. Its FIFO owner keeps host alive; cell is only compared, not
- * dereferenced or rescued by this observer. */
+
+
+
 static void host_cleanup_fixture_after_close(struct remote_host *host, NTSTATUS closed,
                                               struct macdrv_status_cell *remaining)
 {
@@ -50,9 +50,9 @@ static void host_cleanup_fixture_after_close(struct remote_host *host, NTSTATUS 
     pthread_mutex_unlock(&remote_lock);
 }
 
-/* AFTER the ordinary reattach/unregister block, BEFORE status_busy is cleared,
- * under the SAME existing remote_lock. Select actual skipped-detach work while
- * a real admitted CANCEL is held. No NT call, signal, wait, or policy branch. */
+
+
+
 static void host_cleanup_fixture_decision_locked(struct remote_host *host, BOOL owns_cell,
                                                  BOOL removed, BOOL attempted, NTSTATUS closed)
 {
@@ -65,7 +65,7 @@ static void host_cleanup_fixture_decision_locked(struct remote_host *host, BOOL 
     host_cleanup_native.d_busy = host->status_busy;
     host_cleanup_native.d_owns = owns_cell;
     host_cleanup_native.d_attempted = attempted;
-    host_cleanup_native.d_closed = closed; /* explicitly a local, not NT success */
+    host_cleanup_native.d_closed = closed;
     host_cleanup_native.d_removed = removed;
     host_cleanup_native.d_cell = host->status_cell != NULL;
     host_cleanup_native.d_matches = host->status_cell &&
@@ -77,9 +77,9 @@ static void host_cleanup_fixture_decision_locked(struct remote_host *host, BOOL 
     host_cleanup_native.decision_seen = TRUE;
 }
 
-/* In cancel_prepared_host, AFTER begin_host_status_control's lock release and
- * `if (!host) return error;`, BEFORE dispose/decrement. This is a Wine thread.
- * Event is owned by the PE caller until this invocation's kernel thread ends. */
+
+
+
 static void host_cleanup_fixture_after_control_begin(struct remote_host *host,
                                                       const struct macdrv_remote_packet *packet)
 {
@@ -102,7 +102,7 @@ static void host_cleanup_fixture_after_control_begin(struct remote_host *host,
     host_cleanup_native.hold_frequency = frequency.QuadPart;
     host_cleanup_native.held = TRUE;
     pthread_mutex_unlock(&remote_lock);
-    timeout.QuadPart = -40000000; /* actual relative4s NT event wait, outside lock */
+    timeout.QuadPart = -40000000;
     wait_status = NtWaitForSingleObject(event, FALSE, &timeout);
     timely = !NtQueryPerformanceCounter(&end, NULL) && !clock_status && start.QuadPart >= 0 &&
         frequency.QuadPart > 0 && frequency.QuadPart <= 0x7fffffffffffffffLL / 4 &&
@@ -216,7 +216,7 @@ static DWORD host_cleanup_arm(const struct host_cleanup_fixture *f)
         !host_cleanup_native.host->status_controls && f->event_handle &&
         f->control_sequence > host_cleanup_native.producer->last_sequence)
     {
-        if (host_cleanup_native.host->status_busy) error = ERROR_IO_PENDING; /* nonacting transient */
+        if (host_cleanup_native.host->status_busy) error = ERROR_IO_PENDING;
         else if (host_cleanup_native.host->status_cell &&
             (UINT64)(UINT_PTR)host_cleanup_native.host->status_cell == host_cleanup_native.cell_token)
         {
@@ -234,7 +234,7 @@ static DWORD host_cleanup_disarm(void)
     if (host_cleanup_native.held || (host_cleanup_native.control_started && !host_cleanup_native.control_returned))
     { pthread_mutex_unlock(&remote_lock); return ERROR_BUSY; }
     host_cleanup_native.armed = FALSE;
-    host_cleanup_native.event_handle = 0; /* auxiliary borrow only; no ordinary resource changes */
+    host_cleanup_native.event_handle = 0;
     pthread_mutex_unlock(&remote_lock);
     return ERROR_SUCCESS;
 }
@@ -254,11 +254,11 @@ static DWORD host_cleanup_run_cancel(void)
     packet.sequence = host_cleanup_native.sequence;
     pthread_mutex_unlock(&remote_lock);
     packet.producer_pid = GetCurrentProcessId(); packet.producer_tid = GetCurrentThreadId();
-    error = packet_producer_begin(&packet, &p); /* actual ordinary request admission/ref */
+    error = packet_producer_begin(&packet, &p);
     if (!error)
     {
-        error = cancel_prepared_host(p, &packet); /* actual ordinary status control, with hold hook */
-        error = packet_producer_end(p, packet.operation, error); /* consumes same request pin */
+        error = cancel_prepared_host(p, &packet);
+        error = packet_producer_end(p, packet.operation, error);
     }
     pthread_mutex_lock(&remote_lock);
     host_cleanup_native.control_error = error; host_cleanup_native.control_returned = TRUE;
@@ -277,7 +277,7 @@ static DWORD host_cleanup_finish(void)
         (p && (p->active || p->watched || !p->finalized || p->host_status_owners || p->host_resources_pending ||
                p->request_inflight || p->cleanup_inflight || p->process || p->cleanup_process || p->status_cell)))
     { pthread_mutex_unlock(&remote_lock); return ERROR_BUSY; }
-    /* Lost-owner negative must never use registry/counter zero as cleanup. */
+
     if (host_cleanup_native.bound && !host_cleanup_native.close_successes)
     { pthread_mutex_unlock(&remote_lock); return ERROR_INVALID_DATA; }
     host_cleanup_native.host = NULL; host_cleanup_native.producer = NULL;

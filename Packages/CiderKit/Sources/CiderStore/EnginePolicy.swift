@@ -1,13 +1,13 @@
 import CiderCore
 import Foundation
 
-/// Exact native module pairs from recorded builds containing the child-process policy.
-/// An imported manifest's claims are not capability evidence. New builds need a new recorded binding.
+
+
 public enum EnginePolicy {
     private static let childPolicyModulePairs: Set<String> = [
         "d41738dba3315d992206f280fa5b0087f6db6077149c17473dbf1ad2a8c48a9a:4286fb870ef5ea4025b32cfa6f36aae9a228a5efb8b1b044b23566459a7dc2c9",
         "a9e5d97fd8596865df93829e93bef843da0bafd137bf0999bc26e7254c5aa4fd:4286fb870ef5ea4025b32cfa6f36aae9a228a5efb8b1b044b23566459a7dc2c9",
-        // Isolated protocol-1810 build; exact source/ABI/policy evidence in research71.
+
         "146c27ac1932ff413fc986991fcf02ef9f1da264897e1fc393a1a764e3654a64:a3d006b5b8a70fc3a833f6876ce8feacdd3d25e43c49533d67b3cc29c27ae4c2",
     ]
 
@@ -26,9 +26,9 @@ public enum EnginePolicy {
             ]
         } else if engine.manifest.defaultEligible == false,
                   pair == "64547f41796285be95a3feb8b7f0deaf78212d93ee78aa7eb5af7da0a43f4580:7b0cb109f923ab38c8e41d814fc72c36db1ef2364445043ba9fac9f79cf6f565" {
-            // Nondefault R v1 only. Report137 records actual allowed-child completion and
-            // all four denied images for each PE32/PE64 parent/child combination.
-            // This admits child policy, not full M1, a game verdict or default adoption.
+
+
+
             loadingChain = [
                 "lib/wine/x86_64-unix/wine": "9aba79a0c17f0e59d7b57533c2faee077aa60ad625a16666c57ed5956df32ef5",
                 "bin/wine": "2b4cf054a5179baca48128bebe62680b5167528c180d3615ab70e19b72c196f9",

@@ -1,4 +1,4 @@
-/* DIAGNOSTIC ONLY: inspect actual Cocoa model, not pixels/GPU retirement. */
+
 @interface WineContentView (CiderRetirementFixture)
 - (BOOL)ciderFixtureContext:(unsigned int)contextId generation:(uint64_t)generation;
 @end

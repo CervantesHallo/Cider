@@ -1,13 +1,13 @@
-/* Main-thread-only local view operations. No NT/USER callback or manufactured
- * model/reference counter. The caller retains original window/context owners. */
+
+
 #include "use.h"
 static struct
 {
     BOOL used,active,current_mode,initial_mode;
-    WineWindow *window; /* borrowed only while synchronous operation is active */
+    WineWindow *window;
     unsigned int cid;
     uint64_t ticket;
-    struct use_frame *frame; /* stack borrow valid only inside OnMainThread */
+    struct use_frame *frame;
 } model_use;
 static uint64_t use_double(double value)
 { uint64_t result;memcpy(&result,&value,sizeof(result));return result; }
@@ -72,8 +72,8 @@ static void model_use_fixture_hook(id object)
     f->hook_attached=counts[0];f->hook_ledger=counts[1];f->hook_indexed=counts[2];
     if(f->operation==USE_REMOVE)
     {
-        /* Actual ordinary untyped removal requests retirement. Never retain the
-         * model/host to hide a missing use pin; relookup after the call. */
+
+
         [content removeCALayerHostView:model_use.cid];
         [content ciderUseCounts:counts context:model_use.cid ticket:model_use.ticket];
         f->after_remove_attached=counts[0];f->after_remove_ledger=counts[1];f->after_remove_indexed=counts[2];
@@ -102,8 +102,8 @@ void macdrv_model_use_cocoa(void *object,unsigned int cid,uint64_t ticket,struct
                 model_use.window=window;model_use.cid=cid;model_use.ticket=ticket;
             }
             f->initial_mode=model_use.initial_mode;
-            /* Seed actual geometry through the ordinary update method before
-             * each action; the observer is inactive during this preparation. */
+
+
             if(f->operation==USE_FLIP||f->operation==USE_RESTORE)
                 [content updateCALayerHost:cid generation:ticket frame:CGRectMake(12,18,160,80)
                     clip:CGRectMake(20,22,100,50) z:7 validZ:YES];
@@ -115,7 +115,7 @@ void macdrv_model_use_cocoa(void *object,unsigned int cid,uint64_t ticket,struct
             {
                 BOOL next=f->operation==USE_FLIP?!model_use.current_mode:model_use.initial_mode;
                 if(next==model_use.current_mode){f->status=USE_BAD_STATE;return;}
-                model_use.current_mode=next; /* latch possible effects before setter */
+                model_use.current_mode=next;
                 [content setRetinaMode:next];
             }
             model_use.active=NO;model_use.frame=NULL;

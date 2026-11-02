@@ -3,7 +3,7 @@ import Testing
 @testable import CiderPE
 
 @Suite struct PEVersionInfoTests {
-    /// Builds one version-info node: wLength, wValueLength, wType, key, padding, value, padding, children.
+
     func node(_ key: String, text: String? = nil, binary: Data? = nil, children: [Data] = []) -> Data {
         func pad(_ d: inout Data) { while d.count % 4 != 0 { d.append(0) } }
         var body = Data()
@@ -32,7 +32,7 @@ import Testing
         let strings = node("041104B0", children: [
             node("CompanyName", text: "YUZUSOFT"), node("ProductName", text: "千恋＊万花"), node("ProductVersion", text: "1.0"),
         ])
-        let translation = Data([0x11, 0x04, 0xB0, 0x04])          // 0x0411, codepage 0x04B0
+        let translation = Data([0x11, 0x04, 0xB0, 0x04])
         let block = node("VS_VERSION_INFO", binary: Data(count: 52), children: [
             node("StringFileInfo", children: [strings]),
             node("VarFileInfo", children: [node("Translation", binary: translation)]),
@@ -48,8 +48,8 @@ import Testing
     }
 
     @Test func realWindowsProgramsIfAvailable() throws {
-        // Real signed Windows binaries on this machine (Steam in a bottle, the VC++ installer in the download
-        // cache); skipped where they don't exist.
+
+
         let home = FileManager.default.homeDirectoryForCurrentUser
         let candidates = [
             "Library/Application Support/Cider/Bottles/steam-hb-2574/prefix/drive_c/Program Files (x86)/Steam/steam.exe",

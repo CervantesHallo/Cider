@@ -2,8 +2,8 @@ import CiderBottle
 import CiderCore
 import Foundation
 
-/// Product GUI and CLI commands execute in the same GUI process. Track their
-/// installation work together; an explicit Stop differs from terminal detachment.
+
+
 enum InstallationActivity {
     @TaskLocal static var current: Ticket?
     private static let registry = Registry()
@@ -16,8 +16,8 @@ enum InstallationActivity {
 
     static func perform<T>(in bottle: Bottle, onStop: @escaping @Sendable () -> Void, _ work: () throws -> T) throws -> T {
         if let inherited = current, inherited.scope == scope(bottle) {
-            // GUI ownership already spans the whole install/refresh/launch workflow.
-            // Do not register a second ticket after Stop has barred new work.
+
+
             let listener = inherited.addStopListener(onStop)
             defer { inherited.removeStopListener(listener) }
             try checkCancellation()
@@ -100,8 +100,8 @@ enum InstallationActivity {
         func finish(error: Error?) -> Error? {
             condition.lock(); defer { condition.unlock() }
             guard !completed else { return self.error }
-            // This lock orders Stop against successful completion. If cancellation
-            // won, no caller can publish success in the check-to-finish interval.
+
+
             self.error = error ?? (cancelled ? CancellationError() : nil)
             completed = true; listeners.removeAll(); condition.broadcast()
             return self.error
@@ -161,8 +161,8 @@ enum InstallationActivity {
 }
 
 extension RecipeInstaller {
-    /// Retain across GUI refresh and auto-launch. Complete it only after the launch
-    /// task ends, and pass its cancellation check into that task's Wine runner.
+
+
     public final class Activity: @unchecked Sendable {
         private let ticket: InstallationActivity.Ticket
         fileprivate init(_ ticket: InstallationActivity.Ticket) { self.ticket = ticket }
@@ -181,8 +181,8 @@ extension RecipeInstaller {
         public func finish(error: Error? = nil) throws {
             if let outcome = InstallationActivity.finish(ticket, error: error) { throw outcome }
         }
-        /// One-shot ownership for a GUI task registered before dispatch. An
-        /// inherited installer activity must continue using performing/finish.
+
+
         public func completing<T>(_ work: () throws -> T) throws -> T {
             do {
                 let value = try performing(work)
@@ -203,8 +203,8 @@ extension RecipeInstaller {
 
     public static func hasActiveActivity(in bottle: Bottle) -> Bool { InstallationActivity.hasActivity(in: bottle) }
 
-    /// Cancel both GUI and CLI installations, stop Windows while new installations
-    /// are barred, then confirm the captured workers exited before reporting success.
+
+
     public static func stoppingInstallations<T>(in bottle: Bottle, timeout: TimeInterval = 10,
                                                 _ stopWindows: () throws -> T) throws -> T {
         try InstallationActivity.stopping(in: bottle, timeout: timeout, stopWindows)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reconstruct the recorded R v1 source inputs without building or executing Wine."""
+PROGRAM_DESCRIPTION = """Reconstruct the recorded R v1 source inputs without building or executing Wine."""
 import argparse
 import hashlib
 import json
@@ -59,7 +59,7 @@ def prepare(args):
         raise ValueError('Output must be a new directory; existing work is never replaced')
     if not output.parent.is_dir():
         raise ValueError('Create the output parent first')
-    # Hash and extract through the same descriptor, not two pathname opens.
+
     with archive.open('rb') as incoming_archive:
         archive_before = os.fstat(incoming_archive.fileno())
         if stream_digest(incoming_archive) != plan['source']['sha256']:
@@ -116,7 +116,7 @@ def extract(args, plan, plan_bytes, patches, prefix, output, incoming_archive, a
                     os.utime(destination, (member.mtime, member.mtime))
                 else:
                     links.append((member, destination))
-            # Never extract a regular file through an archive-provided symlink.
+
             for member, destination in links:
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 if member.issym():
@@ -167,7 +167,7 @@ def extract(args, plan, plan_bytes, patches, prefix, output, incoming_archive, a
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     parser.add_argument('--plan', type=Path,
                         default=Path(__file__).resolve().parent / 'recipes/cider-r-v1-source-20261102.json')
     parser.add_argument('--archive', type=Path, required=True, help='Existing pinned source archive; no download')

@@ -1,9 +1,9 @@
 #!/bin/bash
-# Engine smoke test (docs/plan/00 ADR-011 gates): in a throwaway CIDER_HOME, install an engine directory,
-# create a bottle, and check that 64-bit and 32-bit (WoW64) programs run, that Direct3D 11 and DirectShow
-# work (when the toolchain can build the test programs), and that nothing loads from /usr/local or /opt/homebrew.
-#
-#   scripts/smoke.sh out/engines/<id>
+
+
+
+
+
 set -euo pipefail
 ENGINE_DIR=$(cd "$1" && pwd)
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -23,8 +23,8 @@ CHECK="cmd /c ver (64-bit)"; check grep -q "Microsoft Windows" "$log64"
 "$CTL" run -b Smoke --wait --debug quiet 'C:\windows\syswow64\cmd.exe' /c ver >/dev/null 2>&1 || true
 log32=$(ls -t "$CIDER_HOME"/Logs/sessions/*/*/wine.log 2>/dev/null | head -1)
 CHECK="syswow64\\cmd /c ver (32-bit)"; check grep -q "Microsoft Windows" "$log32"
-# Graphics and media paths, when the mingw toolchain is around to build the test programs:
-# Direct3D 11 through DXMT (tests/graphics) and DirectShow through winegstreamer (tests/media).
+
+
 TC=${CIDER_TOOLCHAIN:-$HOME/Library/Caches/Cider/toolchain}/mingw
 if [ -x "$TC/toolchain-x86_64/bin/x86_64-w64-mingw32-gcc" ]; then
     "$TC/toolchain-x86_64/bin/x86_64-w64-mingw32-gcc" -O2 -o "$CIDER_HOME/d3d11.exe" "$REPO/tests/graphics/d3d11-triangle.c" \

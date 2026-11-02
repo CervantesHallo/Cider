@@ -1,8 +1,8 @@
 import Foundation
 
-/// Locale of the Windows side of a bottle. Independent of the Cider UI language (docs/plan/05 §12).
-/// Wine derives the ANSI code page from LC_ALL/LANG, so a full `xx_YY.UTF-8` is always set;
-/// a bare `LC_CTYPE=UTF-8` would silently fall back to en-US / 1252 (research 09 §4.3).
+
+
+
 public struct BottleLocale: Codable, Equatable, Sendable {
     public var ui: String
     public var lcAll: String
@@ -27,7 +27,7 @@ public struct BottleLocale: Codable, Equatable, Sendable {
     public static let english = BottleLocale(ui: "en", lcAll: "en_US.UTF-8", acp: 1252)
     public static let all: [BottleLocale] = [.simplifiedChinese, .japanese, .traditionalChinese, .korean, .english]
 
-    /// Name shown in the UI, in the locale's own language.
+
     public var displayName: String {
         switch ui {
         case "zh-Hans": return "简体中文"
@@ -39,7 +39,7 @@ public struct BottleLocale: Codable, Equatable, Sendable {
         }
     }
 
-    /// Accepts the short names used by ciderctl and the UI.
+
     public static func named(_ name: String) -> BottleLocale? {
         switch name.lowercased() {
         case "ja", "ja_jp", "japanese", "932": return .japanese
@@ -51,7 +51,7 @@ public struct BottleLocale: Codable, Equatable, Sendable {
         }
     }
 
-    /// Environment that makes Wine pick this locale. Applied last so nothing inherited can override it.
+
     public var environment: [String: String] {
         ["LANG": lcAll, "LC_ALL": lcAll]
     }

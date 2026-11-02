@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure stdlib offline analysis of the frozen U cohort; no subprocess/network.
+PROGRAM_DESCRIPTION = """Pure stdlib offline analysis of the frozen U cohort; no subprocess/network.
 
 Run: python3 -B scripts/analyze-user-cohort.py --input <cohort> --out <new-folder>
 Only analysis.json and REPORT.md inside the new output folder are written. All 90 raw
@@ -13,7 +13,7 @@ from pathlib import Path
 import statistics as stats
 
 
-parser = argparse.ArgumentParser(description=__doc__)
+parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
 parser.add_argument('--input', type=Path, required=True, help='Frozen U cohort directory')
 parser.add_argument('--out', type=Path, required=True, help='New output directory')
 options = parser.parse_args()
@@ -116,7 +116,7 @@ def main():
     require(len(original["runs"]) == len(protocol["queue"]) == 90, "Expected complete 90-run cohort")
     require(len(original["cells"]) == 15 and protocol["relativeGate"] == .03, "Original gate/cohort mismatch")
     raw_documents = []
-    # Check ALL hashes first. Never import/execute the archived runner or validator.
+
     for i, run in enumerate(original["runs"]):
         raw_path = Path(run["rawResult"])
         data = raw_path.read_bytes()

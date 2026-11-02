@@ -1,4 +1,4 @@
-# Unit tests and builds on every push (docs/plan/00 ADR-011). Runs on GitHub's standard arm64 macOS runner.
+
 name: ci
 on:
   push:
@@ -8,8 +8,14 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
+      - name: Source comment policy
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cider-comment-tools"
+          "$RUNNER_TEMP/cider-comment-tools/bin/pip" install -r scripts/comment-tools-requirements.txt
+          "$RUNNER_TEMP/cider-comment-tools/bin/python" -B tests/control/test_source_comments.py
+          "$RUNNER_TEMP/cider-comment-tools/bin/python" scripts/check-source-comments.py
       - name: CiderKit tests
-        run: cd Packages/CiderKit && swift test
+        run: cd Packages/CiderKit && swift test --no-parallel
       - name: ciderctl
         run: cd Tools/ciderctl && swift build
       - name: Cider.app
@@ -17,4 +23,4 @@ jobs:
           brew list --versions mingw-w64 >/dev/null || brew install mingw-w64
           ./scripts/build-app.sh
       - name: Data lint (schema + red lines run inside the tests above; fail on rejected entries)
-        run: cd Packages/CiderKit && swift test --filter CompatDBTests
+        run: cd Packages/CiderKit && swift test --no-parallel --filter CompatDBTests

@@ -1,7 +1,7 @@
-/* Included after the ordinary coordinator and the admitted live-context
- * helper. Only RUN reads immutable live identity; it never writes live_host.
- * ARM sets the conservative import-attempt latch before starting a thread.
- * Host/producer observation refs do not participate in model/control guards. */
+
+
+
+
 #include "overlap.h"
 static struct
 {
@@ -90,12 +90,12 @@ static DWORD overlap_arm(const struct overlap_frame *f)
     overlap.bound=overlap.armed=TRUE;
     pthread_mutex_unlock(&remote_lock);
     live_host.sequence=packet.sequence;
-    live_host.install_sent=TRUE; /* cleanup must assume effects even if CreateThread fails */
+    live_host.install_sent=TRUE;
     return ERROR_SUCCESS;
 }
-/* Actual ordinary USER sender, not the private direct-call path of117.
- * The Root owner pumps this message and enters the ordinary install hook;
- * it stays held until the sender observes its real timeout and signals. */
+
+
+
 static DWORD overlap_run(void)
 {
     struct macdrv_remote_packet packet;
@@ -111,7 +111,7 @@ static DWORD overlap_run(void)
     pthread_mutex_unlock(&remote_lock);
     clock=NtQueryPerformanceCounter(&begin,&frequency);
     delivered=macdrv_remote_prepared_packet_send(wine_server_ptr_handle(packet.root),&packet);
-    last_error=NtCurrentTeb()->LastErrorValue; /* capture actual sender error before another call */
+    last_error=NtCurrentTeb()->LastErrorValue;
     error=delivered?packet.status:ERROR_IO_PENDING;
     valid=!clock&&!NtQueryPerformanceCounter(&end,NULL)&&begin.QuadPart>=0&&frequency.QuadPart>0&&
         end.QuadPart>=begin.QuadPart&&end.QuadPart-begin.QuadPart<=0x7fffffffffffffffLL/1000;
@@ -124,7 +124,7 @@ static DWORD overlap_run(void)
     overlap.returned=TRUE;overlap.error=error;
     overlap.delivered=delivered;overlap.last_error=last_error;overlap.elapsed_ms=elapsed;overlap.sender_clock=valid;
     pthread_mutex_unlock(&remote_lock);
-    return ERROR_SUCCESS; /* actual sender outcome is separate from diagnostic dispatch */
+    return ERROR_SUCCESS;
 }
 static DWORD overlap_finish(void)
 {

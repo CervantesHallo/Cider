@@ -91,12 +91,12 @@ static BOOL clear_protection(fixture_fn fn,struct producer_cell_fixture *frame,H
         returned=call(fn,frame,6,root,child);
         if(returned&&frame->status==0)
         {
-            *protected_section=FALSE; /* actual mutation precedes timing acceptance */
+            *protected_section=FALSE;
             return GetTickCount64()<end;
         }
         if(!returned||GetTickCount64()>=end)return FALSE;
         if(frame->status!=ERROR_IO_PENDING)return FALSE;
-        Sleep(10); /* retry only a known non-mutating transient detach response */
+        Sleep(10);
     }
 }
 int main(int argc,char **argv)
@@ -154,7 +154,7 @@ int main(int argc,char **argv)
         if(!CHECK(poll(fn,&frame,7,root,child,2)))goto cleanup;
         if(!CHECK(clear_protection(fn,&frame,root,child,&protected_section)))goto cleanup;
         protected_section=FALSE;
-        /* Op7 is pure: it cannot itself drain failed native work. */
+
         if(!CHECK(poll(fn,&frame,7,root,child,0)))goto cleanup;
     }
     if(!CHECK(poll(fn,&frame,4,root,child,0)))goto cleanup;

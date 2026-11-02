@@ -40,10 +40,10 @@ static BOOL operation(unsigned op,LONGLONG start)
     return now(&end)&&end>=start&&end-start<4*frequency&&!status&&frame.size==sizeof(frame)&&frame.version==1&&
         frame.operation==op&&frame.root==root_value&&frame.child==child_value;
 }
-/* Test adapter at the fixture/consumer boundary. Preserve the real call and
- * log its result for the independent observer, but do not expose operation
- * outcome or response fields to the consumer decision. This is NOT a claimed
- * real USER timeout or a changed NT/kernel return value. */
+
+
+
+
 static BOOL install_without_consuming_reply(void)
 {
     struct live_host_fixture response;
@@ -53,13 +53,13 @@ static BOOL install_without_consuming_reply(void)
     response.operation=LIVE_INSTALL;response.root=root_value;response.child=child_value;
     response.status=ERROR_INVALID_DATA;
     if(!now(&start))return FALSE;
-    observed=fixture(&response); /* actual ordinary control and context import */
+    observed=fixture(&response);
     if(printf("{\"type\":\"host-status-reply-independent\",\"event\":\"withheld-reply\",\"ntstatus\":%u,\"operation_status\":%u,"
               "\"ticket\":%llu,\"lease\":%llu,\"context\":%u,\"flags\":%u,\"consumer_outcome_known\":false}\n",
               (unsigned)(UINT32)observed,response.status,(unsigned long long)response.ticket,
               (unsigned long long)response.lease,response.context_id,response.flags)<0||fflush(stdout)==EOF)io_error=TRUE;
-    /* Only completion of this test adapter is reported; no result interpretation
-     * or conditional resource release depends on observed/response.status. */
+
+
     return now(&end)&&end>=start&&end-start<4*frequency;
 }
 static BOOL once(unsigned op)
@@ -92,43 +92,43 @@ int main(int argc,char **argv)
     UINT64 epoch=0,lease=0,ticket=0;
     BOOL cleanup=TRUE,setup_called=FALSE;
     (void)argv;
-    if(!check(argc==1,"no-options"))goto done; /*1*/
-    if(!check(QueryPerformanceFrequency(&freq)&&freq.QuadPart>0&&freq.QuadPart<INT64_MAX/4,"clock"))goto done; /*2*/
+    if(!check(argc==1,"no-options"))goto done;
+    if(!check(QueryPerformanceFrequency(&freq)&&freq.QuadPart>0&&freq.QuadPart<INT64_MAX/4,"clock"))goto done;
     frequency=freq.QuadPart;wc.lpfnWndProc=DefWindowProcW;wc.hInstance=GetModuleHandleW(NULL);wc.lpszClassName=name;
-    atom=RegisterClassW(&wc);if(!check(atom!=0,"register-class"))goto done; /*3*/
+    atom=RegisterClassW(&wc);if(!check(atom!=0,"register-class"))goto done;
     root=CreateWindowW(name,L"Cider reply-independent context",WS_OVERLAPPEDWINDOW|WS_VISIBLE,20,20,360,240,NULL,NULL,wc.hInstance,NULL);
-    if(!check(root!=NULL,"real-root"))goto done; /*4*/
+    if(!check(root!=NULL,"real-root"))goto done;
     child=CreateWindowW(name,L"actual child",WS_CHILD|WS_BORDER|WS_VISIBLE,10,10,180,100,root,NULL,wc.hInstance,NULL);
-    if(!check(child!=NULL&&GetAncestor(child,GA_ROOT)==root,"real-child"))goto done; /*5*/
+    if(!check(child!=NULL&&GetAncestor(child,GA_ROOT)==root,"real-child"))goto done;
     root_value=(UINT32)(uintptr_t)root;child_value=(UINT32)(uintptr_t)child;
-    module=LoadLibraryW(L"winemac.drv");if(!check(module!=NULL,"load-driver"))goto done; /*6*/
-    fixture=(fixture_fn)(uintptr_t)GetProcAddress(module,"cider_live_host_fixture");if(!check(fixture!=NULL,"fixture-export"))goto done; /*7*/
+    module=LoadLibraryW(L"winemac.drv");if(!check(module!=NULL,"load-driver"))goto done;
+    fixture=(fixture_fn)(uintptr_t)GetProcAddress(module,"cider_live_host_fixture");if(!check(fixture!=NULL,"fixture-export"))goto done;
     setup_called=TRUE;
-    if(!check(once(LIVE_SETUP),"actual-exported-context-and-v2-lease"))goto done; /*8*/
+    if(!check(once(LIVE_SETUP),"actual-exported-context-and-v2-lease"))goto done;
     epoch=frame.epoch;lease=frame.lease;
-    if(!check(epoch&&lease&&frame.context_id&&frame.context_owned&&frame.producer_reader_owned,"actual-context-identity"))goto done; /*9*/
-    if(!check(once(LIVE_PREPARE),"actual-known-ticket-prepare"))goto done; /*10*/
+    if(!check(epoch&&lease&&frame.context_id&&frame.context_owned&&frame.producer_reader_owned,"actual-context-identity"))goto done;
+    if(!check(once(LIVE_PREPARE),"actual-known-ticket-prepare"))goto done;
     ticket=frame.ticket;
-    if(!check(ticket&&frame.host_reader_owned&&frame.host_read==MACDRV_STATUS_READ_SNAPSHOT&&frame.host_values_valid,"ro-map-before-import"))goto done; /*11*/
-    if(!check(install_without_consuming_reply(),"one-import-call-response-not-consumed"))goto done; /*12*/
+    if(!check(ticket&&frame.host_reader_owned&&frame.host_read==MACDRV_STATUS_READ_SNAPSHOT&&frame.host_values_valid,"ro-map-before-import"))goto done;
+    if(!check(install_without_consuming_reply(),"one-import-call-response-not-consumed"))goto done;
     if(!once(LIVE_SNAPSHOT)){check(FALSE,"independent-post-import-snapshot");goto done;}
-    if(!check(frame.cocoa_valid&&frame.attached==1&&frame.ledger==1&&frame.indexed==1&&frame.context_owned,"independent-model-observation-after-unconfirmed-import"))goto done; /*13*/
-    if(!check(frame.host_read==MACDRV_STATUS_READ_SNAPSHOT&&frame.host_values_valid,"live-page-not-safe"))goto done; /*14*/
-    if(!check(now(&start)&&operation(LIVE_CANCEL,start)&&(frame.status==0||frame.status==ERROR_IO_PENDING),"actual-known-ticket-cancel"))goto done; /*15*/
-    if(!check(poll(LIVE_SNAPSHOT,1),"actual-model-absence-and-ro-safe"))goto done; /*16*/
-    if(!check(frame.context_owned&&frame.epoch==epoch&&frame.lease==lease&&frame.ticket==ticket,"context-retained-through-removal"))goto done; /*17*/
-    if(!check(now(&start)&&operation(LIVE_RELEASE_PRODUCER,start)&&(frame.status==0||frame.status==ERROR_IO_PENDING),"actual-producer-release"))goto done; /*18*/
-    if(!check(poll(LIVE_SNAPSHOT,2),"actual-producer-safe"))goto done; /*19*/
-    if(!check(poll(LIVE_CLEANUP,3),"real-context-and-local-nt-release"))goto done; /*20*/
-    if(!check((frame.flags&LIVE_CONTEXT_RELEASED)&&!frame.close_status,"release-effects-not-fake-counts"))goto done; /*21*/
+    if(!check(frame.cocoa_valid&&frame.attached==1&&frame.ledger==1&&frame.indexed==1&&frame.context_owned,"independent-model-observation-after-unconfirmed-import"))goto done;
+    if(!check(frame.host_read==MACDRV_STATUS_READ_SNAPSHOT&&frame.host_values_valid,"live-page-not-safe"))goto done;
+    if(!check(now(&start)&&operation(LIVE_CANCEL,start)&&(frame.status==0||frame.status==ERROR_IO_PENDING),"actual-known-ticket-cancel"))goto done;
+    if(!check(poll(LIVE_SNAPSHOT,1),"actual-model-absence-and-ro-safe"))goto done;
+    if(!check(frame.context_owned&&frame.epoch==epoch&&frame.lease==lease&&frame.ticket==ticket,"context-retained-through-removal"))goto done;
+    if(!check(now(&start)&&operation(LIVE_RELEASE_PRODUCER,start)&&(frame.status==0||frame.status==ERROR_IO_PENDING),"actual-producer-release"))goto done;
+    if(!check(poll(LIVE_SNAPSHOT,2),"actual-producer-safe"))goto done;
+    if(!check(poll(LIVE_CLEANUP,3),"real-context-and-local-nt-release"))goto done;
+    if(!check((frame.flags&LIVE_CONTEXT_RELEASED)&&!frame.close_status,"release-effects-not-fake-counts"))goto done;
     if(!check(DestroyWindow(child),"destroy-child"))goto done;
-    child=NULL; /*22*/
+    child=NULL;
     if(!check(DestroyWindow(root),"destroy-root"))goto done;
-    root=NULL; /*23*/
+    root=NULL;
     if(!check(FreeLibrary(module),"release-driver"))goto done;
-    module=NULL; /*24*/
+    module=NULL;
     if(!check(UnregisterClassW(name,wc.hInstance),"unregister-class"))goto done;
-    atom=0; /*25*/
+    atom=0;
 done:
     if(setup_called&&fixture&&module)cleanup=poll(LIVE_CLEANUP,3);
     if(cleanup)

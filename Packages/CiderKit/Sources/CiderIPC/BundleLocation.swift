@@ -16,7 +16,7 @@ public enum RPCBundle {
               bundle.pathExtension.lowercased() == "app" else { return nil }
         return bundle
     }
-    /// A development CLI delegates to its packaged copy, never to Wine or a shell.
+
     public static func appForDevelopmentCLI(executable: URL, environment: [String: String]) -> URL? {
         if let value = environment["CIDER_APP"], !value.isEmpty {
             return URL(fileURLWithPath: value).standardizedFileURL.resolvingSymlinksInPath()

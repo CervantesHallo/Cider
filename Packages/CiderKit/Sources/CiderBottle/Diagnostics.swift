@@ -4,9 +4,9 @@ import CiderStore
 import Darwin
 import Foundation
 
-/// Support bundle (docs/plan/05 §15 row 48, `.ciderlog`): a zip with the bottle's recent session logs, its
-/// config, the engine manifest, the Mac's OS/hardware and the running Windows processes. Reads are bounded;
-/// personal paths and common credential fields are redacted before writing any diagnostic content.
+
+
+
 public enum Diagnostics {
     @discardableResult
     public static func bundle(for bottle: Bottle, store: BottleStore, recentSessions: Int = 5, to directory: URL) throws -> URL {
@@ -18,7 +18,7 @@ public enum Diagnostics {
         try fm.createDirectory(at: staging, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? fm.removeItem(at: staging) }
 
-        // Sessions, newest first.
+
         let sessionsRoot = store.paths.logs.appendingPathComponent("sessions/\(bottle.config.id)", isDirectory: true)
         let sessions = ((try? fm.contentsOfDirectory(atPath: sessionsRoot.path)) ?? []).filter { name in
             guard !name.hasPrefix("capture-"),
@@ -29,7 +29,7 @@ public enum Diagnostics {
         for (index, session) in sessions.enumerated() {
             try Task.checkCancellation()
             let src = sessionsRoot.appendingPathComponent(session, isDirectory: true)
-            // Session labels can contain personal information too; archive only their chronological index.
+
             let dst = staging.appendingPathComponent("sessions/session-\(index + 1)", isDirectory: true)
             try fm.ensureDirectory(dst)
             for file in ["wine.log", "session.json"] {
@@ -49,8 +49,8 @@ public enum Diagnostics {
         try Task.checkCancellation()
         let config = try readBounded(from: bottle.configURL, keepBothEnds: false)
         try redact(config, structuredJSON: true).write(to: staging.appendingPathComponent("cider-bottle.json"))
-        // Installed engines live at Engines/<id>. Avoid EngineStore.list()/JSONFile.read here: those
-        // would load every engine's entire manifest before this reader gets a chance to bound it.
+
+
         let engineID = bottle.config.engine.id
         if !engineID.isEmpty, engineID != ".", engineID != "..",
            !engineID.contains("/"), !engineID.contains("\\"), !engineID.contains(":"),
@@ -81,8 +81,8 @@ public enum Diagnostics {
         return zip
     }
 
-    /// At most `limit` source bytes are read, regardless of file size. Large JSON documents are omitted
-    /// entirely: fragments can lose the key that tells us their value is a credential.
+
+
     static func readBounded(from url: URL, limit: Int = 4 << 20, keepBothEnds: Bool = true) throws -> Data {
         try Task.checkCancellation()
         guard limit > 0 else { throw CiderError.invalid("诊断读取上限必须大于零") }
@@ -117,13 +117,13 @@ public enum Diagnostics {
         let tailCount = limit - headCount
         try handle.seek(toOffset: 0)
         let head = try read(headCount)
-        // Joining UTF-16/binary fragments with a UTF-8 marker loses their decoding boundaries.
+
         guard !head.contains(0), !head.starts(with: [0xFF, 0xFE]), !head.starts(with: [0xFE, 0xFF]) else {
             return Data("[large non-UTF-8 diagnostic log omitted]\n".utf8)
         }
         try handle.seek(toOffset: size - UInt64(tailCount))
         let tail = try read(tailCount)
-        // Cut on complete lines. A tail beginning inside a secret value has lost its field/argument label.
+
         let safeHead = head.lastIndex(of: 10).map { Data(head.prefix(through: $0)) } ?? Data()
         let safeTail = tail.firstIndex(of: 10).map { Data(tail.suffix(from: $0 + 1)) } ?? Data()
         let marker = Data("\n… [\(size - UInt64(safeHead.count + safeTail.count)) bytes omitted] …\n".utf8)
@@ -136,8 +136,8 @@ public enum Diagnostics {
         return data.prefix(half) + Data("\n\n… [\(data.count - limit) bytes omitted] …\n\n".utf8) + data.suffix(half)
     }
 
-    /// Never returns undecoded input. JSON credentials and separate argv flag/value pairs are redacted
-    /// structurally; a text fallback handles malformed JSON, log lines, URLs and common authorization forms.
+
+
     static func redact(_ data: Data, home: String = NSHomeDirectory(), user: String = NSUserName(), structuredJSON: Bool = false) -> Data {
         let text: String
         if data.starts(with: [0xFF, 0xFE]) {
@@ -147,8 +147,8 @@ public enum Diagnostics {
             guard let decoded = String(data: data.dropFirst(2), encoding: .utf16BigEndian) else { return omittedText }
             text = decoded
         } else {
-            // Lossy UTF-8 decoding replaces bad/truncated code units without bypassing the scrubber.
-            // NUL-bearing input may be an unknown binary/UTF-16 format; omit it rather than guessing.
+
+
             guard !data.contains(0) else { return omittedText }
             text = String(decoding: data, as: UTF8.self)
         }
@@ -203,7 +203,7 @@ public enum Diagnostics {
     private static let urlExpression = try? NSRegularExpression(pattern: #"(?i)\b[a-z][a-z0-9+.-]*://[^\s<>\"']+"#)
     private static let secretKeyPattern = #"(?:[a-z0-9_-]*token[a-z0-9_-]*|[a-z0-9_-]*password[a-z0-9_-]*|[a-z0-9_-]*secret[a-z0-9_-]*|api[_-]?key|access[_-]?key|private[_-]?key|authorization|proxy[_-]?authorization|authentication|auth(?:[_-]?code)?|authorization[_-]?code|credentials?|cookie|set[_-]?cookie|session(?:[_-]?(?:id|key))?|csrf|jwt|pwd|passwd|nonce|ticket|username|account(?:[_-]?id)?|user[_-]?id|email|login|logname)"#
     private static let textRules: [(expression: NSRegularExpression?, replacement: String)] = [
-        // Header values can contain spaces and separators: omit the entire remainder of their line.
+
         (try? NSRegularExpression(pattern: #"(?im)((?:authorization|proxy-authorization|cookie|set-cookie)[\"']?\s*[:=]\s*)[^\r\n]*"#), "$1<redacted>"),
         (try? NSRegularExpression(pattern: #"(?i)\b(?:bearer|basic)[ \t]+[a-z0-9._~+/=-]+"#), "<redacted authorization>"),
         (try? NSRegularExpression(pattern: #"(?i)\b[a-z][a-z0-9+.-]*%3a(?:%2f){2}[^\s<>\"']+"#), "<redacted encoded URL>"),
@@ -216,8 +216,8 @@ public enum Diagnostics {
     ]
 
     private static func redactText(_ input: String, home: String, user: String) -> String {
-        // Keep percent escapes intact: decoding %0A before recognizing an URL could expose the rest of a
-        // credential as a new line. JSON escapes are decoded structurally; normalize escaped URL slashes.
+
+
         var text = input.replacingOccurrences(of: #"\/"#, with: "/")
         guard let urlExpression else { return "[diagnostic redaction unavailable]" }
         let original = text as NSString

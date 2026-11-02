@@ -1,6 +1,6 @@
 import Foundation
 
-/// On-disk layout (docs/plan/01-architecture.md §4).
+
 public struct CiderPaths: Sendable {
     public let appSupport: URL
     public let caches: URL
@@ -12,7 +12,7 @@ public struct CiderPaths: Sendable {
         self.logs = logs
     }
 
-    /// Standard per-user locations. `CIDER_HOME` overrides all three (tests, CI).
+
     public static func standard(environment: [String: String] = ProcessInfo.processInfo.environment) -> CiderPaths {
         if let home = environment["CIDER_HOME"], !home.isEmpty {
             let root = URL(fileURLWithPath: home, isDirectory: true)
@@ -40,7 +40,7 @@ public struct CiderPaths: Sendable {
 }
 
 extension FileManager {
-    /// Creates the directory (and parents) if missing.
+
     public func ensureDirectory(_ url: URL) throws {
         try createDirectory(at: url, withIntermediateDirectories: true)
     }

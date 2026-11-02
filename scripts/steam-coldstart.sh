@@ -1,7 +1,7 @@
 #!/bin/bash
-# ADR-005 gate (docs/plan/02 P-1): cold-start the Steam UI N times in a bottle and check that its main window
-# renders every time (a black or blank CEF window compresses to a tiny PNG).
-#   scripts/steam-coldstart.sh <bottle> [runs=20]
+
+
+
 set -uo pipefail
 BOTTLE=$1; RUNS=${2:-20}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,7 +22,7 @@ for i in $(seq 1 "$RUNS"); do
         sleep 1
         id=$("$OUT/wins" | awk -F'\t' '$3 == "Steam" && $4 >= 800 && $5 >= 500 {print $1; exit}')
         [ -n "$id" ] || continue
-        sleep 8   # let the store/library page paint
+        sleep 8
         screencapture -x -o -l "$id" "$OUT/run$i.png" 2>/dev/null
         size=$(stat -f %z "$OUT/run$i.png" 2>/dev/null || echo 0)
         if [ "$size" -gt 150000 ]; then ok=1; fi

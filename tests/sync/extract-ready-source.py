@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract exact candidate0120 source for native helpers with explicit stubs.
+PROGRAM_DESCRIPTION = """Extract exact candidate0120 source for native helpers with explicit stubs.
 
 Select --part frame --source <applied-Wine>/dlls/ntdll/unix/sync.c, or
 --part event --source <applied-Wine>/dlls/ntdll/unix/msync.c. The existing
@@ -65,7 +65,7 @@ def atomic_write(path, data):
 
 
 def extract_closed_functions(source, data, output, directory, part):
-    """Extract exact, disjoint definitions; surrounding APIs are doubles."""
+
     blocks, records = [], []
     if part == "set-event":
         specifications = (("signal_all", rb"static inline int"),
@@ -90,14 +90,14 @@ def extract_closed_functions(source, data, output, directory, part):
                         "start_byte": context.start(), "end_byte_exclusive": context.end(),
                         "block_sha256": digest(context.group(0))})
     for name, declaration in specifications:
-        # A later definition may have a forward declaration with the same name.
+
         pattern = (rb"(?m)^" + declaration + rb"[ \t]+" + name.encode()
                    + rb"[ \t]*\([^;{}]*\)[ \t\r\n]*\{")
         matches = list(re.finditer(pattern, data))
         if len(matches) != 1:
             raise RuntimeError(f"expected one definition of {name}")
         start = matches[0].start()
-        # These selected Wine functions have their closing brace at column zero.
+
         end_match = re.search(rb"(?m)^\}[ \t]*\r?$", data[start:])
         if end_match is None:
             raise RuntimeError(f"missing function end for {name}")
@@ -110,7 +110,7 @@ def extract_closed_functions(source, data, output, directory, part):
         records.append({"function": name, "start_byte": start,
                         "end_byte_exclusive": end, "start_line": line,
                         "block_sha256": digest(block)})
-    header = b"/* Exact production functions WITH EXPLICIT NATIVE DOUBLES. */\n" + b"\n".join(blocks)
+    header = b"\n" + b"\n".join(blocks)
     path = output / (stem + ".h")
     record = {"kind": "native-exact-" + part + "-with-stubs",
               "scope": "not Wine/API/signal-handler/Windows equivalence",
@@ -129,7 +129,7 @@ def extract_closed_functions(source, data, output, directory, part):
 
 def main():
     directory = Path(__file__).resolve().parent
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     parser.add_argument("--output-dir", type=Path, default=directory,
                         help="existing directory for the header and source-hash record")
     parser.add_argument("--source", type=Path, required=True, help="explicit applied Wine source file")
@@ -139,7 +139,7 @@ def main():
     if not output.is_dir():
         parser.error("--output-dir must be a directory")
 
-    # Read the selected production source; do not rewrite a modeled substitute.
+
     source = args.source.resolve(strict=True)
     data = stable_read(source)
     if args.part in ("set-event", "late-park"):
@@ -157,7 +157,7 @@ def main():
     if len(starts) != 1:
         raise RuntimeError("expected one source start boundary")
     start = starts[0].start()
-    # A later non-Apple empty cleanup definition is outside the selected block.
+
     ending = re.search(end_pattern, data[start:])
     if ending is None:
         raise RuntimeError("missing source end boundary after selected start")
@@ -186,8 +186,8 @@ def main():
     record_path = output / (stem + ".sha256.json")
     tag = "FRAME_FIXTURE" if args.part == "frame" else "READY_FIXTURE"
     prefix = (
-        "/* GENERATED: native exact-frame helper WITH STUBS; prepare before each build.\n"
-        " * The block below is byte-for-byte sync.c, not a reimplemented model. */\n"
+        "\n"
+        "\n"
         f"#ifndef CIDER_{tag}_EXTRACTED_H\n"
         f"#define CIDER_{tag}_EXTRACTED_H\n"
         f"#define {tag}_EXTRACT_VERSION 1\n"
@@ -215,12 +215,12 @@ def main():
         "harness_sha256": digest(stable_read(directory / ("msync-ready-frame.c" if args.part == "frame" else "msync-ready-event.c"))),
         "extractor_sha256": digest(stable_read(Path(__file__).resolve())),
     }
-    # The record is published last and hashes the complete generated header.
+
     atomic_write(header_path, header)
     atomic_write(record_path, (json.dumps(record, indent=2, sort_keys=True) + "\n").encode())
     json.dump(record, sys.stdout, sort_keys=True)
     sys.stdout.write("\n")
-    sys.stdout.flush()  # A broken output stream must fail preparation.
+    sys.stdout.flush()
 
 
 if __name__ == "__main__":

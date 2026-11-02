@@ -1,5 +1,5 @@
-/* Self-owned native observation only: real pending cancellation, syscall paths
- * and a known read CP. No Wine, Windows, private pthread fields, or other task. */
+
+
 #define _DARWIN_C_SOURCE
 #include <pthread.h>
 #include <stdatomic.h>
@@ -40,12 +40,12 @@ static void *target(void *opaque){
  if(pthread_setcancelstate(PTHREAD_CANCEL_ENABLE,NULL)||pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED,NULL))fatal(71);
  pthread_cleanup_push(cleanup,t);
  errno=0;atomic_store(&t->held,1);atomic_store(&t->ready,1);
- while(!atomic_load(&t->go))pause_cpu(); /* No hidden CP while request queues. */
+ while(!atomic_load(&t->go))pause_cpu();
  if(t->op<=1){__atomic_store_n(word,1,__ATOMIC_RELEASE);t->result=wake_call(3u|0x100u,word,0);}
  else if(t->op==2)t->result=yield_call();
- else t->result=(int)read(t->pipefd[0],&byte,1); /* Known CP, expected early cancellation. */
+ else t->result=(int)read(t->pipefd[0],&byte,1);
  atomic_store(&t->returned,1);atomic_store(&t->held,0);t->error=errno;
- pthread_testcancel(); /* Explicit delivery after modeled obligation drains. */
+ pthread_testcancel();
  pthread_cleanup_pop(1);
  return NULL;
 }
@@ -75,7 +75,7 @@ int main(void){
  if(pthread_setcancelstate(PTHREAD_CANCEL_DISABLE,NULL))return 65;
  wake_call=(wake_fn)dlsym(RTLD_DEFAULT,"__ulock_wake");wait_call=(wait_fn)dlsym(RTLD_DEFAULT,"__ulock_wait");yield_call=(yield_fn)dlsym(RTLD_DEFAULT,"sched_yield");if(!wake_call||!wait_call||!yield_call)return 66;
  word=mmap(NULL,(size_t)getpagesize(),PROT_READ|PROT_WRITE,MAP_SHARED|MAP_ANON,-1,0);if(word==MAP_FAILED)return 67;
- /* Resolve/execute imports before the critical interval; no lazy lookup there. */
+
  (void)wake_call(3u|0x100u,word,0);(void)wait_call(3u|0x1000000u,word,0,1);(void)yield_call();
  describe("__ulock_wake",(void*)wake_call);describe("__ulock_wait",(void*)wait_call);describe("sched_yield",(void*)yield_call);if(fflush(stdout)||ferror(stdout))return 68;
  for(op=0;op<4;op++){
@@ -85,8 +85,8 @@ int main(void){
   if(op==1){uint64_t until=ns()+UINT64_C(1000000000);if(pthread_create(&waiting,NULL,waiter,&t))fatal(74);has_waiter=1;wait_flag(&t.waiter_ready);while(ns()<until){if(parked(waiting)){park_observed=1;break;}pause_cpu();}if(!park_observed)fatal(75);}
   if(pthread_create(&worker,NULL,target,&t))fatal(76);wait_flag(&t.ready);if(pthread_cancel(worker))fatal(77);atomic_store(&t.go,1);
   if(pthread_join(worker,&status))fatal(78);joined++;
-  /* Join before any rescue wake: a timeout cannot masquerade as target delivery.
-   * The owned raw waiter already has its own two-second timeout. */
+
+
   if(has_waiter){if(pthread_join(waiting,NULL))fatal(79);joined++;}
   if(close(t.pipefd[0])||close(t.pipefd[1]))fatal(80);
   safe=atomic_load(&t.observed_held)==0&&atomic_load(&t.returned)==1;

@@ -7,7 +7,7 @@ public enum JSONFile {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
-    /// Imported transaction metadata must not follow a link or allocate an unbounded file.
+
     public static func readMetadata<T: Decodable>(_ type: T.Type, from url: URL, limit: Int = 16 << 20) throws -> T {
         let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -32,7 +32,7 @@ public enum JSONFile {
         try data.write(to: url, options: .atomic)
     }
 
-    /// Writes pretty, key-sorted JSON atomically.
+
     public static func write<T: Encodable>(_ value: T, to url: URL) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]

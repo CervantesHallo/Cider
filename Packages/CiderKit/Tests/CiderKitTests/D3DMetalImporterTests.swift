@@ -23,7 +23,7 @@ import Testing
         let importer = D3DMetalImporter(paths: .standard(environment: ["CIDER_HOME": home.appendingPathComponent("cider").path]))
         let info = try importer.importPackage(at: home.appendingPathComponent("gptk"))
         #expect(info.version == "3.0")
-        #expect(info.codesignValid == false)            // the fake isn't signed; recorded, not hidden
+        #expect(info.codesignValid == false)
         #expect(info.license == "License.rtf")
         let dir = try #require(importer.installed().first?.directory)
         let link = try fm.destinationOfSymbolicLink(atPath: dir.appendingPathComponent("lib/wine/x86_64-unix/d3d12.so").path)

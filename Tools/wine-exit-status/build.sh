@@ -1,6 +1,6 @@
 #!/bin/bash
-# Compile PE collectors using Cider's cached toolchain or host MinGW cross compilers.
-# An optional destination lets the App builder keep all outputs in its private stage.
+
+
 set -euo pipefail
 TASK_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TASK_TOOLCHAIN="${CIDER_TOOLCHAIN:-$HOME/Library/Caches/Cider/toolchain}"

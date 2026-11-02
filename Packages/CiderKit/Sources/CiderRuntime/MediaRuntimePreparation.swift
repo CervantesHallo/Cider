@@ -5,10 +5,10 @@ import CryptoKit
 import Darwin
 import Foundation
 
-/// One-time preparation of Cider's managed media runtime, at its final installed
-/// paths. Call only as part of an authorized execution workflow, outside the
-/// bottle lock, and retain that workflow's cancellation lease through Wine spawn.
-/// Importing an engine remains a byte-only operation.
+
+
+
+
 public enum MediaRuntimePreparation {
     public enum Outcome: Sendable, Equatable { case unmanaged, cached, prepared }
 
@@ -30,8 +30,8 @@ public enum MediaRuntimePreparation {
         let files: [String: String]
     }
 
-    /// The checker is polled while waiting for the engine lock and helper.
-    /// A failed or cancelled helper is reaped before this method returns.
+
+
     @discardableResult
     public static func prepare(engine: InstalledEngine, paths: CiderPaths,
                                checking check: @escaping @Sendable () throws -> Void = { try Task.checkCancellation() },
@@ -40,7 +40,7 @@ public enum MediaRuntimePreparation {
         guard engine.bundledGStreamer != nil else { return .unmanaged }
         let runtime = try FileSafety.child("frameworks/gstreamer", in: engine.directory, rejectSymlinks: true)
         let descriptionURL = try FileSafety.child("cider-media-runtime.json", in: runtime, rejectSymlinks: true)
-        guard FileSafety.exists(descriptionURL) else { return .unmanaged } // Older packages retain their behavior.
+        guard FileSafety.exists(descriptionURL) else { return .unmanaged }
         let engineURL = try FileSafety.child(engine.manifest.id, in: paths.engines, rejectSymlinks: true)
         guard engineURL.path == engine.directory.standardizedFileURL.resolvingSymlinksInPath().path else {
             throw CiderError.invalid("媒体组件不在当前引擎目录内。")
@@ -78,8 +78,8 @@ public enum MediaRuntimePreparation {
             let descriptionHash = digest(rawDescription)
 
 
-            // A package descriptor is data, not an authority to select another
-            // executable. Only the fixed bundled helper and checked files run.
+
+
             var checkedBytes = 0
             var fileIdentities: [String: String] = [:]
             for (relative, expected) in description.files {
@@ -140,8 +140,8 @@ public enum MediaRuntimePreparation {
                 let seconds = Double(remaining.seconds) + Double(remaining.attoseconds) / 1e18
                 guard seconds > 0 else { throw CiderError.invalid("媒体组件准备超时，请重试。") }
                 var arguments = ["--gst-disable-registry-fork"]
-                // The second process must read the written registry; a failed
-                // writer cannot be hidden by another successful in-memory scan.
+
+
                 if index > 0 { arguments.append("--gst-disable-registry-update") }
                 arguments += ["--exists", element]
                 do {
@@ -152,7 +152,7 @@ public enum MediaRuntimePreparation {
                         do { try check(); return false } catch { return true }
                     })
                 } catch is CancellationError {
-                    try check() // Retain a more specific ownership/lease error when available.
+                    try check()
                     throw CancellationError()
                 }
             }
@@ -197,8 +197,8 @@ public enum MediaRuntimePreparation {
                 return .prepared
             } catch {
                 if registryPublished {
-                    // Existing Wine processes may also update registry.bin.
-                    // Keep the prior pair instead of clobbering such a writer.
+
+
                     preserveTransaction = true
                     try? JSONFile.writeMetadata([
                         "engine": engine.manifest.id,
@@ -216,8 +216,8 @@ public enum MediaRuntimePreparation {
         }
     }
 
-    /// Read-only revalidation in the short bottle->engine launch transaction.
-    /// Never repairs or executes a cold scan while that transaction is held.
+
+
     public static func requirePrepared(engine: InstalledEngine, paths: CiderPaths) throws {
         let engineURL = try FileSafety.child(engine.manifest.id, in: paths.engines, rejectSymlinks: true)
         guard engineURL.path == engine.directory.standardizedFileURL.resolvingSymlinksInPath().path,

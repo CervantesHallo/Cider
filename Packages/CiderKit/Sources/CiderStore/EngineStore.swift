@@ -3,7 +3,7 @@ import CiderSchema
 import CryptoKit
 import Foundation
 
-/// An engine unpacked under `Engines/<id>/`.
+
 public struct InstalledEngine: Sendable {
     public let manifest: EngineManifest
     public let directory: URL
@@ -11,14 +11,14 @@ public struct InstalledEngine: Sendable {
     public var wineRoot: URL { directory.appendingPathComponent(manifest.root, isDirectory: true) }
     public var bin: URL { wineRoot.appendingPathComponent("bin", isDirectory: true) }
 
-    /// `CiderWineHost.app/Contents/MacOS` when the host bundle exists, else the engine's plain `bin/`.
+
     public var loaderDirectory: URL {
         let host = EngineHost.bundleURL(in: directory).appendingPathComponent("Contents/MacOS", isDirectory: true)
         return FileManager.default.isExecutableFile(atPath: host.appendingPathComponent("wine").path) ? host : bin
     }
 
-    /// Whether the engine ships its own libgstreamer (then the system GStreamer.framework must not be mixed in).
-    /// Cider's layout (`engine/bundle-gstreamer.sh`): the framework's lib/ and libexec/ under frameworks/gstreamer.
+
+
     public var bundledGStreamer: URL? {
         let dir = directory.appendingPathComponent("frameworks/gstreamer", isDirectory: true)
         return FileManager.default.fileExists(atPath: dir.appendingPathComponent("lib/libgstreamer-1.0.0.dylib").path) ? dir : nil
@@ -26,7 +26,7 @@ public struct InstalledEngine: Sendable {
 
     public var bundlesGStreamer: Bool {
         if bundledGStreamer != nil { return true }
-        // Other runtimes (e.g. Whisky-style) put the libraries next to Wine's own.
+
         let lib = wineRoot.appendingPathComponent("lib", isDirectory: true)
         return ((try? FileManager.default.contentsOfDirectory(atPath: lib.path)) ?? []).contains { $0.hasPrefix("libgstreamer-1.0") }
     }
@@ -35,8 +35,8 @@ public struct InstalledEngine: Sendable {
     public var wineserver: URL { loaderDirectory.appendingPathComponent("wineserver") }
 }
 
-/// Installs and lists engines. v0 accepts WineHQ-style macOS tarballs (e.g. Gcenx `wine-devel-*-osx64.tar.xz`);
-/// Cider's own signed engine packages (manifest + files.sha256, docs/plan/01 §5) reuse the same staging/rename flow.
+
+
 public struct EngineStore: Sendable {
     public let paths: CiderPaths
 
@@ -65,7 +65,7 @@ public struct EngineStore: Sendable {
         return engine
     }
 
-    /// Automatic selection excludes packages that require explicit opt-in.
+
     public func defaultEngine() throws -> InstalledEngine {
         let installed = try list()
         let available = installed.filter { $0.manifest.defaultEligible != false }
@@ -81,7 +81,7 @@ public struct EngineStore: Sendable {
         return engine
     }
 
-    /// Unpacks `package` into a staging directory, locates the Wine tree, smoke-tests it and renames it into place.
+
     @discardableResult
     public func install(package: URL, id requestedID: String? = nil, channel: String = "devel", origin: String? = nil, tree requestedTree: String? = nil) throws -> InstalledEngine {
         let fm = FileManager.default
@@ -93,10 +93,10 @@ public struct EngineStore: Sendable {
         defer { try? fm.removeItem(at: staging) }
 
         try ArchiveExtractor.unpack(package, to: staging)
-        // Files fetched by a browser carry quarantine; engines are verified by hash, not Gatekeeper.
+
         _ = try? Command.run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", staging.path])
 
-        // Cider's own engine packages (engine/build.sh) carry their manifest: keep it as is.
+
         if let built = try fm.contentsOfDirectory(at: staging, includingPropertiesForKeys: nil)
             .first(where: { fm.fileExists(atPath: $0.appendingPathComponent("manifest.json").path) }),
            var manifest = try? JSONFile.read(EngineManifest.self, from: built.appendingPathComponent("manifest.json")) {
@@ -111,7 +111,7 @@ public struct EngineStore: Sendable {
         let wineRoot = wineBin.deletingLastPathComponent().deletingLastPathComponent()
         let rootRelative = String(wineRoot.path.dropFirst(staging.path.count + 1))
 
-        // Import inspects bytes only. An unknown native loader must never execute merely to identify itself.
+
         let pattern = #"(?:wine[-_](?:devel[-_]|staging[-_])?)([0-9]+\.[0-9]+(?:\.[0-9]+)?)"#
         let regex = try NSRegularExpression(pattern: pattern)
         let name = package.lastPathComponent
@@ -136,8 +136,8 @@ public struct EngineStore: Sendable {
         return try installBuilt(directory: staging)
     }
 
-    /// Installs an engine directory that already carries its manifest (the output of `engine/build.sh`):
-    /// APFS-clones it into place, keeping the manifest's library paths, then builds the host bundle.
+
+
     @discardableResult
     public func installBuilt(directory: URL, replacing: Bool = false) throws -> InstalledEngine {
         let fm = FileManager.default
@@ -161,7 +161,7 @@ public struct EngineStore: Sendable {
             try EngineHost.ensure(engineDirectory: staging, wineRoot: staged.wineRoot, cpuBackend: manifest.cpuBackend)
             if let backup = try FileSafety.commit(staging, to: destination) {
                 keepBackup = true
-                // If Trash is unavailable, retain the hidden old engine instead of reporting a false failure.
+
                 try? fm.trashItem(at: backup, resultingItemURL: nil)
             }
             return InstalledEngine(manifest: manifest, directory: destination)
@@ -194,7 +194,7 @@ public struct EngineStore: Sendable {
         }
     }
 
-    /// Creates or repairs the host bundle of an installed engine.
+
     public func ensureHost(for engine: InstalledEngine) throws {
         try EngineHost.ensure(engineDirectory: engine.directory, wineRoot: engine.wineRoot, cpuBackend: engine.manifest.cpuBackend)
     }

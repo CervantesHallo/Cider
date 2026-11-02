@@ -23,7 +23,7 @@ public struct RPCLocation: Sendable {
         label = "org.cider.ipc." + digest.prefix(24)
     }
 
-    /// Session-only on-demand registration. No LoginItem, timer, shell, or Wine process.
+
     public func register() throws {
         _ = try RPCIdentity(bundle: bundle)
         let directory = paths.state.appendingPathComponent("XPC", isDirectory: true)
@@ -41,7 +41,7 @@ public struct RPCLocation: Sendable {
         let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
         try writeConfiguration(data, directoryFD: directoryFD, name: file.lastPathComponent)
         let domain = "gui/\(getuid())"
-        // An existing job is not removed or restarted: active commands/older GUI may still own it.
+
         if try Self.launchctl(["print", domain + "/" + label]) == 0 { return }
         let code = try Self.launchctl(["bootstrap", domain, file.path])
         if code != 0, try Self.launchctl(["print", domain + "/" + label]) != 0 {
@@ -49,7 +49,7 @@ public struct RPCLocation: Sendable {
         }
     }
 
-    /// Only for explicitly owned session cleanup; normal clients never unload an active service.
+
     public func unregister() throws {
         let code = try Self.launchctl(["bootout", "gui/\(getuid())/" + label])
         if code != 0, try Self.launchctl(["print", "gui/\(getuid())/" + label]) == 0 {

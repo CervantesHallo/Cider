@@ -1,7 +1,7 @@
-/* Included after the ordinary coordinator and the admitted live-context
- * helper. Only RUN reads immutable live identity; it never writes live_host.
- * ARM sets the conservative import-attempt latch before starting a thread.
- * Host/producer observation refs do not participate in model/control guards. */
+
+
+
+
 #include "overlap.h"
 static struct
 {
@@ -87,7 +87,7 @@ static DWORD overlap_arm(const struct overlap_frame *f)
     overlap.bound=overlap.armed=TRUE;
     pthread_mutex_unlock(&remote_lock);
     live_host.sequence=packet.sequence;
-    live_host.install_sent=TRUE; /* cleanup must assume effects even if CreateThread fails */
+    live_host.install_sent=TRUE;
     return ERROR_SUCCESS;
 }
 static DWORD overlap_run(void)
@@ -110,7 +110,7 @@ static DWORD overlap_run(void)
     pthread_mutex_lock(&remote_lock);
     overlap.returned=TRUE;overlap.error=error;overlap.armed=FALSE;
     pthread_mutex_unlock(&remote_lock);
-    return ERROR_SUCCESS; /* diagnostic dispatch, actual operation error is separate */
+    return ERROR_SUCCESS;
 }
 static DWORD overlap_finish(void)
 {

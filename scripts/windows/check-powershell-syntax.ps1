@@ -1,4 +1,4 @@
-# Parse sources without executing them or resolving Windows-only cmdlets.
+
 param([Parameter(Mandatory = $true)][string[]]$Paths)
 $ErrorActionPreference = 'Stop'
 $results = New-Object 'System.Collections.Generic.List[object]'

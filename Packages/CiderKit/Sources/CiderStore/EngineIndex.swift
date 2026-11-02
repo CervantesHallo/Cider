@@ -1,9 +1,9 @@
 import CiderCore
 import Foundation
 
-/// Published engines (docs/plan/00 ADR-009: engine index, separate from compatibility data; signing comes
-/// with the release pipeline). The app ships `data/engines/index.json` and installs the recommended engine on
-/// first run; downloads are verified by size and sha256 before anything is unpacked.
+
+
+
 public struct EngineIndex: Codable, Sendable {
     public var schema: String
     public var engines: [Entry]
@@ -31,7 +31,7 @@ public struct EngineIndex: Codable, Sendable {
         return index
     }
 
-    /// The recommended engine this Mac can run.
+
     public var recommended: Entry? {
         let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         let usable = engines.filter { (Int($0.requiresMacOS.split(separator: ".").first ?? "0") ?? 0) <= major }
@@ -39,7 +39,7 @@ public struct EngineIndex: Codable, Sendable {
     }
 }
 
-/// Downloads an index entry into the cache (resumable), verifies it, and installs it.
+
 public struct EngineDownloader: Sendable {
     public let store: EngineStore
     public init(store: EngineStore) { self.store = store }
@@ -61,7 +61,7 @@ public struct EngineDownloader: Sendable {
         store.paths.caches.appendingPathComponent("downloads/\(entry.id).tar.xz.partial")
     }
 
-    /// Bytes downloaded so far (for progress reporting while `install` runs).
+
     public func downloadedBytes(for entry: EngineIndex.Entry) -> Int64 {
         let attrs = try? FileManager.default.attributesOfItem(atPath: partialURL(for: entry).path)
         return (attrs?[.size] as? NSNumber)?.int64Value ?? 0
@@ -76,7 +76,7 @@ public struct EngineDownloader: Sendable {
         var done = false
         for url in entry.urls {
             do {
-                // -C - resumes an interrupted download.
+
                 try Command.run("/usr/bin/curl", ["-fL", "--retry", "5", "--retry-delay", "3", "--connect-timeout", "30",
                                                   "-C", "-", "-o", partial.path, url])
                 done = true
@@ -90,7 +90,7 @@ public struct EngineDownloader: Sendable {
             try? fm.removeItem(at: partial)
             throw DownloadError.checksum
         }
-        let package = partial.deletingPathExtension()                    // …/<id>.tar.xz
+        let package = partial.deletingPathExtension()
         try? fm.removeItem(at: package)
         try fm.moveItem(at: partial, to: package)
         defer { try? fm.removeItem(at: package) }

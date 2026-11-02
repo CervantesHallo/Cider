@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds GUI, command client, and forwarding-only XPC broker with SwiftPM.
-# Usage: scripts/build-app.sh [debug|release]   (default: release)
+
+
 set -euo pipefail
 
 CONFIG="${1:-release}"
@@ -10,15 +10,15 @@ APP="$OUT/Cider.app"
 VERSION="0.0.1"
 
 mkdir -p "$OUT"
-# Serialize publishers. A lock left by SIGKILL requires checking the retained stage before removal.
+
 LOCK="$OUT/.build-app.lock"
 mkdir "$LOCK" 2>/dev/null || { echo "another build owns $LOCK (check for an interrupted build)" >&2; exit 1; }
 STAGE=""
 PUBLICATION_STARTED=0
 cleanup() {
     local status=$?
-    # Once publication begins, retain the stage even if interrupted: an atomic swap may already
-    # have put the previous app there. Never delete either side of an uncertain publication.
+
+
     if [ "$PUBLICATION_STARTED" -eq 0 ] && [ -n "$STAGE" ]; then
         rm -rf "$STAGE" || true
     fi
@@ -32,14 +32,14 @@ trap 'exit 143' TERM HUP
 [ ! -L "$APP" ] && { [ ! -e "$APP" ] || [ -d "$APP" ]; } || {
     echo "refusing to replace a symlink or non-directory at $APP" >&2; exit 1;
 }
-# The stage and publication target share a filesystem. After a swap this directory holds the
-# previous app as a recoverable backup, without a second move that could fail after publication.
+
+
 mkdir -p "$OUT/backups"
 STAGE="$(mktemp -d "$OUT/backups/Cider-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
 STAGED_APP="$STAGE/Cider.app"
 
-# Darwin's atomic directory exchange keeps the old app present until the complete new one takes
-# its place. First publication uses RENAME_EXCL, so an unexpected destination cannot be clobbered.
+
+
 cat > "$STAGE/publish.swift" <<'SWIFT'
 import Darwin
 let args = CommandLine.arguments
@@ -69,10 +69,10 @@ cp "$BIN" "$STAGED_APP/Contents/MacOS/Cider"
 cp "$CLI" "$STAGED_APP/Contents/MacOS/ciderctl"
 cp "$BRIDGE" "$STAGED_APP/Contents/MacOS/CiderXPCBridge"
 cp "$ICON" "$STAGED_APP/Contents/Resources/AppIcon.icns"
-# Bundled compatibility data (docs/plan/06); the signed data channel will update it later.
+
 cp -R "$ROOT/data" "$STAGED_APP/Contents/Resources/data"
-# Private source-built Win32 tools are signed with the enclosing App's resources.
-# Never obtain executable helpers through CIDER_DATA or a recipe download.
+
+
 bash "$ROOT/Tools/wine-exit-status/build.sh" "$STAGED_APP/Contents/Resources/windows-tools"
 
 cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
@@ -123,7 +123,7 @@ if ! "$STAGE/publish" "$MODE" "$STAGED_APP" "$APP"; then
     echo "publication failed; retained stage at $STAGE" >&2
     exit 1
 fi
-# There are no fallible package/signing checks after the atomic publication. On swap the previous
-# app is already at this backup path; on first install the stage only contains the small publisher.
+
+
 if [ "$MODE" = swap ]; then echo "previous app: $STAGED_APP"; fi
 echo "built $APP"

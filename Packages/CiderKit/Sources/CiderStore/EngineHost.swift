@@ -2,14 +2,14 @@ import CiderCore
 import Darwin
 import Foundation
 
-/// A small app bundle inside each engine (`Engines/<id>/CiderWineHost.app`) whose `Contents/MacOS` holds the Wine
-/// loader and wineserver (hard links, so no extra disk space). Launching Wine from there gives every Wine process an
-/// app identity (`org.cider.winehost`). It starts as an agent: services and CEF helpers must not occupy
-/// Dock slots. Wine promotes processes with real windows to regular applications. TCC/automation and
-/// Game Mode behavior still need separate acceptance (docs/plan/01 §1, ADR-007).
-///
-/// Wine locates its libraries relative to the loader (`<bindir>/../lib/wine`, `<bindir>/../share/wine`), so the bundle
-/// carries `Contents/lib` and `Contents/share` symlinks into the engine's Wine tree.
+
+
+
+
+
+
+
+
 public enum EngineHost {
     public static let bundleName = "CiderWineHost.app"
     public static let bundleIdentifier = "org.cider.winehost"
@@ -18,10 +18,10 @@ public enum EngineHost {
         engineDirectory.appendingPathComponent(bundleName, isDirectory: true)
     }
 
-    /// Creates (or repairs) the host bundle for an engine whose Wine tree is at `wineRoot`.
+
     public static func ensure(engineDirectory: URL, wineRoot: URL, cpuBackend: String = "rosetta-x86_64") throws {
         let fm = FileManager.default
-        // Bottles and CLI processes can share an engine; serialize first-time creation and repair.
+
         let lock = open(engineDirectory.appendingPathComponent(".winehost.lock").path,
                         O_RDONLY | O_CREAT | O_CLOEXEC, 0o600)
         guard lock >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -42,8 +42,8 @@ public enum EngineHost {
         let macOS = contents.appendingPathComponent("MacOS", isDirectory: true)
         try fm.ensureDirectory(macOS)
 
-        // Recent Wine's bin/wine is a bootstrap wrapper; its actual Unix loader
-        // must live in the bundle or exec immediately loses the application identity.
+
+
         let unixArchitecture = ["rosetta-x86_64": "x86_64", "fex-arm64": "aarch64"][cpuBackend]
         let nativeLoader = unixArchitecture.map { wineRoot.appendingPathComponent("lib/wine/\($0)-unix/wine") }
         let usesNativeLoader = nativeLoader.map { fm.isExecutableFile(atPath: $0.path) } ?? false
@@ -88,7 +88,7 @@ public enum EngineHost {
                 }
             }
         } catch {
-            // A fallback image is cosmetic; preserve launch and the engine's required metadata.
+
             CiderDiagnostics.warning("Cider: 宿主备用图标未更新：\(error)")
         }
 
@@ -101,7 +101,7 @@ public enum EngineHost {
             "CFBundleShortVersionString": "0.0.1",
             "LSMinimumSystemVersion": "14.0",
             "LSApplicationCategoryType": "public.app-category.games",
-            // Match Wine's own embedded plist: only a process presenting UI is promoted to the Dock.
+
             "LSUIElement": true,
             "NSHighResolutionCapable": true,
             "NSMicrophoneUsageDescription": "Windows 程序（例如游戏语音）需要使用麦克风。",
@@ -134,7 +134,7 @@ public enum EngineHost {
         }
     }
 
-    /// `../../Wine Devel.app/Contents/Resources/wine` style path from `base` to `target` (both absolute).
+
     static func relativePath(from base: URL, to target: URL) -> String {
         let b = base.standardizedFileURL.pathComponents
         let t = target.standardizedFileURL.pathComponents

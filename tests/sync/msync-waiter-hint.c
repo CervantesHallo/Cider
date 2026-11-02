@@ -1,6 +1,6 @@
-/* Exact production hint helper, actual Darwin shared ulock. This does not
- * establish Wine/Windows equivalence. Native alarm and outer private-session
- * deadline bound joins; a missing cleanup/completion marker is never success. */
+
+
+
 #define _DARWIN_C_SOURCE
 #include <errno.h>
 #include <mach/mach.h>
@@ -33,8 +33,8 @@ static unsigned int errors(void) { return __atomic_load_n(&failures,__ATOMIC_REL
 static void safe_leave(uint32_t *hint)
 {
     uint32_t v=__atomic_load_n(hint,__ATOMIC_SEQ_CST);
-    /* Corrupt negative variants already lost the registration. Report that
-     * violation and finish teardown instead of invoking an invalid decrement. */
+
+
     if(!(v & (MSYNC_HINT_COUNT|MSYNC_HINT_STICKY))) check(0,"registration count disappeared");
     else msync_hint_leave(hint);
 }
@@ -76,7 +76,7 @@ static void *count_worker(void *arg)
         msync_hint_enter(&shared->hint,many);
         if(!(i & 255)) sched_yield();
         safe_leave(&shared->hint);
-        if(many) msync_hint_clear_many(&shared->hint); /* sole simulated pump */
+        if(many) msync_hint_clear_many(&shared->hint);
     }
     return NULL;
 }
@@ -133,8 +133,8 @@ static void aba_case(void)
     check(__atomic_load_n(&shared->phase,__ATOMIC_ACQUIRE)==1,"ABA registration deadline");
     __atomic_store_n(&shared->value,1,__ATOMIC_RELEASE);
     first=msync_hint_snapshot(&shared->hint);
-    if(msync_hint_wake_single(first)) wake(); /* reader cannot park yet */
-    __atomic_store_n(&shared->value,0,__ATOMIC_RELEASE); /* another legal consumer/reset */
+    if(msync_hint_wake_single(first)) wake();
+    __atomic_store_n(&shared->value,0,__ATOMIC_RELEASE);
     __atomic_store_n(&shared->phase,2,__ATOMIC_RELEASE);
     end=now_ns()+1500000000;
     while(now_ns()<end)

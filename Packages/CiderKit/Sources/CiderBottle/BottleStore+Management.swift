@@ -3,16 +3,16 @@ import CiderSchema
 import CiderStore
 import Foundation
 
-/// A saved copy of a bottle's prefix and config (see `BottleStore.snapshot`).
+
 public struct BottleSnapshot: Sendable, Identifiable, Equatable {
-    public let id: String          // compact timestamp, also the directory name
+    public let id: String
     public let date: Date?
     public let reason: String
     public let directory: URL
 }
 
 extension BottleStore {
-    /// Stop and restart as one cooperative transaction, using current settings.
+
     public func simulateReboot(_ bottle: Bottle) throws {
         try withOperation(bottle) { current in
             let runner = try runner(for: current)
@@ -25,7 +25,7 @@ extension BottleStore {
         }
     }
 
-    /// Snapshots of the bottle, newest first.
+
     public func snapshots(of bottle: Bottle) -> [BottleSnapshot] {
         let root = bottle.directory.appendingPathComponent(".cider/snapshots", isDirectory: true)
         let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
@@ -41,9 +41,9 @@ extension BottleStore {
         }
     }
 
-    /// Puts the bottle back to a snapshot: the current state is snapshotted first ("before restore"), then the
-    /// snapshot's prefix is cloned into place and its config restored (so an engine switch is undone too).
-    /// The bottle keeps its current name.
+
+
+
     @discardableResult
     public func restore(_ bottle: Bottle, to snapshot: BottleSnapshot) throws -> Bottle {
         try withOperation(bottle) { current in
@@ -61,7 +61,7 @@ extension BottleStore {
             let staging = paths.bottles.appendingPathComponent(".restoring-" + UUID().uuidString)
             var keepBackup = false
             defer { if !keepBackup { try? fm.removeItem(at: staging) } }
-            // Commit prefix and configuration together, not as two independent replacements.
+
             try Command.run("/bin/cp", ["-c", "-R", current.directory.path, staging.path])
             try fm.removeItem(at: staging.appendingPathComponent("prefix"))
             try Command.run("/bin/cp", ["-c", "-R", source.appendingPathComponent("prefix").path, staging.appendingPathComponent("prefix").path])
@@ -96,12 +96,12 @@ extension BottleStore {
         return try update(bottle) { $0.name = trimmed }
     }
 
-    /// Copies a bottle with APFS clones (instant; blocks are shared until either copy changes them).
-    /// Snapshots stay with the original.
+
+
     @discardableResult
     public func duplicate(_ bottle: Bottle, name: String) throws -> Bottle {
         try withOperation(bottle) { current in
-            try runner(for: current).killAll()
+            try stopBeforeFileOperation(current)
             try PatchState.requireRecovered(in: current.directory)
             let dir = try FileSafety.reserveDirectory(in: paths.bottles) { Identifiers.make(from: name) }
             do {
@@ -144,8 +144,8 @@ extension BottleStore {
 
     public static let highResolutionKey = "highResolution"
 
-    /// Turns High Resolution Mode on or off. The bottle is stopped first: the Mac driver reads the setting when
-    /// a process starts.
+
+
     @discardableResult
     public func setHighResolution(_ on: Bool, for bottle: Bottle) throws -> Bottle {
         return try withOperation(bottle) { current in
@@ -157,8 +157,8 @@ extension BottleStore {
         }
     }
 
-    /// Per-program Windows version (Wine's AppDefaults; read by the program itself, so it also applies when a
-    /// launcher such as Steam starts it). `nil` removes the override.
+
+
     public func setWindowsVersion(_ winver: String?, forExecutable exe: String, in bottle: Bottle) throws {
         try withOperation(bottle) { current in
             let key = #"HKEY_CURRENT_USER\Software\Wine\AppDefaults\"# + exe
@@ -170,7 +170,7 @@ extension BottleStore {
     public static let metalHUDKey = "metalHUD"
     public static let advertiseAVXKey = "advertiseAVX"
 
-    /// A string value from Wine's registry files (`HKCU\…` → user.reg, `HKLM\…` → system.reg), or nil.
+
     public func registryString(_ key: String, _ name: String, in bottle: Bottle) -> String? {
         let parts = key.split(separator: "\\", maxSplits: 1).map(String.init)
         guard parts.count == 2 else { return nil }
@@ -188,8 +188,8 @@ extension BottleStore {
         return nil
     }
 
-    /// CrossOver's "Repair Bottle": stop everything, let wineboot rewrite system files and registry defaults, then
-    /// re-apply Cider's prefix setup (fonts, isolated shell folders). A snapshot is taken first.
+
+
     @discardableResult
     public func repair(_ bottle: Bottle) throws -> Bottle {
         return try withOperation(bottle) { current in

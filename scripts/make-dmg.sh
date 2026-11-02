@@ -1,7 +1,7 @@
 #!/bin/bash
-# Packs out/Cider.app into out/Cider-<version>.dmg (drag-to-Applications layout).
-# Signing and notarization need a Developer ID (docs/plan/00 ADR-007); until then the app is ad-hoc signed and
-# Gatekeeper asks the user to confirm the first launch (right-click → Open).
+
+
+
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/out/Cider.app"

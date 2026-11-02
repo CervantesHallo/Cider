@@ -68,8 +68,8 @@ def analyze(path,phase,component_count=1):
   for left,right in segments:
    need(len(parent)<MAX_RUNS,'component label cap')
    label=len(parent);parent.append(label);boxes.append([left,y,right,y]);areas.append(right-left+1)
-   # Full eight-neighbor connectivity, including every one-pixel run. The
-   # sorted interval sweep does not discard narrow bridges or stems.
+
+
    while j<len(previous) and previous[j][1]<left-1:j+=1
    k=j
    while k<len(previous) and previous[k][0]<=right+1:union(label,previous[k][2]);k+=1

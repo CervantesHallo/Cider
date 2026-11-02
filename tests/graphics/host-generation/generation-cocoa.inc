@@ -1,11 +1,11 @@
-/* One actual context, two caller-assigned unmanaged Cocoa generation labels.
- * Reenter the ordinary model method directly on Cocoa, not OnMainThread again.
- * No Native ticket/job/commit result is fabricated. */
+
+
+
 #include "generation.h"
 static struct
 {
     BOOL used,armed;
-    WineWindow *window; /* synchronous/lifecycle borrow from original caller */
+    WineWindow *window;
     unsigned int cid;
     uint64_t old_generation,new_generation;
     struct generation_frame witness;
@@ -44,11 +44,11 @@ static void generation_fixture_after_attach(id content,struct remote_host_model 
     [(WineContentView *)content ciderGenerationCounts:a context:cid generation:generation_cocoa.old_generation];
     generation_cocoa.witness.before_old_attached=a[0];generation_cocoa.witness.before_old_ledger=a[1];
     generation_cocoa.witness.before_old_indexed=a[2];
-    generation_cocoa.witness.inner_called=1; /* before possible import effects */
+    generation_cocoa.witness.inner_called=1;
     generation_cocoa.witness.inner_result=[(WineContentView *)content addCALayerHostViewWithContextId:cid
         generation:generation_cocoa.new_generation frame:CGRectMake(12,18,160,80) clip:CGRectMake(20,22,100,50)
         z:7 validZ:YES commit:NULL context:NULL];
-    /* Never dereference the old model pointer after nested Cocoa work. */
+
     [(WineContentView *)content ciderGenerationCounts:a context:cid generation:generation_cocoa.old_generation];
     [(WineContentView *)content ciderGenerationCounts:b context:cid generation:generation_cocoa.new_generation];
     generation_cocoa.witness.after_old_attached=a[0];generation_cocoa.witness.after_old_ledger=a[1];

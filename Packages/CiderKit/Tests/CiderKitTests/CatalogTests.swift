@@ -75,16 +75,16 @@ import Testing
 }
 
 @Suite struct ShellLinkTests {
-    /// Builds a minimal .lnk with a LinkInfo LocalBasePath and Unicode string data (working dir + arguments).
+
     func makeLink(target: String, workingDir: String, arguments: String) -> Data {
         func le16(_ v: Int) -> Data { withUnsafeBytes(of: UInt16(v).littleEndian) { Data($0) } }
         func le32(_ v: Int) -> Data { withUnsafeBytes(of: UInt32(v).littleEndian) { Data($0) } }
         var d = Data()
         d.append(le32(0x4C))
-        d.append(Data(repeating: 0, count: 16))                   // CLSID (unchecked)
-        d.append(le32(0x02 | 0x10 | 0x20 | 0x80))                  // HasLinkInfo | HasWorkingDir | HasArguments | IsUnicode
-        d.append(Data(repeating: 0, count: 0x4C - d.count))        // rest of the header
-        // LinkInfo: header 0x1C bytes, then VolumeID stub and the ANSI base path.
+        d.append(Data(repeating: 0, count: 16))
+        d.append(le32(0x02 | 0x10 | 0x20 | 0x80))
+        d.append(Data(repeating: 0, count: 0x4C - d.count))
+
         let base = Data(target.utf8) + Data([0])
         let volumeID = le32(0x10) + le32(3) + le32(0) + le32(0x10)
         let headerSize = 0x1C

@@ -1,5 +1,5 @@
-/* DIAGNOSTIC ONLY. Hold a real admitted request pin before host dispatch.
- * No synthetic counts or terminal status; no actual Cocoa install reentry claim. */
+
+
 #include "fixture.h"
 static struct
 {
@@ -10,8 +10,8 @@ static struct
     BOOL initialized;
 } producer_cell_fixture_slot;
 static struct producer_cell_fixture producer_cell_fixture_decision;
-/* Called after the ordinary finalizer decision while its remote_lock is held.
- * Select the held pin's zero-other-resource epoch, never restate its verdict. */
+
+
 static void producer_cell_fixture_decision_locked(struct remote_producer *producer, BOOL detached)
 {
     if(producer_cell_fixture_decision.decision_seen||producer_cell_fixture_slot.held!=producer||
@@ -101,7 +101,7 @@ NTSTATUS macdrv_producer_cell_fixture(void *args)
         {
             pthread_mutex_lock(&remote_lock);
             assert(!producer_cell_fixture_slot.held);
-            producer_cell_fixture_slot.held=producer; /* transfer the one admitted request reference */
+            producer_cell_fixture_slot.held=producer;
             pthread_mutex_unlock(&remote_lock);
         }
         if(!error)WARN("request-fixture actual admitted pin lease %#llx sequence %#llx context %u\n",
@@ -129,14 +129,14 @@ NTSTATUS macdrv_producer_cell_fixture(void *args)
         {
             InterlockedIncrement(&producer->refs);
             if(producer->status_cell)handle=macdrv_status_cell_handle(producer->status_cell);
-            if(handle)++producer->cleanup_inflight; /* excludes writer detachment during NT flag operations */
+            if(handle)++producer->cleanup_inflight;
         }
         pthread_mutex_unlock(&remote_lock);
         if(!producer){error=ERROR_NOT_FOUND;goto done;}
         if(!handle){producer_release(producer);error=ERROR_IO_PENDING;goto done;}
-        /* Setup protection while the real request blocks writer close. For
-         * clearing, that same protection keeps the captured handle valid until
-         * the NT flag operation itself; never access the cell after unlock. */
+
+
+
         status=NtQueryObject(handle,ObjectHandleFlagInformation,&flags,sizeof(flags),NULL);
         if(!status)
         {

@@ -1,7 +1,7 @@
-/* Bounded S cases for the original U/N/S matrix; no standalone entry point.
- * Source contracts and evidence limits: out/sync-matrix-20261024/server-source-notes.json.
- * All mixed waits use supported timer/event handles, never an IOCP or pipe handle.
- */
+
+
+
+
 #include "sync-matrix.h"
 #include <stdio.h>
 #include <string.h>
@@ -15,8 +15,8 @@ static int s_equal(matrix_check_fn check,const char *scope,const char *step,
     return actual==expected;
 }
 
-/* Check the actual API result and preserve its error on failure. Call before
- * any callback can change LastError; even FALSE + error zero must fail. */
+
+
 static int s_api(matrix_check_fn check,const char *scope,const char *step,BOOL ok)
 {
     DWORD status=ok ? ERROR_SUCCESS : GetLastError();
@@ -50,8 +50,8 @@ static void s_timer(matrix_check_fn check,DWORD timeout_ms,BOOL manual)
     result=WaitForMultipleObjects(2,handles,FALSE,0);
     s_equal(check,scope,"initial_mixed_timeout",result,WAIT_TIMEOUT);
 
-    /* Relative 10 ms, one shot, no APC and no request to wake the computer.
-     * Assert eventual signaling within the caller's bound, not timer precision. */
+
+
     due.QuadPart=-100000;
     if (!s_api(check,scope,"arm",SetWaitableTimer(timer,&due,0,NULL,NULL,FALSE)))
         goto done;
@@ -71,8 +71,8 @@ static void s_timer(matrix_check_fn check,DWORD timeout_ms,BOOL manual)
     result=WaitForMultipleObjects(2,handles,FALSE,0);
     s_equal(check,scope,"cancel_does_not_reset_signaled_state",result,after_wait);
 done:
-    /* No completion routine was registered, so closing an armed timer cannot
-     * leave a callback referencing this frame. No wait is outstanding here. */
+
+
     s_close(check,scope,"close_ordinary",ordinary);
     s_close(check,scope,"close_timer",timer);
 }
@@ -86,7 +86,7 @@ static void s_iocp_empty(matrix_check_fn check,HANDLE port,const char *scope)
     DWORD status=ok ? ERROR_SUCCESS : GetLastError();
     s_equal(check,scope,"status",status,WAIT_TIMEOUT);
     s_equal(check,scope,"overlapped_is_null",overlapped==NULL,TRUE);
-    /* On FALSE + NULL the byte count and key are indeterminate; do not inspect. */
+
 }
 
 static void s_iocp(matrix_check_fn check,DWORD timeout_ms)
@@ -111,8 +111,8 @@ static void s_iocp(matrix_check_fn check,DWORD timeout_ms)
                    PostQueuedCompletionStatus(port,lengths[i],keys[i],tokens[i])))
             goto done;
     }
-    /* Posted packets contain opaque user values, not live asynchronous I/O.
-     * Queue both before retrieval to check FIFO and pointer-width preservation. */
+
+
     for (i=0;i<2;++i) {
         OVERLAPPED *overlapped=NULL;
         DWORD bytes=0;
@@ -124,7 +124,7 @@ static void s_iocp(matrix_check_fn check,DWORD timeout_ms)
         s_equal(check,scopes[i],"token",(int64_t)(intptr_t)overlapped,
                 (int64_t)(intptr_t)tokens[i]);
     }
-    /* TRUE + NULL above is a successful posted packet, not an empty queue. */
+
     s_iocp_empty(check,port,"S.iocp.drained_empty");
 done:
     s_close(check,scope,"close",port);
@@ -139,14 +139,14 @@ typedef struct s_operation {
 
 typedef BOOL (WINAPI *s_cancel_fn)(HANDLE,LPOVERLAPPED);
 
-/* Only call for an operation that actually returned ERROR_IO_PENDING.
- * Neither an event wake nor an arbitrary API failure alone releases storage. */
+
+
 static int s_result(matrix_check_fn check,s_operation *op,DWORD *bytes)
 {
     BOOL ok=GetOverlappedResult(op->file,&op->overlapped,bytes,FALSE);
     DWORD status=ok ? ERROR_SUCCESS : GetLastError();
-    /* The macro is specified only for operations that returned IO_PENDING.
-     * Otherwise the original WriteFile(TRUE) already proved completion. */
+
+
     int complete=!op->pending || HasOverlappedIoCompleted(&op->overlapped)!=FALSE;
     if (complete) op->pending=0;
     s_equal(check,op->scope,"result_api_success",ok!=FALSE,TRUE);
@@ -168,7 +168,7 @@ static void s_cancel(matrix_check_fn check,s_operation *op,s_cancel_fn cancel_io
         s_equal(check,op->scope,"cleanup_cancel_raced",status,ERROR_NOT_FOUND);
     else
         s_equal(check,op->scope,"cleanup_cancel",status,ERROR_SUCCESS);
-    /* ERROR_NOT_FOUND is not completion proof; still drain below. */
+
 }
 
 static void s_drain(matrix_check_fn check,s_operation *op,
@@ -188,18 +188,18 @@ static void s_drain(matrix_check_fn check,s_operation *op,
     complete=HasOverlappedIoCompleted(&op->overlapped)!=FALSE;
     s_equal(check,op->scope,"cleanup_completed",complete,TRUE);
     if (!complete) {
-        /* Preserve this frame, every handle and both backing buffers until the
-         * kernel tears down this OWN process. Never return with live stack I/O. */
+
+
         fflush(stdout);
         TerminateProcess(GetCurrentProcess(),125);
-        ExitProcess(125); /* Nonreturning fallback if TerminateProcess fails. */
+        ExitProcess(125);
     }
     op->pending=0;
     if (ok)
         s_equal(check,op->scope,"cleanup_completed_normally",status,ERROR_SUCCESS);
     else
         s_equal(check,op->scope,"cleanup_completed_with_error",status,ERROR_OPERATION_ABORTED);
-    /* Any other terminal error is reported as failure, but storage is now safe. */
+
 }
 
 static void s_pipe(matrix_check_fn check,DWORD timeout_ms)
@@ -224,8 +224,8 @@ static void s_pipe(matrix_check_fn check,DWORD timeout_ms)
     connect_op.scope="S.pipe.connect";
     read_op.scope="S.pipe.read";
     write_op.scope="S.pipe.write";
-    /* Resolve the cancellation prerequisite before issuing any I/O, so an
-     * unavailable API produces an explicit failed check instead of a load error. */
+
+
     kernel=GetModuleHandleW(L"kernel32.dll");
     if (!s_api(check,scope,"kernel32_available",kernel!=NULL)) goto done;
     cancel_io.address=GetProcAddress(kernel,"CancelIoEx");
@@ -254,8 +254,8 @@ static void s_pipe(matrix_check_fn check,DWORD timeout_ms)
     ok=ConnectNamedPipe(server,&connect_op.overlapped);
     status=ok ? ERROR_SUCCESS : GetLastError();
     connect_op.pending=!ok && status==ERROR_IO_PENDING;
-    /* No client has been opened: require a real pending connect. A preconnected
-     * race is a failed fixture precondition, not permission to synthesize a wake. */
+
+
     if (!s_equal(check,connect_op.scope,"start_pending",status,ERROR_IO_PENDING)) goto done;
     result=WaitForMultipleObjects(2,handles,FALSE,0);
     if (!s_equal(check,connect_op.scope,"mixed_before_client",result,WAIT_TIMEOUT)) goto done;
@@ -267,7 +267,7 @@ static void s_pipe(matrix_check_fn check,DWORD timeout_ms)
     if (!s_equal(check,connect_op.scope,"mixed_completion_index",result,WAIT_OBJECT_0+1u))
         goto done;
     if (!s_result(check,&connect_op,&bytes)) goto done;
-    /* bytes from ConnectNamedPipe completion is undefined; never assert it. */
+
     result=WaitForSingleObject(ordinary,0);
     s_equal(check,connect_op.scope,"ordinary_still_unsignaled",result,WAIT_TIMEOUT);
 
@@ -278,15 +278,15 @@ static void s_pipe(matrix_check_fn check,DWORD timeout_ms)
     if (!s_equal(check,read_op.scope,"start_pending",status,ERROR_IO_PENDING)) goto done;
     result=WaitForMultipleObjects(2,handles,FALSE,0);
     if (!s_equal(check,read_op.scope,"mixed_before_data",result,WAIT_TIMEOUT)) goto done;
-    /* Exercise the N side while S is pending, then the S side with N unsignaled. */
+
     if (!s_api(check,scope,"signal_ordinary_while_read_pending",SetEvent(ordinary))) goto done;
     result=WaitForMultipleObjects(2,handles,FALSE,0);
     if (!s_equal(check,read_op.scope,"ordinary_wins_while_pending",result,WAIT_OBJECT_0)) goto done;
     result=WaitForMultipleObjects(2,handles,FALSE,0);
     if (!s_equal(check,read_op.scope,"ordinary_consumed_read_pending",result,WAIT_TIMEOUT)) goto done;
 
-    /* Message-read mode preserves this single payload unit. All write byte
-     * counts come from GetOverlappedResult, including synchronous completion. */
+
+
     ok=WriteFile(client,payload,(DWORD)sizeof(payload),NULL,&write_op.overlapped);
     status=ok ? ERROR_SUCCESS : GetLastError();
     write_op.pending=!ok && status==ERROR_IO_PENDING;
@@ -311,9 +311,9 @@ static void s_pipe(matrix_check_fn check,DWORD timeout_ms)
     result=WaitForMultipleObjects(2,handles,FALSE,0);
     s_equal(check,read_op.scope,"manual_completion_event_stays_signaled",result,WAIT_OBJECT_0+1u);
 done:
-    /* Cancel every outstanding operation before waiting for any of them. All
-     * cancellation drains share ONE caller-sized budget, not three fresh ones.
-     * Never close/disconnect the endpoints or events to manufacture completion. */
+
+
+
     cleanup_start=GetTickCount64();
     for (i=0;i<3;++i) s_cancel(check,ops[i],cancel_io.function);
     for (i=0;i<3;++i) s_drain(check,ops[i],cleanup_start,timeout_ms);

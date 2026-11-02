@@ -15,13 +15,13 @@ enum retirement_fixture_operation
     RETIREMENT_FIXTURE_CLEANUP = 5
 };
 
-/* Private synchronous cider_retirement_fixture ABI, identical in PE32/PE64/native.
- * The export returns NTSTATUS; status is the actual Win32 operation result.
- * Only CLEANUP permits ERROR_IO_PENDING. SNAPSHOT must return success.
- * CLEANUP must also release a held retirement after any partial failure, and
- * retain the real CAContext until native quiescence; callers always attempt it.
- * This frame contains IDs and counts, never native pointers or owned handles.
- */
+
+
+
+
+
+
+
 struct retirement_fixture
 {
     uint32_t size;

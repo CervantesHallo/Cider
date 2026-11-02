@@ -88,7 +88,7 @@ static BOOL within(const struct deadline *d)
 static BOOL pace(const struct deadline *d)
 {
     if (!within(d)) return FALSE;
-    Sleep(5); /* pacing only; never a readiness or ordering oracle */
+    Sleep(5);
     return within(d);
 }
 static BOOL shape(const struct client *c, unsigned op)
@@ -112,8 +112,8 @@ static BOOL operation(struct client *c, unsigned op, const struct deadline *d, B
     if (op == PARTIAL_MODEL_SETUP) c->setup_called = TRUE;
     status = c->fixture(f);
     valid = shape(c, op);
-    /* Track real owners/effects before rejecting a late return. CLEANUP may
-     * already have released the context while its PE wrapper reports pending. */
+
+
     if (!status && valid)
     {
         if (f->context_owned || f->context_id) c->ever_context = TRUE;
@@ -191,8 +191,8 @@ static BOOL cleanup_resources(struct client *c, BOOL one_attempt)
     BOOL first = TRUE;
     for (;;)
     {
-        /* Forced first invocation releases the held owner even if the clock
-         * failed. Its late effects are latched but cannot pass readiness. */
+
+
         BOOL ok = operation(c, PARTIAL_MODEL_CLEANUP, &d, first);
         first = FALSE;
         if (!ok) return FALSE;
@@ -209,7 +209,7 @@ static BOOL destroy_owned_window(struct client *c, HWND *window, BOOL force)
     if (!*window) return TRUE;
     if (!started && !force) return FALSE;
     destroyed = DestroyWindow(*window);
-    if (destroyed) *window = NULL; /* actual effect before late rejection */
+    if (destroyed) *window = NULL;
     return started && destroyed && within(&d);
 }
 int main(int argc, char **argv)
@@ -225,90 +225,90 @@ int main(int argc, char **argv)
     BOOL ok, internal_cleanup = TRUE;
     (void)argv;
     memset(&c, 0, sizeof(c)); memset(&cls, 0, sizeof(cls));
-    if (!check(&c, argc == 1, "one-fresh-case")) goto cleanup;                       /* 1 */
+    if (!check(&c, argc == 1, "one-fresh-case")) goto cleanup;
     ok = QueryPerformanceFrequency(&frequency) && frequency.QuadPart > 0 && frequency.QuadPart <= LLONG_MAX / 4;
     if (ok) c.frequency = frequency.QuadPart;
-    if (!check(&c, ok, "monotonic-clock")) goto cleanup;                             /* 2 */
+    if (!check(&c, ok, "monotonic-clock")) goto cleanup;
     cls.hInstance = instance; cls.lpfnWndProc = DefWindowProcW; cls.lpszClassName = class_name;
     atom = RegisterClassW(&cls);
-    if (!check(&c, atom != 0, "register-real-window-class")) goto cleanup;           /* 3 */
+    if (!check(&c, atom != 0, "register-real-window-class")) goto cleanup;
     c.root = CreateWindowW(class_name, L"Cider partial model", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                            20, 20, 360, 240, NULL, NULL, instance, NULL);
     c.root_value = (UINT32)(uintptr_t)c.root;
-    if (!check(&c, c.root != NULL, "create-self-root")) goto cleanup;                /* 4 */
+    if (!check(&c, c.root != NULL, "create-self-root")) goto cleanup;
     c.child = CreateWindowW(class_name, L"partial child", WS_CHILD | WS_BORDER | WS_VISIBLE,
                             5, 5, 180, 100, c.root, NULL, instance, NULL);
     c.child_value = (UINT32)(uintptr_t)c.child;
-    if (!check(&c, c.child != NULL, "create-bordered-child")) goto cleanup;          /* 5 */
+    if (!check(&c, c.child != NULL, "create-bordered-child")) goto cleanup;
     tid = GetWindowThreadProcessId(c.root, &pid); child_tid = GetWindowThreadProcessId(c.child, &child_pid);
     ok = pid == GetCurrentProcessId() && child_pid == pid && tid == GetCurrentThreadId() && child_tid == tid &&
         GetAncestor(c.child, GA_ROOT) == c.root && GetParent(c.child) == c.root &&
         GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user);
     if (ok) c.birth = (UINT64)created.dwLowDateTime | ((UINT64)created.dwHighDateTime << 32);
-    if (!check(&c, ok && c.birth, "actual-self-topology-pid-tid-birth")) goto cleanup; /* 6 */
+    if (!check(&c, ok && c.birth, "actual-self-topology-pid-tid-birth")) goto cleanup;
     c.module = LoadLibraryW(L"winemac.drv");
-    if (!check(&c, c.module != NULL, "load-private-driver")) goto cleanup;           /* 7 */
+    if (!check(&c, c.module != NULL, "load-private-driver")) goto cleanup;
     c.fixture = (fixture_fn)(uintptr_t)GetProcAddress(c.module, "cider_partial_model_fixture");
-    if (!check(&c, c.fixture != NULL, "resolve-partial-model-fixture")) goto cleanup; /* 8 */
-    if (!check(&c, once(&c, PARTIAL_MODEL_SETUP), "actual-acquire-context-install-return")) goto cleanup; /* 9 */
+    if (!check(&c, c.fixture != NULL, "resolve-partial-model-fixture")) goto cleanup;
+    if (!check(&c, once(&c, PARTIAL_MODEL_SETUP), "actual-acquire-context-install-return")) goto cleanup;
     ok = identity_matches(&c) && c.epoch >= PARTIAL_MODEL_HIGH && c.lease >= PARTIAL_MODEL_HIGH &&
         c.ticket >= PARTIAL_MODEL_HIGH && c.context_id && !c.frame.install_result &&
         (c.frame.flags & PARTIAL_MODEL_SETUP_RETURNED);
-    if (!check(&c, ok, "immutable-high-identities-actual-install-zero")) goto cleanup; /* 10 */
+    if (!check(&c, ok, "immutable-high-identities-actual-install-zero")) goto cleanup;
     ok = partial_present(&c) && c.frame.producer_valid == 1 && c.frame.active == 1 &&
         c.frame.watched == 1 && !c.frame.finalized && c.frame.pending == 1 && c.frame.retirement_total == 1 &&
         c.frame.held == 1 && !c.frame.model_jobs && c.frame.pe_watches == 1 && c.frame.pe_timers &&
         !c.frame.witness_seen;
-    if (!check(&c, ok, "real-two-exceptions-attached-partial-index0-ledger1-held")) goto cleanup; /* 11 */
+    if (!check(&c, ok, "real-two-exceptions-attached-partial-index0-ledger1-held")) goto cleanup;
     c.initial = c.frame; c.initial_seen = TRUE;
-    if (!check(&c, IsWindow(c.root) && IsWindow(c.child), "root-and-child-stay-live")) goto cleanup; /* 12 */
+    if (!check(&c, IsWindow(c.root) && IsWindow(c.child), "root-and-child-stay-live")) goto cleanup;
     if (!check(&c, once(&c, PARTIAL_MODEL_REVOKE) && c.revoked && !c.frame.revoke_error,
-               "actual-producer-revoke-and-stop")) goto cleanup;                   /* 13 */
-    if (!check(&c, poll_snapshot(&c, HELD_COMPLETION), "completion-held-pending-process-closed")) goto cleanup; /* 14 */
+               "actual-producer-revoke-and-stop")) goto cleanup;
+    if (!check(&c, poll_snapshot(&c, HELD_COMPLETION), "completion-held-pending-process-closed")) goto cleanup;
     if (!check(&c, IsWindow(c.root) && IsWindow(c.child) && partial_present(&c),
-               "root-live-through-held-partial-observation")) goto cleanup;       /* 15 */
+               "root-live-through-held-partial-observation")) goto cleanup;
     if (!check(&c, once(&c, PARTIAL_MODEL_SUBMIT_HELD) && c.submitted && !c.frame.held,
-               "ordinary-submit-transferred-retirement-owner")) goto cleanup;      /* 16 */
-    if (!check(&c, poll_snapshot(&c, WITNESS), "actual-checked-removal-witness-arrived")) goto cleanup; /* 17 */
+               "ordinary-submit-transferred-retirement-owner")) goto cleanup;
+    if (!check(&c, poll_snapshot(&c, WITNESS), "actual-checked-removal-witness-arrived")) goto cleanup;
     ok = identity_matches(&c) && c.frame.witness_valid == 1 && !c.frame.witness_error &&
         c.frame.witness_ticket == c.ticket && c.frame.witness_serial == 1 && c.frame.witness_removed == 1 &&
         c.frame.witness_faults == 1 && c.frame.witness_rollback_faults == 1 && !c.frame.witness_indexed &&
         c.frame.witness_attached <= 1 && c.frame.witness_ledger == c.frame.witness_attached &&
         c.frame.cocoa_valid == 1 && !c.frame.cocoa_error && c.frame.context_owned == 1 &&
         !c.frame.release_attempted && IsWindow(c.root) && IsWindow(c.child);
-    if (!check(&c, ok, "bound-true-removal-with-qualified-partial-exception-history")) goto cleanup; /* 18 */
+    if (!check(&c, ok, "bound-true-removal-with-qualified-partial-exception-history")) goto cleanup;
     c.primary = c.frame; c.primary_seen = TRUE;
     c.primary_bad = c.primary.witness_removed && c.primary.witness_attached;
-    if (!check(&c, !c.primary_bad, "actual-successful-removal-must-not-leave-attached-partial")) goto cleanup; /* 19 */
-    if (!check(&c, poll_snapshot(&c, DRAINED), "actual-model-native-watch-and-pe-owner-zero")) goto cleanup; /* 20 */
+    if (!check(&c, !c.primary_bad, "actual-successful-removal-must-not-leave-attached-partial")) goto cleanup;
+    if (!check(&c, poll_snapshot(&c, DRAINED), "actual-model-native-watch-and-pe-owner-zero")) goto cleanup;
     c.settled = TRUE; c.settled_frame = c.frame;
-    if (!check(&c, cleanup_resources(&c, FALSE), "release-context-only-after-real-model-absence")) goto cleanup; /* 21 */
+    if (!check(&c, cleanup_resources(&c, FALSE), "release-context-only-after-real-model-absence")) goto cleanup;
     ok = c.context_released && !c.frame.context_owned && c.frame.release_attempted == 1 &&
         c.frame.window_owned == 1 && c.frame.producer_owned == 1;
-    if (!check(&c, ok, "actual-context-release-effect-recorded")) goto cleanup;      /* 22 */
+    if (!check(&c, ok, "actual-context-release-effect-recorded")) goto cleanup;
     ok = once(&c, PARTIAL_MODEL_SNAPSHOT) && native_empty(&c.frame) && c.frame.cocoa_valid == 1 &&
         !c.frame.attached && !c.frame.indexed && !c.frame.ledger && !c.frame.pe_watches && !c.frame.pe_timers &&
         IsWindow(c.root) && IsWindow(c.child);
-    if (!check(&c, ok, "pure-zero-observation-before-window-destruction")) goto cleanup; /* 23 */
-    if (!check(&c, destroy_owned_window(&c, &c.child, FALSE), "destroy-child-after-primary-and-context-release")) goto cleanup; /* 24 */
-    if (!check(&c, destroy_owned_window(&c, &c.root, FALSE), "destroy-root-after-primary-and-context-release")) goto cleanup; /* 25 */
-    if (!check(&c, once(&c, PARTIAL_MODEL_FINISH), "release-fixture-producer-window-pins")) goto cleanup; /* 26 */
+    if (!check(&c, ok, "pure-zero-observation-before-window-destruction")) goto cleanup;
+    if (!check(&c, destroy_owned_window(&c, &c.child, FALSE), "destroy-child-after-primary-and-context-release")) goto cleanup;
+    if (!check(&c, destroy_owned_window(&c, &c.root, FALSE), "destroy-root-after-primary-and-context-release")) goto cleanup;
+    if (!check(&c, once(&c, PARTIAL_MODEL_FINISH), "release-fixture-producer-window-pins")) goto cleanup;
     ok = c.finished && !c.frame.context_owned && !c.frame.window_owned && !c.frame.producer_owned &&
         !c.frame.native_producers && !c.frame.native_watches && !c.frame.native_setups && !c.frame.native_cleanup &&
         !c.frame.retirement_total && !c.frame.pe_watches && !c.frame.pe_timers;
-    if (!check(&c, ok, "final-owned-resources-and-observed-registries-zero")) goto cleanup; /* 27 */
-    if (!check(&c, FreeLibrary(c.module), "release-module-reference")) goto cleanup; /* 28 */
+    if (!check(&c, ok, "final-owned-resources-and-observed-registries-zero")) goto cleanup;
+    if (!check(&c, FreeLibrary(c.module), "release-module-reference")) goto cleanup;
     c.module = NULL;
-    if (!check(&c, UnregisterClassW(class_name, instance), "unregister-window-class")) goto cleanup; /* 29 */
+    if (!check(&c, UnregisterClassW(class_name, instance), "unregister-window-class")) goto cleanup;
     atom = 0;
-    check(&c, !c.io_failed, "json-output-healthy");                                  /* 30 */
+    check(&c, !c.io_failed, "json-output-healthy");
 
 cleanup:
     if (c.module && c.fixture && c.setup_called && !c.finished)
     {
-        /* A qualified negative gets one honest cleanup attempt. If the actual
-         * model remains, retain its context and live windows through process
-         * exit/external cleanup; do not erase the evidence by destroying root. */
+
+
+
         internal_cleanup = cleanup_resources(&c, c.primary_bad);
         if (internal_cleanup)
         {

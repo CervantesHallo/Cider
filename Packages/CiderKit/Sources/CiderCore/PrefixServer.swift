@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// Read-only liveness used by storage and runtime. Unreadable state is conservatively treated as active.
+
 public enum PrefixServer {
     public static func directory(for prefix: URL) -> URL? {
         var info = stat()
@@ -20,7 +20,7 @@ public enum PrefixServer {
         return query.l_type != Int16(F_UNLCK)
     }
 
-    /// Include the loader-before-server window and orphaned Wine processes when replacing storage.
+
     public static func hasProcesses(prefix: URL, bottleID: String) -> Bool {
         let count = proc_listallpids(nil, 0)
         guard count > 0 else { return true }

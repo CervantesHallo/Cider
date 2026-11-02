@@ -98,11 +98,11 @@ static BOOL within(const struct deadline *deadline, LONGLONG *now)
     return value >= deadline->start && value < deadline->end;
 }
 
-/* A deadline rejects late results; it does not cancel a synchronous export.
- * The frame lives in main's client until all calls and cleanup have returned.
- * The first cleanup call is attempted even after a clock failure/descheduling,
- * but a late or untimed call can never satisfy a successful cleanup check.
- */
+
+
+
+
+
 static BOOL operation(struct client *client, uint32_t op,
                       const struct deadline *deadline, BOOL force_attempt)
 {
@@ -121,7 +121,7 @@ static BOOL operation(struct client *client, uint32_t op,
     frame->size = sizeof(*frame);
     frame->version = RETIREMENT_FIXTURE_VERSION;
     frame->operation = op;
-    /* Fail closed if a nominal NT success did not write the operation result. */
+
     frame->status = ERROR_INVALID_DATA;
     frame->root = (uint32_t)(uintptr_t)client->root;
     frame->child = (uint32_t)(uintptr_t)client->child;
@@ -149,10 +149,10 @@ static BOOL operation(struct client *client, uint32_t op,
            client->last_ntstatus == 0 && shape && status;
 }
 
-/* Poll at most once per 20ms. Pumping is bounded even under a perpetually busy
- * message queue, with time checked around PeekMessage and every dispatch/wait.
- * No sleep or forced success substitutes for an actual native/PE observation.
- */
+
+
+
+
 static BOOL pump_to_next_poll(struct client *client, const struct deadline *deadline)
 {
     LONGLONG now, target, interval = client->frequency / 50;
@@ -190,7 +190,7 @@ static BOOL pump_to_next_poll(struct client *client, const struct deadline *dead
         }
         if (!within(deadline, &now)) return FALSE;
         if (now >= target) return TRUE;
-        /* Floating point affects only wait length, never deadline acceptance. */
+
         milliseconds = (double)(target - now) * 1000.0 / (double)client->frequency;
         timeout = milliseconds > 20.0 ? 20 : (DWORD)milliseconds;
         result = MsgWaitForMultipleObjectsEx(0, NULL, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
@@ -276,22 +276,22 @@ int main(void)
     ok = QueryPerformanceFrequency(&frequency) && frequency.QuadPart > 0 &&
          frequency.QuadPart <= LLONG_MAX / 3;
     if (ok) client.frequency = frequency.QuadPart;
-    if (!check(&client, ok, "monotonic-clock")) goto done;                         /* 1 */
+    if (!check(&client, ok, "monotonic-clock")) goto done;
 
     window_class.lpfnWndProc = window_proc;
     window_class.hInstance = instance;
     window_class.lpszClassName = class_name;
     atom = RegisterClassW(&window_class);
-    if (!check(&client, atom != 0, "register-window-class")) goto done;           /* 2 */
+    if (!check(&client, atom != 0, "register-window-class")) goto done;
     client.root = CreateWindowExW(0, class_name, L"Cider retirement fence",
                                 WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                                 CW_USEDEFAULT, CW_USEDEFAULT, 480, 320,
                                 NULL, NULL, instance, NULL);
-    if (!check(&client, client.root != NULL, "create-root")) goto done;           /* 3 */
+    if (!check(&client, client.root != NULL, "create-root")) goto done;
     client.child = CreateWindowExW(0, class_name, L"Retirement child",
                                  WS_CHILD | WS_VISIBLE | WS_BORDER,
                                  20, 20, 240, 160, client.root, NULL, instance, NULL);
-    if (!check(&client, client.child != NULL, "create-bordered-child")) goto done; /* 4 */
+    if (!check(&client, client.child != NULL, "create-bordered-child")) goto done;
     root_tid = GetWindowThreadProcessId(client.root, &root_pid);
     child_tid = GetWindowThreadProcessId(client.child, &child_pid);
     ok = root_tid == GetCurrentThreadId() && child_tid == GetCurrentThreadId() &&
@@ -299,64 +299,64 @@ int main(void)
          GetParent(client.child) == client.root &&
          (GetWindowLongPtrW(client.child, GWL_STYLE) & (WS_CHILD | WS_BORDER)) ==
          (WS_CHILD | WS_BORDER);
-    if (!check(&client, ok, "actual-same-process-window-topology")) goto done;     /* 5 */
+    if (!check(&client, ok, "actual-same-process-window-topology")) goto done;
 
     module = LoadLibraryW(L"winemac.drv");
-    if (!check(&client, module != NULL, "load-winemac-driver")) goto done;         /* 6 */
+    if (!check(&client, module != NULL, "load-winemac-driver")) goto done;
     client.invoke = (retirement_fixture_fn)(uintptr_t)GetProcAddress(module, "cider_retirement_fixture");
-    if (!check(&client, client.invoke != NULL, "resolve-private-export")) goto done; /* 7 */
+    if (!check(&client, client.invoke != NULL, "resolve-private-export")) goto done;
 
     deadline = new_deadline(&client);
     ok = operation(&client, RETIREMENT_FIXTURE_SETUP, &deadline, FALSE);
-    if (!check(&client, ok, "setup-operation")) goto done;                        /* 8 */
+    if (!check(&client, ok, "setup-operation")) goto done;
     ok = client.frame.context_id != 0 && client.frame.lease >= MINIMUM_ID &&
          client.frame.ticket >= MINIMUM_ID && client.frame.model_found == 1;
     ok = within(&deadline, NULL) && ok;
-    if (!check(&client, ok, "real-context-high-lease-ticket-model")) goto done;    /* 9 */
+    if (!check(&client, ok, "real-context-high-lease-ticket-model")) goto done;
 
-    /* Start before real STOP submission; logging/dispatch never extends it. */
+
     deadline = new_deadline(&client);
     ok = operation(&client, RETIREMENT_FIXTURE_REVOKE_HELD, &deadline, FALSE);
-    if (!check(&client, ok, "revoke-held-operation")) goto done;                  /* 10 */
+    if (!check(&client, ok, "revoke-held-operation")) goto done;
     ok = poll_completion(&client, &deadline);
-    if (!check(&client, ok, "completion-seen-with-model-held-within-3s")) goto done; /* 11 */
+    if (!check(&client, ok, "completion-seen-with-model-held-within-3s")) goto done;
 
     client.primary_in_time = within(&deadline, NULL);
     client.primary = client.frame;
     client.primary_observed = TRUE;
     client.primary_check = client.checks + 1;
-    /* The only compound primary. Continue removal/cleanup even on its failure.
-     * The controlled negative should finish 20 checks with only CHECK 12 false.
-     */
+
+
+
     ok = client.primary.pending == 1 && client.primary.watched == 1 &&
          client.primary.finalized == 0 && client.primary.model_found == 1 &&
          client.primary.retirement_total == 1;
-    /* Check time unconditionally, including when the negative tuple is false. */
+
     client.primary_in_time = within(&deadline, NULL) && client.primary_in_time;
-    check(&client, ok && client.primary_in_time, "held-retirement-fence-primary"); /* 12 */
+    check(&client, ok && client.primary_in_time, "held-retirement-fence-primary");
 
     deadline = new_deadline(&client);
     ok = operation(&client, RETIREMENT_FIXTURE_SUBMIT_HELD, &deadline, FALSE);
-    if (!check(&client, ok, "submit-held-operation")) goto done;                  /* 13 */
+    if (!check(&client, ok, "submit-held-operation")) goto done;
     ok = poll_detached(&client, &deadline);
-    check(&client, ok, "model-retirement-and-pe-owners-drained-within-3s");        /* 14 */
+    check(&client, ok, "model-retirement-and-pe-owners-drained-within-3s");
 
 done:
-    /* A fresh cleanup budget is independent of failed readiness/removal. Native
-     * CLEANUP owns partial setup and any still-held retirement; no setup/revoke/
-     * submit mutation is replayed here. Counts may drain after context release.
-     */
+
+
+
+
     if (client.invoke) client.cleanup_complete = cleanup(&client);
-    check(&client, client.cleanup_attempted && client.cleanup_complete, "cleanup-within-3s"); /* 15 */
+    check(&client, client.cleanup_attempted && client.cleanup_complete, "cleanup-within-3s");
     ok = !client.child || DestroyWindow(client.child);
-    check(&client, ok, "destroy-child-after-cleanup");                            /* 16 */
+    check(&client, ok, "destroy-child-after-cleanup");
     ok = !client.root || DestroyWindow(client.root);
-    check(&client, ok, "destroy-root-after-cleanup");                             /* 17 */
+    check(&client, ok, "destroy-root-after-cleanup");
     ok = !module || FreeLibrary(module);
-    check(&client, ok, "release-driver-module");                                 /* 18 */
+    check(&client, ok, "release-driver-module");
     ok = !atom || UnregisterClassW(class_name, instance);
-    check(&client, ok, "unregister-window-class");                               /* 19 */
-    check(&client, !client.output_failed, "json-output-healthy");                 /* 20 */
+    check(&client, ok, "unregister-window-class");
+    check(&client, !client.output_failed, "json-output-healthy");
 
     emit(&client, "{\"type\":\"retirement-fence\",\"event\":\"summary\","
                   "\"cases\":1,\"pointer_bits\":%u,\"expected_checks\":%u,"

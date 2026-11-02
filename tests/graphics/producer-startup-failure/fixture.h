@@ -40,16 +40,16 @@ enum producer_startup_flag
     PRODUCER_STARTUP_RETRY_UNDER_CLEAR_PIN = 0x20000u
 };
 
-/* Private synchronous slot7/count8 ABI. PE wrapper returns the actual Native
- * NTSTATUS and fills pe_watches/pe_timers with actual live-owner counts AFTER
- * MACDRV_CALL(producer_startup_failure_fixture,...). It must not drive cleanup
- * or turn SNAPSHOT into a cleanup operation. RUN's acquire_error and
- * returned_lease are the actual ordinary acquisition result; status describes
- * the fixture operation. Only an explicitly non-acting CLEAR may return
- * ERROR_IO_PENDING. last_close is meaningful only with LAST_CLOSE_VALID;
- * query_status/set_status require their corresponding ATTEMPTED flags.
- * No native pointer or raw owned handle crosses this frame.
- */
+
+
+
+
+
+
+
+
+
+
 struct producer_startup_failure_fixture
 {
     uint32_t size, version, operation, status;
@@ -63,11 +63,11 @@ _Static_assert(sizeof(struct producer_startup_failure_fixture) == 96, "startup f
 _Static_assert(offsetof(struct producer_startup_failure_fixture, owner_id) == 32, "startup owner offset");
 _Static_assert(offsetof(struct producer_startup_failure_fixture, pe_watches) == 72, "startup PE offset");
 
-/* Byte-identical layout to existing read-only transport probe v2, slot6.
- * cleanup_pins is the existing PE timer-owner field; frame.cleanup separately
- * counts the Native producer/setup cleanup FIFOs. This declaration avoids a
- * new probe.h dependency or a change to the existing diagnostic operation.
- */
+
+
+
+
+
 struct producer_startup_owner_probe
 {
     uint32_t size, version, roots, producers, watch_pins, hosts, pe_watches, cleanup_pins;

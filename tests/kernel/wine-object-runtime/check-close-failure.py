@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the exact dispatch_close body; only IRP allocation/dispatch are mocked."""
+PROGRAM_DESCRIPTION = """Exercise the exact dispatch_close body; only IRP allocation/dispatch are mocked."""
 import argparse
 import hashlib
 import json
@@ -71,7 +71,7 @@ def extract(path):
         raise RuntimeError('exact dispatch_close definition missing')
     return match.group()
 
-args = argparse.ArgumentParser(description=__doc__)
+args = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
 args.add_argument('--source', type=Path, required=True)
 args.add_argument('--old-source', type=Path, required=True)
 args.add_argument('--report', type=Path, required=True)

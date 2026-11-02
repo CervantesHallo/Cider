@@ -1,7 +1,7 @@
 import Foundation
 
-/// Decoder for the candidate wine-exit-status collector, not a process-tree cleanup
-/// receipt, verified binary provenance, or permission to launch a gated program.
+
+
 public struct WindowsExitStatus: Decodable, Sendable {
     public enum Phase: String, Decodable, Sendable {
         case captured
@@ -30,16 +30,16 @@ public struct WindowsExitStatus: Decodable, Sendable {
         }
     }
 
-    /// Available only after a complete normal capture; timeout/partial/query failure
-    /// cannot turn a late observed zero exit into installation success.
+
+
     public var capturedWindowsExitCode: UInt32? {
         guard schema == "cider.windows-exit-status/v1", cleanupScope == "primary-process-only",
               phase == .captured, win32Error == 0, childCreated, primaryTerminated, childPID != 0 else { return nil }
         return exitCode
     }
 
-    /// MSI-specific classification of the complete DWORD. Do not apply to an arbitrary EXE.
-    /// Requires separate installation detection and, where indicated, reboot handling.
+
+
     public var msiDisposition: MSIDisposition? {
         guard let code = capturedWindowsExitCode else { return nil }
         switch code {

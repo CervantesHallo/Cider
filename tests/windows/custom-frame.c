@@ -1,8 +1,8 @@
-/* Independent Win32 fixture for L5. No launcher/game dependencies.
- * Keeps WS_CAPTION while replacing WM_NCCALCSIZE, as permitted by Win32.
- * Build with x86_64-w64-mingw32-gcc custom-frame.c -o custom-frame.exe -lgdi32
- * Run in an isolated 64-bit bottle. It closes itself after 45 seconds.
- */
+
+
+
+
+
 #include <windows.h>
 #include <stdio.h>
 

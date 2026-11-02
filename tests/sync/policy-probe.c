@@ -1,4 +1,4 @@
-/* Benign negative child-launch fixture: never point this at an installed game. */
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>

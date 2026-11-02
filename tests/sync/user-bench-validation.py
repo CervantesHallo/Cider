@@ -1,4 +1,4 @@
-"""Validate complete raw U-group receipts; never infer benchmark gates here."""
+
 from collections import Counter
 import math
 

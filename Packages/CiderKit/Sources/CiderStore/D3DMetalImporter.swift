@@ -1,9 +1,9 @@
 import CiderCore
 import Foundation
 
-/// Imports Apple's D3DMetal from a Game Porting Toolkit download the user provides (docs/plan/04 §7.1, ADR-006).
-/// D3DMetal is never committed or bundled with Cider: files are copied unmodified into
-/// `Components/d3dmetal/<version>/`, with their signature checked and a per-file hash list written.
+
+
+
 public struct D3DMetalImporter: Sendable {
     public let paths: CiderPaths
     public init(paths: CiderPaths) { self.paths = paths }
@@ -12,14 +12,14 @@ public struct D3DMetalImporter: Sendable {
 
     public struct Imported: Codable, Sendable, Equatable {
         public var schemaVersion: Int
-        public var kind: String                    // "d3dmetal"
+        public var kind: String
         public var version: String
         public var importedAt: String
-        public var source: String                  // file name of the DMG or folder
+        public var source: String
         public var codesignValid: Bool
         public var codesignAuthority: [String]
         public var archs: [String]
-        public var license: String?                // relative path of License.rtf, if the package has one
+        public var license: String?
         public var modified: Bool
     }
 
@@ -34,7 +34,7 @@ public struct D3DMetalImporter: Sendable {
         }
     }
 
-    /// Imported versions, newest first.
+
     public func installed() -> [(version: String, directory: URL, info: Imported)] {
         let fm = FileManager.default
         return ((try? fm.contentsOfDirectory(atPath: root.path)) ?? []).compactMap { name in
@@ -45,8 +45,8 @@ public struct D3DMetalImporter: Sendable {
         .sorted { $0.version.compare($1.version, options: .numeric) == .orderedDescending }
     }
 
-    /// Imports from a GPTK `.dmg` (nested evaluation-environment DMGs are followed) or a folder containing
-    /// `redist/lib` (or `lib`) with `external/libd3dshared.dylib`.
+
+
     @discardableResult
     public func importPackage(at url: URL) throws -> Imported {
         var mounts: [URL] = []
@@ -54,7 +54,7 @@ public struct D3DMetalImporter: Sendable {
         var searchRoots = [url]
         if url.pathExtension.lowercased() == "dmg" {
             let m = try attach(url); mounts.append(m); searchRoots = [m]
-            // GPTK wraps the evaluation environment in a second DMG.
+
             if let inner = findFiles(in: m, maxDepth: 3, where: { $0.pathExtension.lowercased() == "dmg" }).first {
                 let m2 = try attach(inner); mounts.append(m2); searchRoots.append(m2)
             }
@@ -64,7 +64,7 @@ public struct D3DMetalImporter: Sendable {
                              license: searchRoots.lazy.compactMap { self.findFiles(in: $0, maxDepth: 4, where: { $0.lastPathComponent == "License.rtf" }).first }.first)
     }
 
-    /// `lib` is the directory holding `external/` and `wine/`.
+
     func importLib(_ lib: URL, sourceName: String, license: URL?) throws -> Imported {
         let fm = FileManager.default
         let framework = lib.appendingPathComponent("external/D3DMetal.framework")
@@ -74,8 +74,8 @@ public struct D3DMetalImporter: Sendable {
         let destination = root.appendingPathComponent(version, isDirectory: true)
         if fm.fileExists(atPath: destination.path) { throw ImportError.alreadyImported(version) }
 
-        // Signature and architecture are recorded, not enforced, until the first real import fixes the
-        // requirement (docs/plan/04 open question: `anchor apple` vs `anchor apple generic` + Team ID).
+
+
         let verify = (try? Command.run("/usr/bin/codesign", ["--verify", "--strict", framework.path])) != nil
         let details = (try? Command.run("/usr/bin/codesign", ["-dvv", framework.path])) ?? ""
         let authority = details.split(separator: "\n").filter { $0.hasPrefix("Authority=") }.map { String($0.dropFirst(10)) }

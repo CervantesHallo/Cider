@@ -165,10 +165,10 @@ struct EnvironmentView: View {
     }
 }
 
-/// App directory (docs/plan/05 §15 rows 1–3): recipes with one-click install into a chosen or a new bottle.
+
 struct RecipeCatalog: View {
     @Environment(AppModel.self) private var model
-    @State private var target: [String: String] = [:]      // recipe id → bottle id ("" = new bottle)
+    @State private var target: [String: String] = [:]
 
     var body: some View {
         let recipes = model.compat.recipes.values.sorted { ($0.kind == .launcher ? 0 : 1, $0.id) < ($1.kind == .launcher ? 0 : 1, $1.id) }
@@ -212,13 +212,13 @@ struct RecipeCatalog: View {
         }
     }
 
-    /// Launchers get their own bottle by default; components go into the first bottle.
+
     private func defaultTarget(_ recipe: Recipe) -> String {
         recipe.kind == .component ? (model.bottles.first?.config.id ?? "") : ""
     }
 }
 
-/// D3DMetal (DirectX 12) comes only from Apple's Game Porting Toolkit, imported by the user (ADR-006).
+
 struct D3DMetalCard: View {
     @Environment(AppModel.self) private var model
     @State private var picking = false

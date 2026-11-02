@@ -1,9 +1,9 @@
 import Foundation
 
-/// Extracts the application icon from a Windows PE file (.exe/.dll) as an .ico byte stream.
-///
-/// Walks the resource directory (types RT_GROUP_ICON = 14 and RT_ICON = 3), takes the first icon group — the one
-/// Explorer shows for the file — and reassembles its images into an ICO container that ImageIO can decode.
+
+
+
+
 public enum PEIcon {
     public static func icoData(fromFileAt url: URL) -> Data? {
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
@@ -29,13 +29,13 @@ public enum PEIcon {
         }
         guard !entries.isEmpty else { return nil }
 
-        // ICONDIR + ICONDIRENTRY[] (16 bytes: the 12-byte header, then a 4-byte file offset) + images.
+
         var ico = Data()
         ico.append(le16(0)); ico.append(le16(1)); ico.append(le16(UInt16(entries.count)))
         var offset = 6 + 16 * entries.count
         for e in entries {
             var header = e.header
-            header.replaceSubrange(8..<12, with: le32(UInt32(e.image.count)))  // dwBytesInRes from the real size
+            header.replaceSubrange(8..<12, with: le32(UInt32(e.image.count)))
             ico.append(header)
             ico.append(le32(UInt32(offset)))
             offset += e.image.count
@@ -48,7 +48,7 @@ public enum PEIcon {
     static func le32(_ v: UInt32) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
 }
 
-/// Minimal little-endian reader over a byte buffer with bounds checks.
+
 struct ByteReader {
     let data: Data
     init(_ data: Data) { self.data = data }
@@ -70,7 +70,7 @@ struct ByteReader {
     }
 }
 
-/// Just enough PE parsing to reach the resource section.
+
 struct PEImage {
     let bytes: ByteReader
     let sections: [(virtualAddress: UInt32, virtualSize: UInt32, rawOffset: UInt32, rawSize: UInt32)]
@@ -105,7 +105,7 @@ struct PEImage {
 
     struct Entry {
         let id: UInt32?
-        /// Offset (relative to the resource section start) of a subdirectory, or nil for a data leaf.
+
         let directoryOffset: Int?
         let dataEntryOffset: Int?
     }
@@ -125,14 +125,14 @@ struct PEImage {
         }
     }
 
-    /// Second-level entries (names/ids) under a resource type.
+
     func resourceEntries(type: UInt32, in root: Int) -> [Entry] {
         guard let typeEntry = entries(directoryAt: root, root: root).first(where: { $0.id == type }),
               let dir = typeEntry.directoryOffset else { return [] }
         return entries(directoryAt: dir, root: root)
     }
 
-    /// Follows subdirectories (typically the language level) to the first data leaf and returns its bytes.
+
     func firstLeafData(of entry: Entry, depth: Int = 0) -> Data? {
         guard depth < 4 else { return nil }
         if let leaf = entry.dataEntryOffset {

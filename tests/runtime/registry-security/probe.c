@@ -1,4 +1,4 @@
-/* A/W, new/existing, recursive/trailing and view routing for 0018. Own HKCU nonce only. */
+
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>

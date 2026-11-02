@@ -15,7 +15,7 @@ public final class RPCClient: @unchecked Sendable {
         guard value.version == RPCWire.version, value.root == location.root else { throw RPCFailure("Cider命令通道版本或资料目录不匹配。") }
         return value
     }
-    /// Once sent, a disconnect is unknown outcome. Never retry or fall back to local execution.
+
     public func execute(_ request: RPCRequest, output: @escaping @Sendable (Data, Bool) throws -> Void) throws -> RPCResponse {
         try request.validate(root: location.root)
         let console = ClientConsole(id: request.id, output: output)
@@ -32,8 +32,8 @@ public final class RPCClient: @unchecked Sendable {
         guard response.version == RPCWire.version, response.id == request.id,
               ["completed", "rejected", "unknown"].contains(response.state) else { throw RPCFailure("Cider命令结果无效，未重试。") }
         var actual = response
-        // A producer explicitly ending its stream may reply while a sink is still
-        // blocked. Its incomplete result must not wait on the sink's output lock.
+
+
         if !actual.outputIncomplete && console.failed { actual.outputIncomplete = true }
         return actual
     }
@@ -67,8 +67,8 @@ private final class ClientConsole: NSObject, RPCConsoleProtocol, @unchecked Send
         let schedule = !draining
         if schedule { draining = true }
         lock.unlock()
-        // XPC replies share a delivery queue with exported methods. Never block it
-        // on a terminal/pipe write; the ACK still waits for actual consumption.
+
+
         if schedule { writer.async { self.drain() } }
     }
     private func drain() {

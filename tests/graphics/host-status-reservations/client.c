@@ -4,8 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Metadata/NT-page qualification only. Context1 is deliberately never imported;
- * this is not a CAContext, renderer, cross-process or gameplay test. */
+
+
 static unsigned checks, failures;
 static int output_failed;
 static HWND root;
@@ -88,7 +88,7 @@ static BOOL read_safe(struct macdrv_status_cell *cell, const char *label)
             return snapshot.safe == 1 && !snapshot.values_valid;
         if (result != MACDRV_STATUS_READ_SNAPSHOT && result != MACDRV_STATUS_READ_RETRY &&
             result != MACDRV_STATUS_READ_EXHAUSTED) return FALSE;
-        Sleep(5); /* pacing only; no USER/Native recovery request */
+        Sleep(5);
     }
 }
 
@@ -121,53 +121,53 @@ int main(int argc,char **argv)
     UINT64 ticket_a=0,ticket_b=0;ATOM atom=0;NTSTATUS status;
     BOOL cleanup=TRUE,ok;
     (void)argv;
-    if(!check(argc==1,"no-options"))goto done; /*1*/
-    if(!check(QueryPerformanceFrequency(&f)&&f.QuadPart>0&&f.QuadPart<INT64_MAX/4,"clock"))goto done; /*2*/
+    if(!check(argc==1,"no-options"))goto done;
+    if(!check(QueryPerformanceFrequency(&f)&&f.QuadPart>0&&f.QuadPart<INT64_MAX/4,"clock"))goto done;
     frequency=f.QuadPart;wc.lpfnWndProc=DefWindowProcW;wc.hInstance=GetModuleHandleW(NULL);wc.lpszClassName=name;
-    atom=RegisterClassW(&wc);if(!check(atom!=0,"register-root"))goto done; /*3*/
+    atom=RegisterClassW(&wc);if(!check(atom!=0,"register-root"))goto done;
     root=CreateWindowW(name,L"Cider same-lease reservations",WS_OVERLAPPEDWINDOW|WS_VISIBLE,20,20,320,240,NULL,NULL,wc.hInstance,NULL);
-    if(!check(root!=NULL,"real-root"))goto done; /*4*/
+    if(!check(root!=NULL,"real-root"))goto done;
     ok=GetProcessTimes(GetCurrentProcess(),&created,&exited,&kernel,&user)&&ProcessIdToSessionId(GetCurrentProcessId(),&session_id);
     if(ok)birth=(UINT64)created.dwLowDateTime|((UINT64)created.dwHighDateTime<<32);
-    if(!check(ok&&birth,"actual-birth-session"))goto done; /*5*/
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_QUERY_ROOT,0,0,0)&&!packet.status&&packet.root_epoch,"actual-root-query"))goto done; /*6*/
+    if(!check(ok&&birth,"actual-birth-session"))goto done;
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_QUERY_ROOT,0,0,0)&&!packet.status&&packet.root_epoch,"actual-root-query"))goto done;
     epoch=packet.root_epoch;
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_ACQUIRE_PRODUCER,0,0,0)&&!packet.status&&packet.lease_id,"actual-v2-lease"))goto done; /*7*/
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_ACQUIRE_PRODUCER,0,0,0)&&!packet.status&&packet.lease_id,"actual-v2-lease"))goto done;
     lease=packet.lease_id;
     id.kind=MACDRV_STATUS_PRODUCER;id.root_pid=id.producer_pid=GetCurrentProcessId();
     id.root_birth=id.producer_birth=birth;id.root_epoch=epoch;id.generation=UINT64_C(1)<<33;id.lease=lease;id.session_id=session_id;
     status=macdrv_status_cell_open(&id,&producer);
-    if(!check(!status&&producer,"real-producer-ro"))goto done; /*8*/
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_PREPARE_HOST,(UINT64_C(1)<<33)+11,0,1)&&!packet.status&&packet.host_ticket,"reserve-a-never-import"))goto done; /*9*/
+    if(!check(!status&&producer,"real-producer-ro"))goto done;
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_PREPARE_HOST,(UINT64_C(1)<<33)+11,0,1)&&!packet.status&&packet.host_ticket,"reserve-a-never-import"))goto done;
     ticket_a=packet.host_ticket;id.kind=MACDRV_STATUS_HOST;id.ticket=ticket_a;id.context_id=1;
     status=macdrv_status_cell_open(&id,&a);
-    if(!check(!status&&a,"real-ro-a"))goto done; /*10*/
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_PREPARE_HOST,(UINT64_C(1)<<33)+12,0,1)&&!packet.status&&packet.host_ticket,"reserve-b-same-context-metadata"))goto done; /*11*/
+    if(!check(!status&&a,"real-ro-a"))goto done;
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_PREPARE_HOST,(UINT64_C(1)<<33)+12,0,1)&&!packet.status&&packet.host_ticket,"reserve-b-same-context-metadata"))goto done;
     ticket_b=packet.host_ticket;
-    if(!check(ticket_b!=ticket_a&&ticket_b>ticket_a,"distinct-nonreused-ticket-authority"))goto done; /*12*/
+    if(!check(ticket_b!=ticket_a&&ticket_b>ticket_a,"distinct-nonreused-ticket-authority"))goto done;
     id.ticket=ticket_b;status=macdrv_status_cell_open(&id,&b);
-    if(!check(!status&&b,"real-ro-b"))goto done; /*13*/
-    if(!check(read_active(a,"a-before-cancel",ticket_a)&&read_active(b,"b-before-cancel",ticket_b),"two-independent-live-pages"))goto done; /*14*/
+    if(!check(!status&&b,"real-ro-b"))goto done;
+    if(!check(read_active(a,"a-before-cancel",ticket_a)&&read_active(b,"b-before-cancel",ticket_b),"two-independent-live-pages"))goto done;
     if(!check(send_packet(&packet,2,MACDRV_REMOTE_CANCEL_HOST,(UINT64_C(1)<<33)+13,ticket_a,0)&&
-        (!packet.status||packet.status==ERROR_IO_PENDING),"cancel-only-a"))goto done; /*15*/
-    if(!check(read_safe(a,"a-terminal"),"actual-a-safe"))goto done; /*16*/
-    if(!check(read_active(b,"b-after-a-safe",ticket_b),"a-safe-does-not-complete-b"))goto done; /*17*/
-    if(!check(read_active(producer,"producer-still-active",0),"individual-safe-not-whole-producer-safe"))goto done; /*18*/
+        (!packet.status||packet.status==ERROR_IO_PENDING),"cancel-only-a"))goto done;
+    if(!check(read_safe(a,"a-terminal"),"actual-a-safe"))goto done;
+    if(!check(read_active(b,"b-after-a-safe",ticket_b),"a-safe-does-not-complete-b"))goto done;
+    if(!check(read_active(producer,"producer-still-active",0),"individual-safe-not-whole-producer-safe"))goto done;
     if(!check(send_packet(&packet,2,MACDRV_REMOTE_INSTALL_PREPARED_HOST,(UINT64_C(1)<<33)+14,ticket_a,0)&&
-        packet.status==ERROR_INVALID_HANDLE,"cancelled-a-cannot-resurrect"))goto done; /*19*/
-    if(!check(read_active(b,"b-after-a-rejected-install",ticket_b),"b-remains-independent"))goto done; /*20*/
+        packet.status==ERROR_INVALID_HANDLE,"cancelled-a-cannot-resurrect"))goto done;
+    if(!check(read_active(b,"b-after-a-rejected-install",ticket_b),"b-remains-independent"))goto done;
     if(!check(send_packet(&packet,2,MACDRV_REMOTE_RELEASE_PRODUCER,(UINT64_C(1)<<33)+16,0,0)&&
-        (!packet.status||packet.status==ERROR_IO_PENDING),"release-producer-collects-outstanding-b"))goto done; /*21*/
-    if(!check(read_safe(b,"b-terminal"),"actual-b-safe-after-lease-release"))goto done; /*22*/
-    if(!check(read_safe(producer,"producer-terminal"),"whole-producer-safe-after-b"))goto done; /*23*/
-    if(!check(read_safe(a,"a-view-outlives-writer"),"a-terminal-view-retained"))goto done; /*24*/
-    if(!check(!macdrv_status_cell_close(&a)&&!a,"close-a-reader"))goto done; /*25*/
-    if(!check(!macdrv_status_cell_close(&b)&&!b,"close-b-reader"))goto done; /*26*/
-    if(!check(!macdrv_status_cell_close(&producer)&&!producer,"close-producer-reader"))goto done; /*27*/
+        (!packet.status||packet.status==ERROR_IO_PENDING),"release-producer-collects-outstanding-b"))goto done;
+    if(!check(read_safe(b,"b-terminal"),"actual-b-safe-after-lease-release"))goto done;
+    if(!check(read_safe(producer,"producer-terminal"),"whole-producer-safe-after-b"))goto done;
+    if(!check(read_safe(a,"a-view-outlives-writer"),"a-terminal-view-retained"))goto done;
+    if(!check(!macdrv_status_cell_close(&a)&&!a,"close-a-reader"))goto done;
+    if(!check(!macdrv_status_cell_close(&b)&&!b,"close-b-reader"))goto done;
+    if(!check(!macdrv_status_cell_close(&producer)&&!producer,"close-producer-reader"))goto done;
     if(!check(DestroyWindow(root),"destroy-root"))goto done;
-    root=NULL; /*28*/
+    root=NULL;
     if(!check(UnregisterClassW(name,wc.hInstance),"unregister-root"))goto done;
-    atom=0; /*29*/
+    atom=0;
 done:
     if(a&&macdrv_status_cell_close(&a))cleanup=FALSE;
     if(b&&macdrv_status_cell_close(&b))cleanup=FALSE;

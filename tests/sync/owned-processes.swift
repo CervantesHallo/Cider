@@ -1,5 +1,5 @@
-// Native observation/cleanup through Cider's existing prefix and kernel identity checks.
-// This helper never spawns Wine and cannot act outside its owned acceptance home.
+
+
 import CiderBottle
 import CiderCore
 import CiderRuntime
@@ -13,8 +13,8 @@ let owner = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendi
 guard root.lastPathComponent.hasPrefix("waitall-mac-"), owner["root"] as? String == root.path else { exit(65) }
 var hostShutdown: [String: Any] = [:]
 if arguments[1] == "stop-runtime" {
-    // Reap the only spawner before draining Wine. A disconnected CLI and an
-    // empty Wine snapshot cannot rule out a GUI request paused before spawn.
+
+
     let bundle = root.appendingPathComponent("source/out/Cider.app").resolvingSymlinksInPath()
     guard let identifier = Bundle(url: bundle)?.bundleIdentifier,
           let executable = Bundle(url: bundle)?.executableURL?.resolvingSymlinksInPath(),
@@ -42,8 +42,8 @@ if arguments[1] == "stop-runtime" {
                 unreadableIdentity = true; continue
             }
             guard URL(fileURLWithPath: String(cString: path)).resolvingSymlinksInPath() == executable else { continue }
-            // Recheck the kernel birth after reading the path; stale AppKit
-            // objects must not turn a reused PID into a termination target.
+
+
             guard identity(app.processIdentifier).birth == birth else { unreadableIdentity = true; continue }
             result.append((app, birth))
         }

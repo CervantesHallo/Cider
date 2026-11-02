@@ -10,7 +10,10 @@ import Testing
     @Test func slugKeepsAsciiAndAddsSuffix() {
         let id = Identifiers.make(from: "Steam")
         #expect(id.hasPrefix("steam-"))
-        #expect(id.count == "steam-".count + 4)
+        let suffix = String(id.dropFirst("steam-".count))
+        let uuid = UUID(uuidString: suffix)
+        #expect(uuid != nil)
+        #expect(uuid?.uuidString.lowercased() == suffix)
     }
 
     @Test func nonAsciiNameFallsBack() {
@@ -64,7 +67,7 @@ import Testing
     @Test func multiStringIsHex7UTF16() throws {
         let data = PrefixSetup.regFile([(key: "K", values: [("Tahoma", .multiString(["a,b", "c"]))])])
         let text = try #require(String(data: data.dropFirst(2), encoding: .utf16LittleEndian))
-        // "a,b\0c\0\0" in UTF-16LE
+
         #expect(text.contains(#""Tahoma"=hex(7):61,00,2c,00,62,00,00,00,63,00,00,00,00,00"#))
     }
 

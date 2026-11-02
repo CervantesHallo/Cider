@@ -1,5 +1,5 @@
-/* Additional planned U/S correctness cases. Not a benchmark or Windows oracle.
- * Every owned thread is joined before stack storage/locks are released. */
+
+
 #include "sync-matrix.h"
 #include <inttypes.h>
 #include <stdio.h>
@@ -47,7 +47,7 @@ static BOOL CALLBACK initialize_once(PINIT_ONCE once,PVOID opaque,PVOID *context
     struct group *g=opaque;
     (void)once;
     InterlockedIncrement(&g->once_count);
-    *context=(PVOID)(uintptr_t)0x1000; /* reserved context bits are zero */
+    *context=(PVOID)(uintptr_t)0x1000;
     return TRUE;
 }
 static DWORD WINAPI worker(void *opaque)
@@ -87,7 +87,7 @@ static DWORD WINAPI worker(void *opaque)
                 {
                     error=GetLastError();
                     if(error!=ERROR_TIMEOUT){g->abort=1;break;}
-                    /* Recheck predicate even on timeout/spurious/stolen wake. */
+
                 }
             }
             if(g->abort)

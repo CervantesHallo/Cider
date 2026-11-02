@@ -1,4 +1,4 @@
-/* DIAGNOSTIC ONLY: model-state observation, not screen/compositor pixels. */
+
 void macdrv_fixture_snapshot(WineWindow *window, unsigned int context_id, struct coordinator_snapshot *out)
 {
     memset(out, 0, sizeof(*out));

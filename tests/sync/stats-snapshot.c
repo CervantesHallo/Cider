@@ -1,4 +1,4 @@
-/* Read the actual server-published pump counters; no simulated occupancy. */
+
 #define _DARWIN_C_SOURCE
 #include <stddef.h>
 #include <inttypes.h>
@@ -30,7 +30,7 @@ int main(int argc,char **argv)
     }
     else if(argc!=2)return 64;
 #ifndef MSYNC_COORD_HINT_BUCKETS
-    if(hint_index)return 64; /* unavailable layout is never reported as zero */
+    if(hint_index)return 64;
 #endif
     fd=open(argv[1],O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
     if(fd<0 || fstat(fd,&st) || !S_ISREG(st.st_mode) || st.st_uid!=getuid() ||
@@ -89,8 +89,8 @@ int main(int argc,char **argv)
             if(hint_index)
                 selected=__atomic_load_n(&hints[hint_index&(MSYNC_COORD_HINT_BUCKETS-1)],__ATOMIC_SEQ_CST);
             if (munmap(hints, MSYNC_COORD_HINT_BUCKETS * sizeof(*hints))) return 70;
-            /* Concurrent buckets are not a coherent global waiter snapshot;
-             * collisions and process death can leave conservative overcounts. */
+
+
             length = snprintf(hint_fields, sizeof(hint_fields),
                 ",\"eventHintsAvailable\":true,\"eventHintSnapshotCoherent\":false,"
                 "\"eventHintNonstickySum\":%" PRIu64 ",\"eventHintNonzeroBuckets\":%u,"

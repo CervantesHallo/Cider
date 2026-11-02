@@ -12,8 +12,8 @@ struct CaptureFailure: Error, CustomStringConvertible {
     init(_ description: String) { self.description = description }
 }
 
-// Open every component relative to a held directory. No pathname read/write
-// follows a later symlink substitution. Parent enforces a25s process watchdog.
+
+
 final class PinnedParent {
     let fd: Int32
     let leaf: String
@@ -50,8 +50,8 @@ func exactRead(_ fd: Int32, count: Int) throws -> Data {
     return Data(buffer.prefix(count))
 }
 
-// Candidate only: do not run until the user explicitly selects this native
-// window-capture method. Never request new screen permissions in this tool.
+
+
 @main struct HostCapture {
     @MainActor static func main() async {
         do { try await capture() }
@@ -62,7 +62,7 @@ func exactRead(_ fd: Int32, count: Int) throws -> Data {
         }
     }
     @MainActor static func capture() async throws {
-        _ = NSApplication.shared // Establish AppKit/WindowServer connection on MainActor; no windows or activation.
+        _ = NSApplication.shared
         let args = CommandLine.arguments
         guard args.count == 5, args[1] == "--app" else {
             throw CaptureFailure("usage: capture --app PRIVATE_ENGINE_DIRECTORY READY_FILE OUTPUT.png")
@@ -169,7 +169,7 @@ func exactRead(_ fd: Int32, count: Int) throws -> Data {
             throw CaptureFailure("test window owner disappeared during capture")
         }
         guard try executable(processID) == nativeExecutable,try birth(processID)==requestedBirth else { throw CaptureFailure("native owner executable changed") }
-        try readyValid() // after the final awaited query
+        try readyValid()
         let bytes = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(bytes, UTType.png.identifier as CFString, 1, nil) else {
             throw CaptureFailure("PNG destination failed")
@@ -177,7 +177,7 @@ func exactRead(_ fd: Int32, count: Int) throws -> Data {
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw CaptureFailure("PNG encoding failed") }
         let png = bytes as Data
-        try readyValid() // final check immediately before exclusive descriptor-relative commit
+        try readyValid()
         let outputFD = openat(outputParent.fd, outputParent.leaf, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard outputFD >= 0 else { throw CaptureFailure("exclusive pinned PNG create failed") }
         defer { close(outputFD) }

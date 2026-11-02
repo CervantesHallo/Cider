@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the unintegrated NT-section fixture; never launches Wine or downloads tools."""
+PROGRAM_DESCRIPTION = """Build the unintegrated NT-section fixture; never launches Wine or downloads tools."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import subprocess
 
-parser = argparse.ArgumentParser(description=__doc__)
+parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
 parser.add_argument('--wine-source', type=Path, required=True,
                     help='private Wine 11.18 source with the typed remote packet header')
 parser.add_argument('--cc32', type=Path, required=True)

@@ -1,5 +1,5 @@
-/* Exact client getter and cleanup bodies, bounded object/RPC/SEH dependencies.
- * This checks control flow and ownership; it is not Wine SEH/native parity. */
+
+
 #include <assert.h>
 #include <setjmp.h>
 #include <stdint.h>
@@ -156,7 +156,7 @@ int main(void) {
     CHECK(invoke(&kernel_process,&b)==STATUS_OBJECT_TYPE_MISMATCH && !b && h->reference_error==release_status && backend_owned && rpc_releases==1); reset();
     close_status=STATUS_ACCESS_DENIED;
     CHECK(invoke(&kernel_process,&a)==close_status && !a && handles==1 && derefs==1 && !backend_owned);
-    /* A failed close remains unconfirmed, not retried or reported as closed. */
+
     handles=0; reset();
     close_raises=1;
     CHECK(invoke(&kernel_process,&a)==STATUS_INVALID_HANDLE && !a && handles==0 && closes==1 && derefs==1 && !backend_owned); reset();

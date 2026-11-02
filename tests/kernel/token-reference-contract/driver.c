@@ -1,5 +1,5 @@
-/* Own Wine requestors only. No caller-selected PID, handle, address or rights.
- * The matching client refuses native Windows. This is a Wine runtime fixture. */
+
+
 #include <stdarg.h>
 #include "ntstatus.h"
 #define WIN32_NO_STATUS
@@ -97,7 +97,7 @@ static void WINAPI token_worker(PDEVICE_OBJECT device, void *context)
     }
     __ENDTRY
     release_work_token(work);
-    /* Even an early callback exception must unblock the dispatch join. */
+
     KeSetEvent(&work->ready, IO_NO_INCREMENT, FALSE);
     KeSetEvent(&work->completed, IO_NO_INCREMENT, FALSE);
 }
@@ -120,8 +120,8 @@ static void run_concurrent(TOKEN_RESULT *r, PEPROCESS process, ULONG inject_fail
             work[i].item = IoAllocateWorkItem(owned_device);
             CHECK(r, work[i].item != NULL, STATUS_NO_MEMORY);
             if (!work[i].item) break;
-            /* The checked IoQueueWorkItem throws only if submission failed;
-             * normal return transfers item ownership to its callback. */
+
+
             if (inject_failure == 2 && i == 1) {
                 queue_injection_reached = TRUE;
                 RtlRaiseStatus(STATUS_NO_MEMORY);
@@ -142,8 +142,8 @@ static void run_concurrent(TOKEN_RESULT *r, PEPROCESS process, ULONG inject_fail
         else CHECK(r, FALSE, GetExceptionCode());
     }
     __ENDTRY
-    /* Runs after normal submission, allocation failure and queue exception.
-     * Keep this IRP/stack alive until every actually submitted callback exits. */
+
+
     KeSetEvent(&start, IO_NO_INCREMENT, FALSE);
     for (i = 0; i < 2; ++i) {
         if (work[i].submitted) {
@@ -204,8 +204,8 @@ static NTSTATUS WINAPI dispatch(PDEVICE_OBJECT device, PIRP irp)
     if (!a) return complete(irp, STATUS_SUCCESS, sizeof(*r));
     status = token_id(a, &r->target_id);
     CHECK(r, status == STATUS_SUCCESS, status);
-    /* NtCurrentProcess resolves to the actual Wine driver host here. Its
-     * different TokenId detects accidental caller/host substitution. */
+
+
     status = NtOpenProcessToken((HANDLE)(LONG_PTR)-1, TOKEN_QUERY, &handle);
     CHECK(r, status == STATUS_SUCCESS, status);
     if (!status) {
@@ -226,8 +226,8 @@ static NTSTATUS WINAPI dispatch(PDEVICE_OBJECT device, PIRP irp)
         PsDereferencePrimaryToken(b);
         status = token_id(a, &r->held_id);
         CHECK(r, status == STATUS_SUCCESS && same_id(r->target_id, r->held_id), status);
-        /* Cross zero local references while the requestor process still owns
-         * its primary token; reacquisition must adopt the same real object. */
+
+
         PsDereferencePrimaryToken(a);
         a = PsReferencePrimaryToken(IoGetRequestorProcess(irp));
         CHECK(r, a != NULL, STATUS_NO_TOKEN);

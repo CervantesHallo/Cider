@@ -1,5 +1,5 @@
-/* Exact server function bodies are included below; the handle/map allocator
- * dependencies are bounded models, not live Windows objects or access APIs. */
+
+
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -100,7 +100,7 @@ int main(void) {
     CHECK(host_token.obj.refs==1 && !host_token.obj.destroyed);
     req.candidate_ptr=0x400;
     for(i=0;i<12;++i) { second=invoke(req,0); CHECK(second.user_ptr==first.user_ptr && !second.new_owned && token_a.obj.refs==2); }
-    /* Transfer the fixture's retained new-token reference into the process slot. */
+
     target.token=&token_b; release_object(&token_a);
     second=invoke(req,0);
     CHECK(second.user_ptr==0x400 && second.new_owned && token_a.obj.refs==1 && token_b.obj.refs==2);

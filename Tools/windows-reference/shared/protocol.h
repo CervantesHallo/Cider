@@ -1,7 +1,7 @@
-/* Fixed-size, pointer-free protocol for Cider's independent native reference.
- * The sole IOCTL observes the calling thread. It accepts no process IDs,
- * addresses, handles, paths or requested access masks.
- */
+
+
+
+
 #ifndef CIDER_REFERENCE_PROTOCOL_H
 #define CIDER_REFERENCE_PROTOCOL_H
 
@@ -21,7 +21,7 @@ typedef struct CR_REQUEST {
 } CR_REQUEST;
 
 typedef struct CR_SET_OBSERVATION {
-    ULONG mode;                         /* Actual KPROCESSOR_MODE passed. */
+    ULONG mode;
     ULONG control;
     ULONG count;
     ULONG result;

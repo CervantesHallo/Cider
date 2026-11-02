@@ -2,8 +2,8 @@ import CiderCore
 import Darwin
 import Foundation
 
-/// Thin posix_spawn wrapper: own process group, stdin from /dev/null, stdout+stderr appended to a log file,
-/// and no inherited descriptors (POSIX_SPAWN_CLOEXEC_DEFAULT).
+
+
 public enum Spawn {
     public static func launch(
         executable: String,
@@ -61,7 +61,7 @@ public enum Spawn {
         return pointer
     }
 
-    /// Blocks until `pid` exits. Returns the exit code, or 128+signal when killed by a signal.
+
     public static func wait(_ pid: pid_t) -> Int32 {
         var status: Int32 = 0
         while waitpid(pid, &status, 0) == -1 {
@@ -71,8 +71,8 @@ public enum Spawn {
         return signal == 0 ? (status >> 8) & 0xff : 128 + signal
     }
 
-    /// A CLI can abandon observation while its program continues. Only this waiter owns
-    /// waitpid for the child; after detachment a shared nonblocking reaper takes over.
+
+
     public static func wait(_ pid: pid_t, observation: CommandObservation?) throws -> Int32 {
         guard let observation else { return wait(pid) }
         while true {
@@ -94,13 +94,13 @@ public enum Spawn {
         }
     }
 
-    /// Read-only synchronization point for owned-child regression checks. A process
-    /// disappearing from proc_pidinfo alone does not prove waitpid has reaped it.
+
+
     static func isAwaitingDetachedReap(_ pid: pid_t) -> Bool { DetachedChildren.shared.contains(pid) }
 }
 
-/// No blocked thread per abandoned command. The timer exists only while an owned
-/// child still needs reaping; it sends no signals and never waits for unrelated PIDs.
+
+
 private final class DetachedChildren: @unchecked Sendable {
     static let shared = DetachedChildren()
     private let queue = DispatchQueue(label: "org.cider.detached-child-reaper", qos: .utility)

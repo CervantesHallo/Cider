@@ -1,9 +1,9 @@
 #!/bin/bash
-# Add GCC's PE C++ frontend in an independent prefix for Engine R v1.
-# Uses the pinned GCC15.2 archive and mingw CRT from toolchain.sh.
-# Does not replace the proven C toolchains or install a new target C++ runtime;
-# Wine builds its own libc++/C++ABI. Output is adopted only after configure.
-# Usage: engine/pe-cxx-toolchain.sh [i686|x86_64 ...]
+
+
+
+
+
 set -euo pipefail
 
 TASK_TC=${CIDER_TOOLCHAIN:-$HOME/Library/Caches/Cider/toolchain}
@@ -34,9 +34,9 @@ export MACOSX_DEPLOYMENT_TARGET=14.0
 export MAKEINFO=true
 unset CC CXX CFLAGS CXXFLAGS LDFLAGS CPPFLAGS PKG_CONFIG_PATH MAKEFLAGS GCC_EXEC_PREFIX COMPILER_PATH LIBRARY_PATH CPATH CPLUS_INCLUDE_PATH C_INCLUDE_PATH DYLD_LIBRARY_PATH DYLD_FALLBACK_LIBRARY_PATH
 
-# Start with the archive's actual source, not an unbound source/build cache.
-# One source tree serves both independent out-of-tree builds. Compare every
-# archive file on reuse; a stale stamp alone cannot establish source identity.
+
+
+
 if [ ! -e "$TASK_SOURCE" ]; then
     mkdir "$TASK_SOURCE"
     tar -xf "$TASK_ARCHIVE" -C "$TASK_SOURCE" --strip-components 1
@@ -71,8 +71,8 @@ with tarfile.open(sys.argv[1],'r|xz') as archive:
             if path.is_symlink() or not path.is_dir(): raise SystemExit('GCC source directory differs')
         else: raise SystemExit('Unexpected GCC archive member')
 actual={str(path.relative_to(root)) for path in root.rglob('*')}
-# APFS may return decomposed names for NFC archive paths. Reject real extras
-# and normalization collisions, while accepting the same filesystem name.
+
+
 normalized=lambda paths:{unicodedata.normalize('NFC',path) for path in paths}
 actual_names=normalized(actual);expected_names=normalized(expected)
 if len(actual_names)!=len(actual) or len(expected_names)!=len(expected):
@@ -96,7 +96,7 @@ for TASK_ARCH in "${TASK_ARCHS[@]}"; do
     }
     [ ! -L "$TASK_PREFIX" ] && [ ! -L "$TASK_BUILD" ] || { echo 'Refusing linked build destinations' >&2; exit 1; }
     TASK_OLD_HASH=$(shasum -a 256 "$TASK_ORIGINAL/bin/$TASK_TARGET-gcc" | cut -d ' ' -f1)
-    # Only the target CRT/libgcc/binutils are cloned; native build caches are not.
+
     [ -e "$TASK_PREFIX" ] || /bin/cp -cR "$TASK_ORIGINAL" "$TASK_PREFIX"
     mkdir -p "$TASK_BUILD"
     python3 - "$TASK_BUILD" "$TASK_PREFIX" "$TASK_TARGET" "$TASK_GCC_SHA" "$TASK_ORIGINAL" "$SDKROOT" "$TASK_HOST" <<'PY'
@@ -138,7 +138,7 @@ PY
         echo "C++ frontend already built: $TASK_TARGET"
         continue
     fi
-    # Compiler source and native objects are independent of the C-only cache.
+
     export PATH="$TASK_PREFIX/bin:$TASK_HOST/bin:/usr/bin:/bin:/usr/sbin:/sbin"
     (
         cd "$TASK_BUILD"
@@ -151,7 +151,7 @@ PY
             --disable-shared --with-pkgversion='Cider PE C++ frontend' \
             CC=/usr/bin/clang CXX=/usr/bin/clang++ > cxx-configure.log 2>&1
         make -j"$TASK_JOBS" all-gcc > cxx-build.log 2>&1
-        # Do not install a configure cache which still resolves old binutils.
+
         python3 - gcc/config.cache "$TASK_PREFIX" "$TASK_TARGET" <<'PY'
 import pathlib,sys
 cache=pathlib.Path(sys.argv[1]).read_text()
@@ -161,7 +161,7 @@ for tool in ('as','ld'):
 PY
         make install-gcc > cxx-install.log 2>&1
     )
-    # Compiler capability check only: compile an object, never execute a PE.
+
     printf '%s\n' 'template<class... T> constexpr auto total(T... v) { return (v + ...); }' \
         'static_assert(total(1,2,3)==6); int value() { if constexpr(sizeof(void*)==8) return 64; else return 32; }' \
         | "$TASK_PREFIX/bin/$TASK_TARGET-g++" -x c++ -std=gnu++17 -c -o "$TASK_BUILD/cxx17-capability.o" -

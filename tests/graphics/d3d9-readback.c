@@ -1,6 +1,6 @@
-/* Bounded D3D9 HAL clear/readback check for a newly ported wined3d module.
- * Hidden owned window; not a game, shader suite, backend-fallback or FPS proof.
- * Run only in the renderer-smoke suite, which drains the owned runtime. */
+
+
+
 #define COBJMACROS
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>

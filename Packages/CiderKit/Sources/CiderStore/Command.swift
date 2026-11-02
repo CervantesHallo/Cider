@@ -2,10 +2,10 @@ import CiderCore
 import Darwin
 import Foundation
 
-/// Runs a short-lived host tool and returns its combined output. Not for Wine sessions (see CiderRuntime).
+
 public enum Command {
-    /// A cancellable host tool (recipe downloads). File-backed output avoids blocking on a pipe read
-    /// while the task is cancelled; only this process's own child is terminated.
+
+
     @discardableResult
     public static func runCancellable(_ executable: String, _ arguments: [String],
                                        environment: [String: String]? = nil,
@@ -47,8 +47,8 @@ public enum Command {
         var envp: [UnsafeMutablePointer<CChar>?] = []
         defer { argv.forEach { free($0) }; envp.forEach { free($0) } }
         for argument in [executable] + arguments { argv.append(try allocatedCString(argument)) }
-        // Host downloads retain their ordinary environment. Media setup passes
-        // an explicit environment and cannot inherit loader/proxy overrides.
+
+
         for (key, value) in environment ?? ProcessInfo.processInfo.environment {
             envp.append(try allocatedCString("\(key)=\(value)"))
         }
@@ -69,7 +69,7 @@ public enum Command {
                 if errno == EINTR { continue }
                 throw CiderError.invalid("cannot observe command exit: \(String(cString: strerror(errno)))")
             }
-            // This child has not been reaped: its PID cannot be reused between this check and signal.
+
             if let timeout, started.duration(to: clock.now) >= .seconds(timeout) {
                 limitFailure = "本机组件准备超时。"
             }
@@ -81,7 +81,7 @@ public enum Command {
                 if cancelTime == nil { cancelTime = now; _ = kill(pid, SIGTERM) }
                 if let start = cancelTime, now - start >= 1, !forced { _ = kill(pid, SIGKILL); forced = true }
                 if let start = cancelTime, now - start >= 3, !retainUntilReaped {
-                    // Keep ownership of the unreaped child if exit is delayed by the OS, but report failure.
+
                     let childPID = pid
                     Task.detached {
                         var delayedStatus: Int32 = 0

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Bounded structural PE header inspection, not a loader or a trusted-source decision.
+
 public struct PEHeader: Sendable {
     public let machine: UInt16
     public let characteristics: UInt16
@@ -44,7 +44,7 @@ public struct PEHeader: Sendable {
         self.dataDirectoryCount = count
     }
 
-    /// Directory entries must lie inside both the optional header and the declared directory count.
+
     public func directoryRVA(_ index: Int, in data: Data) -> UInt32? {
         guard index >= 0, index < Int(dataDirectoryCount),
               index < (optionalHeaderSize - (isPE32Plus ? 112 : 96)) / 8 else { return nil }

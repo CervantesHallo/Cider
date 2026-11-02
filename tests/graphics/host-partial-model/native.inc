@@ -1,6 +1,6 @@
-/* Include after the ordinary host-job-fence-v3 coordinator. No caller-frame
- * pointer survives a control. The only asynchronous fixture ownership transfer
- * is the real retired-list/FIFO owner into held, under remote_lock. */
+
+
+
 #include "fixture.h"
 extern bool macdrv_partial_model_fixture_arm(void *, unsigned int);
 extern void macdrv_partial_model_fixture_observe(void *, unsigned int, uint64_t, struct partial_model_fixture *);
@@ -10,17 +10,17 @@ static struct
     BOOL initialized, install_started, setup_returned, hold_enabled, held_once, revoked, submitted;
     BOOL context_released, release_attempted, finished;
     HWND root, child;
-    WineWindow *window;                  /* one explicit retained object */
-    id_WineMetalSwapChain context;        /* actual exported context owner */
-    struct remote_producer *producer;     /* independent observation reference */
-    struct remote_host *held;             /* transferred ordinary retirement ref */
+    WineWindow *window;
+    id_WineMetalSwapChain context;
+    struct remote_producer *producer;
+    struct remote_host *held;
     UINT context_id;
     UINT64 epoch, lease, ticket, generation, birth, install_result;
     DWORD revoke_error;
 } partial_model_native;
 
-/* Add after submit_retirement's `if (deferred) return;`, before Cocoa dispatch.
- * It consumes/transfers the original retirement owner, not an extra fake ref. */
+
+
 static BOOL partial_model_fixture_hold_retirement(struct remote_host *host)
 {
     BOOL held = FALSE;
@@ -92,15 +92,15 @@ static void partial_native_snapshot(struct partial_model_fixture *f)
     for (setup = producer_setups; setup; setup = setup->next) partial_native_count(&f->native_setups);
     for (setup = setup_cleanup; setup; setup = setup->cleanup_next) partial_native_count(&f->native_cleanup);
     pthread_mutex_unlock(&remote_lock);
-    /* Private controls serialize; window remains owned across this synchronous
-     * Cocoa sample. Neither registry/window lock is held while entering Cocoa. */
+
+
     f->cocoa_valid = 0; f->cocoa_error = 1;
     f->attached = f->indexed = f->ledger = ~(UINT32)0;
     f->witness_seen = f->witness_valid = 0;
     f->witness_removed = f->witness_attached = f->witness_indexed = f->witness_ledger = ~(UINT32)0;
     f->witness_error = ~(UINT32)0;
-    /* With no remaining window, the helper reports live probe unavailable but
-     * can still copy the actual immutable checked-removal witness. */
+
+
     macdrv_partial_model_fixture_observe(window, context_id, ticket, f);
 }
 static void partial_native_submit(void)
@@ -112,7 +112,7 @@ static void partial_native_submit(void)
     partial_model_native.held = NULL;
     if (host) partial_model_native.submitted = TRUE;
     pthread_mutex_unlock(&remote_lock);
-    if (host) submit_retirement(host); /* consumes transferred owner; no access after */
+    if (host) submit_retirement(host);
 }
 static DWORD partial_native_revoke(void)
 {
@@ -123,7 +123,7 @@ static DWORD partial_native_revoke(void)
     { error = partial_model_native.revoke_error; pthread_mutex_unlock(&remote_lock); return error; }
     p = partial_model_native.producer;
     if (!p) { pthread_mutex_unlock(&remote_lock); return ERROR_INVALID_HANDLE; }
-    partial_model_native.revoked = TRUE; /* actual invocation, not a success claim */
+    partial_model_native.revoked = TRUE;
     pthread_mutex_unlock(&remote_lock);
     error = producer_revoke(p, TRUE);
     pthread_mutex_lock(&remote_lock);
@@ -184,7 +184,7 @@ static DWORD partial_native_setup(const struct partial_model_fixture *f)
     partial_model_native.install_result = result;
     partial_model_native.setup_returned = TRUE;
     pthread_mutex_unlock(&remote_lock);
-    return ERROR_SUCCESS; /* harness completed; actual install_result is separate */
+    return ERROR_SUCCESS;
 }
 static BOOL partial_native_empty(const struct partial_model_fixture *f)
 {
@@ -197,14 +197,14 @@ static DWORD partial_native_cleanup(struct partial_model_fixture *f)
 {
     id_WineMetalSwapChain context;
     BOOL has_producer, revoked, install_started;
-    partial_native_submit(); /* always release the real held owner, even on failure */
+    partial_native_submit();
     pthread_mutex_lock(&remote_lock);
     has_producer = partial_model_native.producer != NULL; revoked = partial_model_native.revoked;
     pthread_mutex_unlock(&remote_lock);
     if (has_producer && !revoked) partial_native_revoke();
     partial_native_snapshot(f);
-    /* No release based on SAFE/removed alone. Negative deliberately retains
-     * actual context/window/producer pins if the real object/ledger remains. */
+
+
     if (!partial_native_empty(f)) return ERROR_IO_PENDING;
     pthread_mutex_lock(&remote_lock);
     context = partial_model_native.context;
@@ -219,7 +219,7 @@ static DWORD partial_native_cleanup(struct partial_model_fixture *f)
         { pthread_mutex_unlock(&remote_lock); return ERROR_INVALID_STATE; }
         partial_model_native.release_attempted = TRUE;
         pthread_mutex_unlock(&remote_lock);
-        macdrv_destroy_swapchain(context); /* actual owned exported context release */
+        macdrv_destroy_swapchain(context);
         pthread_mutex_lock(&remote_lock);
         partial_model_native.context = NULL;
         partial_model_native.context_released = TRUE;
@@ -243,7 +243,7 @@ static DWORD partial_native_finish(struct partial_model_fixture *f)
     partial_model_native.finished = TRUE;
     pthread_mutex_unlock(&remote_lock);
     if (window) macdrv_partial_model_fixture_disarm(window);
-    if (p) producer_release(p); /* no NT handles remain */
+    if (p) producer_release(p);
     if (window) macdrv_legacy_release_object(window);
     return ERROR_SUCCESS;
 }

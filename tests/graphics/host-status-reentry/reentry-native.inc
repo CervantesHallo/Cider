@@ -1,8 +1,8 @@
-/* Native/Cocoa callback records only scalar observations under remote_lock.
- * Cocoa performs only pure RO reads and Unix waits; the Wine worker performs CANCEL.
- * The actual read-only reader is borrowed while the one main LIVE control
- * holds its existing PE lock. Its read function uses atomic loads, not NT work.
- * Lifetime observation refs never add a model/control/completion guard. */
+
+
+
+
+
 #include "reentry.h"
 #include <errno.h>
 #include <time.h>
@@ -17,7 +17,7 @@ static struct
     BOOL used,armed,callback_held,worker_started,worker_done,aborted;
 } reentry;
 
-/* Pure Unix synchronization. One monotone budget also bounds spurious wakes. */
+
 static BOOL reentry_now(uint64_t *value)
 {
     struct timespec t;
@@ -60,7 +60,7 @@ bool macdrv_reentry_cancel_after_attach(void *object,unsigned int cid,uint64_t t
     pthread_cond_broadcast(&reentry_condition);
     reentry.witness.callback_wait_error=reentry_wait_locked(&reentry.worker_done,
         &reentry.witness.callback_elapsed_ns,&reentry.witness.callback_timely);
-    /* Atomic RO loads only: LIVE still holds/serializes its existing reader. */
+
     reentry.witness.host_read=macdrv_status_cell_read(reentry.reader,&snapshot);
     reentry.witness.values_valid=snapshot.values_valid;
     reentry.callback_held=FALSE;reentry.witness.callback_returned=1;
@@ -106,7 +106,7 @@ static DWORD reentry_arm(const struct reentry_frame *f)
     pthread_mutex_unlock(&remote_lock);
     return ERROR_SUCCESS;
 }
-/* Only this Wine-thread entry performs actual ordinary control/NT work. */
+
 static DWORD reentry_run_cancel(void)
 {
     struct remote_producer *producer=NULL;struct macdrv_remote_packet packet;
@@ -117,7 +117,7 @@ static DWORD reentry_run_cancel(void)
     reentry.worker_started=TRUE;
     if(reentry.aborted)
     {
-        /* An actual worker entered after ABORT; no request was admitted. */
+
         reentry.worker_done=TRUE;reentry.witness.worker_error=ERROR_CANCELLED;
         reentry.witness.worker_wait_error=ECANCELED;
         pthread_cond_broadcast(&reentry_condition);
@@ -150,8 +150,8 @@ static DWORD reentry_run_cancel(void)
 static DWORD reentry_sync_sequence(void)
 {
     DWORD error=ERROR_IO_PENDING;
-    /* Main calls after actual worker join and INSTALL return, under its existing
-     * live control lock. Reconcile only the test helper's request bookkeeping. */
+
+
     pthread_mutex_lock(&remote_lock);
     if(reentry.host&&reentry.worker_done&&!reentry.callback_held&&!reentry.host->model_jobs&&!reentry.host->status_controls)
     {

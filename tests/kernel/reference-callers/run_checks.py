@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply K3 in a private temporary tree; compile/run exact function bodies with mocks."""
+PROGRAM_DESCRIPTION = """Apply K3 in a private temporary tree; compile/run exact function bodies with mocks."""
 import argparse
 import hashlib
 import json
@@ -27,7 +27,7 @@ FUNCTIONS = {
 
 
 def body(source, name):
-    # These definitions have unindented closing braces; declarations are skipped.
+
     match = re.search(r'^[\w *]+\b' + re.escape(name) + r'\([^;]*?\n\{\n.*?^\}',
                       source, re.M | re.S)
     if not match:
@@ -43,7 +43,7 @@ def run(command, **kwargs):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     parser.add_argument('--source', type=Path, required=True, help='Read-only Wine source with 0009/0010 applied')
     parser.add_argument('--already-applied', action='store_true', help='Validate exact combined source; do not apply 0012 again')
     parser.add_argument('--build', type=Path, help='Read-only configured Wine build; also compile i686/x64 PE objects')

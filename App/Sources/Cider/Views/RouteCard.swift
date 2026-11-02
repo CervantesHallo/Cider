@@ -2,8 +2,8 @@ import AppKit
 import CiderData
 import SwiftUI
 
-/// Shown instead of launching a game Cider cannot run honestly yet (docs/plan/00 ADR-010): why, and where to play
-/// it officially. Only official-cloud routes exist in the data; iOS forms are rejected by the schema.
+
+
 struct RouteCardView: View {
     @Environment(AppModel.self) private var model
     let block: Preflight.Block
@@ -46,7 +46,7 @@ struct RouteCardView: View {
         .foregroundStyle(Theme.text)
     }
 
-    /// Chrome's app window when Chrome is installed (closest to a native window), otherwise the default browser.
+
     private func open(_ route: GameEntry.Route) {
         guard let url = URL(string: route.url) else { return }
         if let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {

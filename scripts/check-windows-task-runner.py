@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit local validation in an existing account-free Cider experiment bottle.
+PROGRAM_DESCRIPTION = """Explicit local validation in an existing account-free Cider experiment bottle.
 
 No Windows network access, no user bottle cloning, no reference baseline rerun.
 Build the three task-runner binaries first; the lab-state file is private metadata
@@ -21,7 +21,7 @@ import uuid
 def main():
     if sys.platform != "darwin":
         raise RuntimeError("This driver measures an isolated Mac/Cider experiment, not native Windows.")
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
     root = Path.home() / "Library/Caches/Cider/windows-reference"
     parser.add_argument("--lab-state", type=Path, default=root / "task-runner-lab-20261011.json")
     parser.add_argument("--output", type=Path, required=True)
@@ -75,7 +75,7 @@ def main():
         return row, ident, receipt
 
     try:
-        # A prior failed fixture may leave only this lab's own STOP sentinel.
+
         (lab / "STOP").unlink(missing_ok=True)
         row, ident, path = run("quoted-argv", ["echo", "", "two words", 'a"b', "C:\\tail\\", "中文"])
         row["checks_passed"] = row["cli_exit"] == 0 and row["receipt"]["cleanup_confirmed"] and row["echo_lines"] == [
@@ -99,7 +99,7 @@ def main():
         row, _, _ = run("short-reservation-denied", ["stop", win + "\\STOP"], seconds="1")
         row["checks_passed"] = row["cli_exit"] != 0 and row["receipt"] is None and not (lab / "STOP").exists()
         row, _, _ = run("blocked-main-thread-hard-deadline", ["sleep"], seconds="10", binary=names[2])
-        # Wine's Unix exit status contains the low byte of ERROR_TIMEOUT (1460).
+
         row["checks_passed"] = row["cli_exit"] == (1460 & 255) and row["receipt"] is None and row["partial_receipt"]["cleanup_confirmed"] is False and row["partial_receipt"]["child_started"] is None
     finally:
         subprocess.run([str(cli), "kill", "-b", state["bottle"]], env=env, capture_output=True, timeout=15, check=True)

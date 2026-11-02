@@ -13,7 +13,7 @@ struct SidebarView: View {
                 Text("Cider").font(Theme.display(25))
             }
             .padding(.horizontal, 8)
-            .padding(.top, 44)  // leaves room for the traffic lights of the hidden title bar
+            .padding(.top, 44)
 
             VStack(spacing: 2) {
                 ForEach(SidebarSection.allCases) { section in
@@ -75,7 +75,7 @@ struct SidebarView: View {
     }
 }
 
-/// The apple-and-leaf mark from the design.
+
 struct CiderMark: Shape {
     func path(in rect: CGRect) -> Path {
         let s = min(rect.width, rect.height) / 28

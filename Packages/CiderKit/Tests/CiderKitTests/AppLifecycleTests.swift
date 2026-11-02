@@ -72,7 +72,7 @@ import CiderStore
 
     @Test func cancellationForcesExitWhenTermIsIgnored() async throws {
         let marker = FileManager.default.temporaryDirectory.appendingPathComponent("cider-cancel-ready-\(UUID().uuidString)")
-        // exec preserves SIG_IGN. This owned sleep process has no subprocesses and no bottle access.
+
         let worker = Task.detached {
             try Command.runCancellable("/bin/sh", ["-c", "trap '' TERM; printf ready > \"$1\"; exec /bin/sleep 30",
                                                     "cider-cancel-check", marker.path])
@@ -138,7 +138,7 @@ import CiderStore
     }
 
     @Test func kernelRejectsStaleAuditIdentity() throws {
-        // An owned, ordinary host child; this check never touches a Wine bottle or user program.
+
         guard let handle = dlopen(nil, RTLD_LAZY) else { return }
         defer { dlclose(handle) }
         guard dlsym(handle, "proc_signal_with_audittoken") != nil else { return }

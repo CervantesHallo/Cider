@@ -3,25 +3,25 @@ import CiderSchema
 import CiderStore
 import Foundation
 
-/// A Wine prefix that belongs to another app (CrossOver, Whisky) and can be copied into Cider.
+
 public struct ForeignBottle: Sendable, Identifiable, Equatable {
     public enum Source: String, Sendable { case crossover = "CrossOver", whisky = "Whisky" }
     public let source: Source
     public let name: String
-    public let prefix: URL            // directory holding drive_c and system.reg
+    public let prefix: URL
     public var id: String { prefix.path }
 }
 
 extension BottleStore {
     public static let archiveExtension = "ciderbottle"
 
-    /// Writes `<name>.ciderbottle` (a zip of the bottle without its snapshots). The bottle is stopped first so
-    /// the registry is on disk.
+
+
     @discardableResult
     public func exportArchive(_ bottle: Bottle, to directory: URL) throws -> URL {
         try withOperation(bottle) { current in
             let fm = FileManager.default
-            try runner(for: current).killAll()
+            try stopBeforeFileOperation(current)
             let staging = fm.temporaryDirectory.appendingPathComponent("cider-export-" + UUID().uuidString)
             let root = staging.appendingPathComponent(current.config.id)
             try fm.ensureDirectory(staging)
@@ -45,7 +45,7 @@ extension BottleStore {
         }
     }
 
-    /// Imported ids and root paths are validated before any commit. Startup is disabled in the copy.
+
     @discardableResult
     public func importArchive(_ archive: URL) throws -> Bottle {
         let fm = FileManager.default
@@ -66,7 +66,7 @@ extension BottleStore {
         if let reg = try? String(contentsOf: root.appendingPathComponent("prefix/system.reg"), encoding: .utf8), reg.contains("#arch=win32") {
             throw CiderError.invalid("此归档包含 32 位前缀。")
         }
-        // Every import has a new exclusive identity; a crash cannot expose a half-import as a bottle.
+
         let destination = try FileSafety.reserveDirectory(in: paths.bottles) { Identifiers.make(from: config.name) }
         var committed = false
         defer { if !committed { try? fm.removeItem(at: destination) } }
@@ -76,11 +76,11 @@ extension BottleStore {
         _ = try CloneStartup.prepare(Bottle(config: config, directory: root))
         let backup = try FileSafety.commit(root, to: destination)
         committed = true
-        if let backup { try? fm.removeItem(at: backup) } // owned empty reservation
+        if let backup { try? fm.removeItem(at: backup) }
         return Bottle(config: try JSONFile.read(BottleConfig.self, from: destination.appendingPathComponent("cider-bottle.json")), directory: destination)
     }
 
-    /// CrossOver and Whisky bottles on this Mac.
+
     public func foreignBottles(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [ForeignBottle] {
         let fm = FileManager.default
         var found: [ForeignBottle] = []
@@ -106,8 +106,8 @@ extension BottleStore {
             && fm.fileExists(atPath: dir.appendingPathComponent("system.reg").path)
     }
 
-    /// Copies a CrossOver/Whisky prefix into a new Cider bottle (APFS clone; the original is left untouched),
-    /// then applies Cider's own prefix setup. Only 64-bit prefixes can be imported (ADR-001).
+
+
     @discardableResult
     public func importForeign(_ foreign: ForeignBottle, locale: BottleLocale, engineID: String? = nil,
                               progress: (String) -> Void = { _ in }) throws -> Bottle {
@@ -132,7 +132,7 @@ extension BottleStore {
             try JSONFile.write(config, to: bottle.configURL)
             return try withOperation(bottle) { _ in
             progress("setup")
-            // Foreign apps' own files inside the prefix stay; their launch scripts and bottle configs do not apply.
+
             for leftover in ["cxbottle.conf", "cxmenu.conf", "Metadata.plist", "Program Settings.plist"] {
                 try? fm.removeItem(at: bottle.prefix.appendingPathComponent(leftover))
             }

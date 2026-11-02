@@ -86,7 +86,7 @@ int main(int argc,char **argv)
     if(!CHECK(clear_owner(fn,&f,root,2,&clear_new)))goto cleanup;
     if(!CHECK(clear_new&&!(f.flags&2)&&(f.flags&4)&&f.query_status==0&&f.set_status==0&&poll(fn,&f,root,3)))goto cleanup;
     fair=poll(fn,&f,root,1);
-    CHECK(fair); /* CHECK14: exact before failure, then complete real cleanup */
+    CHECK(fair);
     if(!CHECK(clear_owner(fn,&f,root,1,&clear_old)))goto cleanup;
     if(!CHECK(clear_old&&(f.flags&6)==6))goto cleanup;
     settled=poll(fn,&f,root,2);if(!CHECK(settled))goto cleanup;

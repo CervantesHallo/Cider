@@ -1,11 +1,11 @@
-/* Include after WineContentView implementation in cocoa_window.m. All state
- * here is main-thread-only. The Native fixture owns/pins target_window until
- * disarm; no caller frame or remote_host_model pointer survives a hook call. */
+
+
+
 #include "fixture.h"
 static struct
 {
     bool used, armed;
-    WineWindow *target_window; /* borrowed from explicit Native fixture owner */
+    WineWindow *target_window;
     unsigned int context_id;
     uint64_t ticket, serial, witness_ticket, witness_serial;
     uint32_t attach_faults, rollback_faults;
@@ -32,7 +32,7 @@ static struct
     CALayer *parent = self.layer;
     uint32_t attached = 0, ledger = 0;
     if (!parent || !cid || !ticket) return;
-    /* Independent of the dictionary AND ledger: an orphan is still visible. */
+
     for (CALayer *layer in [parent sublayers])
         if ([layer isKindOfClass:[WineRemoteLayerHost class]] &&
             [(WineRemoteLayerHost *)layer generation] == ticket && attached != UINT32_MAX) ++attached;
@@ -51,7 +51,7 @@ static void partial_cocoa_probe(WineWindow *window, unsigned int cid, uint64_t t
 {
     f->cocoa_valid = 0;
     f->attached = f->indexed = f->ledger = UINT32_MAX;
-    f->cocoa_error = 1; /* private observer unavailable, not a fabricated NT result */
+    f->cocoa_error = 1;
     @try
     {
         NSView *content = [window contentView];
@@ -66,8 +66,8 @@ static void partial_cocoa_probe(WineWindow *window, unsigned int cid, uint64_t t
     }
 }
 
-/* Hook A: immediately AFTER the REAL [parent addSublayer:host], before any
- * geometry or dictionary publication, INSIDE the ordinary install @try. */
+
+
 static void partial_model_fixture_after_attach(id content, struct remote_host_model *model)
 {
     if (!partial_model_cocoa.armed || partial_model_cocoa.attach_faults ||
@@ -79,9 +79,9 @@ static void partial_model_fixture_after_attach(id content, struct remote_host_mo
         reason:@"diagnostic actual partial layer after addSublayer" userInfo:nil];
 }
 
-/* Hook B: inside removeRemoteHostModel's @try, after host=model->host and
- * BEFORE actual removeFromSuperlayer. The first call is the failed-install
- * @finally rollback. The ordinary method catches this real exception. */
+
+
+
 static void partial_model_fixture_before_detach(id content, struct remote_host_model *model)
 {
     if (!partial_model_cocoa.armed || partial_model_cocoa.attach_faults != 1 ||
@@ -93,9 +93,9 @@ static void partial_model_fixture_before_detach(id content, struct remote_host_m
         reason:@"diagnostic rollback throws before actual model detach" userInfo:nil];
 }
 
-/* Hook C: in checked retirement's @finally, immediately BEFORE its existing
- * completion(context, removed). This observer never changes removed, calls a
- * remove method, or calls Native completion. No exception escapes the probe. */
+
+
+
 static void partial_model_fixture_retirement_observed(WineWindow *window, unsigned int cid,
                                                        uint64_t ticket, bool removed)
 {
@@ -107,7 +107,7 @@ static void partial_model_fixture_retirement_observed(WineWindow *window, unsign
     partial_cocoa_probe(window, cid, ticket, &sample);
     partial_model_cocoa.witness_ticket = ticket;
     partial_model_cocoa.witness_serial = partial_model_cocoa.serial;
-    partial_model_cocoa.witness_removed = removed; /* exact ordinary result */
+    partial_model_cocoa.witness_removed = removed;
     partial_model_cocoa.witness_valid = sample.cocoa_valid != 0;
     partial_model_cocoa.witness_attached = sample.attached;
     partial_model_cocoa.witness_indexed = sample.indexed;

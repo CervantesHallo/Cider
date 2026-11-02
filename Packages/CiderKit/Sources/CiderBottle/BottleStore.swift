@@ -12,25 +12,37 @@ public struct Bottle: Sendable {
 
     public var prefix: URL { directory.appendingPathComponent("prefix", isDirectory: true) }
     public var configURL: URL { directory.appendingPathComponent("cider-bottle.json") }
-    /// C:\ on the host.
+
     public var driveC: URL { prefix.appendingPathComponent("drive_c", isDirectory: true) }
 }
 
 public struct BottleStore: Sendable {
     public let paths: CiderPaths
     public let engines: EngineStore
-    /// Compatibility data. Held by the store rather than passed per call, so *every* launch that goes
-    /// through `runner(for:)` gets the target program's profile — a hot-fix that only reaches one
-    /// call site is not a hot-fix (docs/plan/00 principle 1).
+
+
+
     public let compat: CompatDB
+    private let stopOperation: @Sendable (BottleStore, Bottle) throws -> Void
 
     public init(paths: CiderPaths, compat: CompatDB? = nil) {
+        self.init(paths: paths, compat: compat, stopOperation: { store, bottle in
+            try store.runner(for: bottle).killAll()
+        })
+    }
+
+    init(paths: CiderPaths, compat: CompatDB? = nil,
+         stopOperation: @escaping @Sendable (BottleStore, Bottle) throws -> Void) {
         self.paths = paths
         self.engines = EngineStore(paths: paths)
         self.compat = compat ?? CompatDB(directories: Self.compatDirectories(paths: paths))
+        self.stopOperation = stopOperation
     }
 
-    /// Bundled data (or standalone fallbacks), user data-channel updates, then explicit CIDER_DATA.
+    func stopBeforeFileOperation(_ bottle: Bottle) throws {
+        try stopOperation(self, bottle)
+    }
+
     public static func compatDirectories(paths: CiderPaths) -> [URL] {
         CiderResources().compatDirectories(paths: paths)
     }
@@ -52,7 +64,7 @@ public struct BottleStore: Sendable {
             .sorted { $0.config.createdAt < $1.config.createdAt }
     }
 
-    /// Finds a bottle by id, or by exact name.
+
     public func bottle(_ idOrName: String) throws -> Bottle {
         let all = try list()
         if let hit = all.first(where: { $0.config.id == idOrName }) { return hit }
@@ -69,19 +81,19 @@ public struct BottleStore: Sendable {
                    bottleEnvironment: Self.environment(for: bottle.config.settings), compat: compat)
     }
 
-    /// Bottle switches that are plain environment variables.
+
     static func environment(for settings: [String: String]) -> [String: String] {
         var env: [String: String] = [:]
         if settings[metalHUDKey] == "1" { env["MTL_HUD_ENABLED"] = "1" }
-        // Rosetta reports AVX/AVX2 to x86 programs only when asked (macOS 15+), for games that require AVX.
+
         if settings[advertiseAVXKey] == "1", ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 15 {
             env["ROSETTA_ADVERTISE_AVX"] = "1"
         }
         return env
     }
 
-    /// Creates the bottle directory and an initialised 64-bit (new WoW64) prefix.
-    /// `progress` receives short human-readable step names.
+
+
     @discardableResult
     public func create(name: String, template: BottleTemplate = .win10_64, locale: BottleLocale,
                        engineID: String? = nil, createdBy: String,
@@ -92,8 +104,8 @@ public struct BottleStore: Sendable {
 
     public typealias InitializationCheck = @Sendable () throws -> Void
 
-    /// The reservation is owned before its config becomes visible. A product
-    /// coordinator can register cancellation now and retain it through handoff.
+
+
     @discardableResult
     public func create(name: String, template: BottleTemplate = .win10_64, locale: BottleLocale,
                        engineID: String? = nil, createdBy: String,
@@ -164,8 +176,8 @@ public struct BottleStore: Sendable {
         } catch {
             let original = error
             do {
-                // The same lock used by launch must span stop AND removal. It
-                // cannot require a config: reservation may fail before writing it.
+
+
                 try FileOperationLock.withLock(at: paths.state.appendingPathComponent("locks/bottles/\(id).lock")) {
                     try checkOwnership()
                     if initializationStarted { try runner(for: bottle).killAll() }
@@ -179,13 +191,13 @@ public struct BottleStore: Sendable {
         }
     }
 
-    /// Whether the bottle's prefix predates the current `PrefixSetup.revision`.
+
     public func needsPrefixUpgrade(_ bottle: Bottle) -> Bool {
         (Int(bottle.config.settings[PrefixSetup.revisionKey] ?? "") ?? 1) < PrefixSetup.revision
     }
 
-    /// Applies the prefix setup steps added since the bottle was created (e.g. dialog fonts) and records the
-    /// new revision. Programs already running pick the changes up at their next start.
+
+
     @discardableResult
     public func upgradePrefix(_ bottle: Bottle) throws -> Bottle {
         try withOperation(bottle) { current in
@@ -196,11 +208,12 @@ public struct BottleStore: Sendable {
         }
     }
 
-    /// A cross-process operation lock outside the bottle survives prefix/directory replacement.
+
     public func withOperation<T>(_ bottle: Bottle, _ work: (Bottle) throws -> T) throws -> T {
         let id = try FileSafety.component(bottle.config.id)
         let directory = try FileSafety.child(id, in: paths.bottles, rejectSymlinks: true)
-        guard directory.standardizedFileURL == bottle.directory.standardizedFileURL else {
+        guard bottle.directory.isFileURL,
+              directory.standardizedFileURL.path == bottle.directory.standardizedFileURL.path else {
             throw CiderError.invalid("瓶子目录与标识不一致。")
         }
         return try FileOperationLock.withLock(at: paths.state.appendingPathComponent("locks/bottles/\(id).lock")) {
@@ -212,7 +225,7 @@ public struct BottleStore: Sendable {
         }
     }
 
-    /// Reload while locked, then commit only the requested change; stale UI objects cannot overwrite other fields.
+
     @discardableResult
     public func update(_ bottle: Bottle, _ change: (inout BottleConfig) throws -> Void) throws -> Bottle {
         try withOperation(bottle) { current in
@@ -224,11 +237,11 @@ public struct BottleStore: Sendable {
         }
     }
 
-    /// Publish only a complete, stopped-prefix snapshot.
+
     @discardableResult
     public func snapshot(_ bottle: Bottle, reason: String) throws -> String {
         try withOperation(bottle) { current in
-            try runner(for: current).killAll()
+            try stopBeforeFileOperation(current)
             let root = try FileSafety.child(".cider/snapshots", in: current.directory, rejectSymlinks: true)
             try FileManager.default.ensureDirectory(root)
             let stamp = Identifiers.compactTimestamp() + "-" + UUID().uuidString.lowercased()
@@ -245,7 +258,7 @@ public struct BottleStore: Sendable {
         }
     }
 
-    /// Snapshot first. Failure remains visible, with a recoverable prefix/config baseline.
+
     @discardableResult
     public func switchEngine(_ bottle: Bottle, to engineID: String) throws -> Bottle {
         try withOperation(bottle) { current in
@@ -265,10 +278,10 @@ public struct BottleStore: Sendable {
         }
     }
 
-    /// Moves the bottle to the Trash (recoverable), after stopping its processes.
+
     public func delete(_ bottle: Bottle) throws {
         try withOperation(bottle) { current in
-            try runner(for: current).killAll()
+            try stopBeforeFileOperation(current)
             try FileManager.default.trashItem(at: current.directory, resultingItemURL: nil)
         }
     }

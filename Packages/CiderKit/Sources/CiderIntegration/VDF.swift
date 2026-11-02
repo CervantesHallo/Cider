@@ -1,7 +1,7 @@
 import Foundation
 
-/// Valve KeyValues ("VDF") text format, as used by libraryfolders.vdf and appmanifest_*.acf.
-/// Keys may repeat in the wild; the last value wins for lookups, but `entries` keeps them all.
+
+
 public indirect enum VDF: Equatable, Sendable {
     case string(String)
     case object([(key: String, value: VDF)])
@@ -19,7 +19,7 @@ public indirect enum VDF: Equatable, Sendable {
 
     public var entries: [(key: String, value: VDF)] { if case .object(let e) = self { return e }; return [] }
 
-    /// Case-insensitive lookup (Valve files are inconsistent about key case).
+
     public subscript(key: String) -> VDF? {
         entries.last { $0.key.caseInsensitiveCompare(key) == .orderedSame }?.value
     }
@@ -87,7 +87,7 @@ public indirect enum VDF: Equatable, Sendable {
                 }
                 throw ParseError(message: "unterminated string", offset: i)
             }
-            // Unquoted token: runs until whitespace or a brace.
+
             let start = i
             while i < scalars.count, !CharacterSet.whitespacesAndNewlines.contains(scalars[i]), scalars[i] != "{", scalars[i] != "}" {
                 i += 1

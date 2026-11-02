@@ -1,10 +1,10 @@
-"""Four-phase adaptation of renderer_consumer_oracle_v1.py.
 
-qualify() consumes one exact session's mixed stdout/native log. It does not
-capture PNGs or issue gates. The parent must bind three actual screenshots and
-the native-local-freed evidence before copying each ready token to its gate.
-qualify_token() is available to that controller for the unchanged 64-byte ABI.
-"""
+
+
+
+
+
+
 
 import json
 import re
@@ -12,7 +12,7 @@ import struct
 
 
 def _require(condition, detail):
-    # Keep qualification effective under python -O as well.
+
     if not condition:
         raise AssertionError(detail)
 
@@ -49,12 +49,12 @@ def _root(identity, phase):
 
 
 def qualify_token(raw, phase, nonce, identity):
-    """Validate ready/gate bytes against qualified actual host/renderer identity.
 
-    identity may be a host record after its renderer-birth check. The parent
-    must independently bind that record to its owned session, preserve ready
-    bytes, and publish the exact same bytes only after real phase evidence.
-    """
+
+
+
+
+
     _require(phase in (1, 2, 3, 4), phase)
     _require(re.fullmatch('[0-9a-f]{32}', nonce) is not None, nonce)
     _require(identity['role'] == 'host' and identity['nonce'] == nonce and

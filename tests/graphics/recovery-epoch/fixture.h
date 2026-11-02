@@ -50,15 +50,15 @@ enum recovery_epoch_pe_flag
     RECOVERY_EPOCH_WAIT_TIMELY = 0x0200u
 };
 
-/* Private synchronous slot7/count8. Native and PE each fill their own fields;
- * the two snapshots are not one cross-domain transaction. decision_* plus
- * selected_epoch/recover_* are a frozen, single selected callback observation
- * taken immediately after the ordinary decision, under the same watch_lock.
- * No native pointer or borrowed HANDLE crosses this frame. Unattempted NT/PE
- * status observations are UINT32_MAX. CLEAR's ERROR_IO_PENDING is nonacting;
- * CLEANUP may signal the gate before returning IO_PENDING for its close owner.
- * status is an actual operation error, never owner readiness.
- */
+
+
+
+
+
+
+
+
+
 struct recovery_epoch_fixture
 {
     uint32_t size, version, operation, status;
@@ -77,8 +77,8 @@ _Static_assert(offsetof(struct recovery_epoch_fixture, root_epoch) == 32, "epoch
 _Static_assert(offsetof(struct recovery_epoch_fixture, producers) == 112, "counts offset");
 _Static_assert(offsetof(struct recovery_epoch_fixture, decision_seen) == 176, "decision offset");
 
-/* Existing slot6/version2 diagnostic probe declaration, kept for the pinned
- * 107 Native/PE probe code. This client does not need to invoke it. */
+
+
 struct producer_startup_owner_probe
 {
     uint32_t size, version, roots, producers, watch_pins, hosts, pe_watches, cleanup_pins;

@@ -1,21 +1,21 @@
 #!/bin/bash
-# Bundles the GStreamer runtime Wine's media stack needs into an engine (docs/plan/00 ADR-012: users must not
-# have to install GStreamer.framework themselves):
-#   <engine>/frameworks/gstreamer/{lib, lib/gstreamer-1.0, libexec/gstreamer-1.0}
-# mirrors the framework layout, so the libraries' own @loader_path/@executable_path rpaths keep working.
-# Only x86_64 slices are kept (Engine R runs under Rosetta); thinned files are re-signed ad hoc.
-#
-#   engine/bundle-gstreamer.sh out/engines/<id> [/Library/Frameworks/GStreamer.framework/Versions/1.0]
+
+
+
+
+
+
+
 set -euo pipefail
 ENGINE=$(cd "$1" && pwd)
 SRC=${2:-/Library/Frameworks/GStreamer.framework/Versions/1.0}
 DEST=$ENGINE/frameworks/gstreamer
 [ -f "$SRC/lib/libgstreamer-1.0.0.dylib" ] || { echo "no GStreamer runtime at $SRC" >&2; exit 1; }
 
-# Elements winegstreamer creates itself: decodebin, videoconvert, audioconvert, audioresample (base), videoflip
-# (good: videofilter), deinterlace, capsfilter (core). Plus decoders, demuxers and converters for games'
-# cut-scenes and launchers: MPEG-1/2 and WMV (KiriKiri and other visual novels), H.264/HEVC/VP8/9/AV1 for
-# modern titles, and the usual audio codecs.
+
+
+
+
 PLUGINS="coreelements typefindfunctions playback app videoconvertscale audioconvert audioresample volume
          libav mpegpsdemux mpegtsdemux asf isomp4 matroska ogg vorbis opus theora flac wavparse audioparsers
          videoparsersbad mpg123 vpx dav1d applemedia id3demux pbtypes rawparse deinterlace videorate videofilter"
@@ -24,7 +24,7 @@ rm -rf "$DEST"
 mkdir -p "$DEST/lib/gstreamer-1.0" "$DEST/libexec/gstreamer-1.0" "$DEST/bin"
 queue=()
 
-copy_thin() { # <src> <dest>
+copy_thin() {
     local archs
     archs=$(lipo -archs "$1")
     [[ " $archs " == *" x86_64 "* ]] || { echo "no x86_64 slice: $1" >&2; exit 1; }
@@ -44,18 +44,18 @@ copy_thin "$SRC/libexec/gstreamer-1.0/gst-plugin-scanner" "$DEST/libexec/gstream
 copy_thin "$SRC/bin/gst-inspect-1.0" "$DEST/bin/gst-inspect-1.0"
 queue+=("$ENGINE/engine/lib/wine/x86_64-unix/winegstreamer.so")
 
-# Dependency closure over @rpath references.
+
 i=0
 while [ $i -lt ${#queue[@]} ]; do
     for dep in $(otool -L "${queue[$i]}" | awk 'NR > 1 && $1 ~ /^@rpath\// {print substr($1, 8)}'); do
         [ -f "$DEST/lib/$dep" ] && continue
-        [ -f "$SRC/lib/$dep" ] || continue           # ntdll.so and other Wine-internal references
+        [ -f "$SRC/lib/$dep" ] || continue
         copy_thin "$SRC/lib/$dep" "$DEST/lib/$dep"
     done
     i=$((i + 1))
 done
 
-# winegstreamer.so: bundled libraries first, the system framework only as a fallback.
+
 so=$ENGINE/engine/lib/wine/x86_64-unix/winegstreamer.so
 install_name_tool -delete_rpath /Library/Frameworks/GStreamer.framework/Versions/1.0/lib "$so" 2>/dev/null || true
 install_name_tool -delete_rpath @loader_path/../../../../frameworks/gstreamer/lib "$so" 2>/dev/null || true
@@ -64,8 +64,8 @@ install_name_tool -add_rpath /Library/Frameworks/GStreamer.framework/Versions/1.
 codesign -f -s - "$so"
 codesign --verify --strict "$so"
 
-# Declarative inventory for preparation on an authorized first execution.
-# Installing/importing the package itself still never executes its helper.
+
+
 python3 - "$DEST" <<'PY'
 from pathlib import Path
 import hashlib

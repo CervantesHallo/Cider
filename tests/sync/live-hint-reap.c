@@ -1,6 +1,6 @@
-/* Bounded owned-thread diagnostic under Wine, NOT a native Windows reference.
- * The external observer controls START/TERMINATE/CLEARED through one owned file.
- * A reported worker-ready state is NOT kernel-registration evidence. */
+
+
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <errno.h>
@@ -19,7 +19,7 @@ static void die(unsigned code,const char *stage)
     printf("{\"type\":\"failure\",\"stage\":\"%s\",\"round\":%u,\"error\":%lu,\"nonce\":\"%s\"}\n",
            stage,current_round,GetLastError(),nonce);
     (void)fflush(stdout);
-    /* Never return past storage referenced by an owned live worker. */
+
     TerminateProcess(GetCurrentProcess(),code);
     ExitProcess(code);
 }
@@ -76,7 +76,7 @@ static DWORD WINAPI wait_target(void *opaque)
     result=WaitForSingleObject(ctx->target,INFINITE);
     InterlockedExchange(&ctx->returned,1);
     (void)result;
-    return 71; /* This worker must end through its parent's TerminateThread. */
+    return 71;
 }
 int main(int argc,char **argv)
 {

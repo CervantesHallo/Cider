@@ -1,7 +1,7 @@
-/* Native observations of our own process/thread tokens only.
- * --user uses Win32 APIs. --kernel requires the independently prepared driver.
- * Neither mode installs/starts a driver or changes the original process token.
- */
+
+
+
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <winioctl.h>
@@ -237,8 +237,8 @@ static int observe_case(const char *label, HANDLE device)
                                      TokenImpersonation, &check_token)) {
             result |= error_record("DuplicateTokenEx.primary-check-copy", GetLastError());
         } else {
-            /* PrivilegeCheck's documented input is an impersonation token.
-             * This does not change the calling thread or the kernel's subject. */
+
+
             result |= user_checks(check_token, label, FALSE);
             CloseHandle(check_token);
         }

@@ -9,9 +9,9 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Host owns the two windows and one created guest process. Producer alone
- * owns the exported context and RO mappings. Reply.status is the exact Native
- * NTSTATUS; frame.status is the distinct, unmodified operation result. */
+
+
+
 typedef NTSTATUS (WINAPI *fixture_fn)(void *);
 struct budget
 {
@@ -54,8 +54,8 @@ static void record(const char *event,const char *format,...)
     used+=(size_t)n;
     if(sizeof(line)-used<3){io_error=TRUE;return;}
     line[used++]='}';line[used++]='\n';
-    /* One complete, bounded record per stdio write on the shared stdout.
-     * No subsequent success can clear a short write, fflush, or ferror. */
+
+
     if(fwrite(line,1,used,stdout)!=used||fflush(stdout)==EOF||ferror(stdout))io_error=TRUE;
 }
 
@@ -144,8 +144,8 @@ static BOOL budget_alive(const struct budget *b)
     qpc_ok=b->ticks>0&&counter_now(&value);
     if(qpc_ok&&value<b->counter){clock_error=TRUE;qpc_ok=FALSE;}
     if(qpc_ok&&value-b->counter>=b->ticks){timed_out=TRUE;return FALSE;}
-    /* Independent monotonic ticks still bound failure cleanup after a broken
-     * QPC. The sticky clock fault prevents a passing result. */
+
+
     return qpc_ok||cleaning;
 }
 
@@ -215,13 +215,13 @@ static BOOL no_producer_owners(const struct live_host_fixture *f)
     return !f->context_owned&&!f->host_reader_owned&&!f->producer_reader_owned&&!f->window_owned;
 }
 
-/* Effects are latched BEFORE logging or post-clock acceptance. A late call may
- * have really installed/cancelled/cleaned up; a dead process supplies no SAFE. */
+
+
 static void observe(unsigned operation,const struct live_host_fixture *f,NTSTATUS nt)
 {
     if(!envelope(f,operation))return;
     if(operation==LIVE_HOST_SETUP&&!nt&&f->role==LIVE_ROLE_HOST&&f->root_pid==root_pid)
-        host_setup_acknowledged=TRUE; /* Reached Native setup, including its partial-error return. */
+        host_setup_acknowledged=TRUE;
     if(f->role==LIVE_ROLE_PRODUCER)
     {
         if(f->context_owned)ever_context=TRUE;
@@ -243,7 +243,7 @@ static void observe(unsigned operation,const struct live_host_fixture *f,NTSTATU
            f->root_pid==root_pid&&!f->window_owned&&
            !f->producer_pid&&!f->lease&&!f->ticket&&!f->context_id&&!f->context_owned&&
            !f->host_reader_owned&&!f->producer_reader_owned)
-        {host_finished=TRUE;native_clean=TRUE;} /* No created producer/import exists; not a model-absence claim. */
+        {host_finished=TRUE;native_clean=TRUE;}
         if((operation==LIVE_HOST_FINISH||(operation==LIVE_HOST_PROBE&&wire_sequence&&
             f->probe_sequence==wire_sequence))&&host_observation(f))
         {
@@ -261,7 +261,7 @@ static BOOL native_operation(unsigned operation,struct live_host_fixture *f,cons
     last_nt_valid=FALSE;
     if(!fixture||!room(b)||(!cleaning&&(io_error||pipe_error||quit_seen)))return FALSE;
     if(operation!=LIVE_SNAPSHOT&&operation!=LIVE_CLEANUP&&operation!=LIVE_HOST_PROBE&&operation!=LIVE_HOST_FINISH&&(attempts&bit))return FALSE;
-    attempts|=bit; /* Irreversible effects, particularly INSTALL, are never replayed. */
+    attempts|=bit;
     if(operation==LIVE_SETUP||operation==LIVE_HOST_SETUP)native_clean=FALSE;
     f->size=sizeof(*f);f->version=LIVE_FIXTURE_VERSION;f->operation=operation;
     f->root=root_value;f->child=child_value;f->status=ERROR_INVALID_DATA;
@@ -369,7 +369,7 @@ static BOOL pipe_argument(const char *s,HANDLE *handle)
     h=(HANDLE)(uintptr_t)value;
     if((UINT64)(uintptr_t)h!=value||h==INVALID_HANDLE_VALUE||GetFileType(h)!=FILE_TYPE_PIPE||
        !GetHandleInformation(h,&flags)||!(flags&HANDLE_FLAG_INHERIT))return FALSE;
-    *handle=h; /* validated inherited ownership, before modifying its flags */
+    *handle=h;
     return SetHandleInformation(h,HANDLE_FLAG_INHERIT,0);
 }
 
@@ -397,10 +397,10 @@ static BOOL peer_path(const char *s,WCHAR *wide)
     return TRUE;
 }
 
-/* Fresh 4096-byte anonymous pipes carry just three 200-byte records each, with
- * one request outstanding. Neither writer can fill its pipe if the peer stops
- * reading. Partial I/O advances an offset; every ReadFile is preceded by a
- * successful PeekNamedPipe byte count and reads no more than that count. */
+
+
+
+
 static BOOL write_message(HANDLE pipe,const struct cross_message *m,const struct budget *b)
 {
     DWORD used=0;
@@ -475,7 +475,7 @@ static BOOL exchange(HANDLE read_pipe,HANDLE write_pipe,unsigned operation,
     struct budget b;
     struct cross_message request,reply;
     if(!begin_budget(&b,4)||wire_sequence==UINT64_MAX)return FALSE;
-    ++wire_sequence; /* Send + receive + validation share ONE four second budget. */
+    ++wire_sequence;
     make_message(&request,operation,wire_sequence,producer_frame,last_nt);
     message_record("pipe-request","send-attempt",&request);
     if(!write_message(write_pipe,&request,&b)||!read_message(read_pipe,&reply,NULL,&b))return FALSE;
@@ -663,7 +663,7 @@ static BOOL host_request(const struct cross_message *m,unsigned phase,
 static BOOL child_pipe_width(HANDLE handle)
 {
     uintptr_t value=(uintptr_t)handle;
-    /* Use exactly the same command in the x64 -> x86 and x86 -> x64 pairs. */
+
     return value&&value<UINT32_MAX;
 }
 
@@ -674,8 +674,8 @@ static BOOL duplicate_output(DWORD which,HANDLE *copy)
     return DuplicateHandle(GetCurrentProcess(),source,GetCurrentProcess(),copy,0,TRUE,DUPLICATE_SAME_ACCESS);
 }
 
-/* Consume exit code only AFTER a signalled wait on the actual process object.
- * FINISHED is merely a cleanup report and is never an internal or kernel join. */
+
+
 static BOOL join_child(HANDLE process,const struct budget *b,BOOL *joined,BOOL *exit_known,DWORD *exit_code)
 {
     while(room(b))
@@ -766,7 +766,7 @@ static int host_main(int argc,char **argv)
     if(!check(UpdateProcThreadAttribute(attributes,0,PROC_THREAD_ATTRIBUTE_HANDLE_LIST,inherited,sizeof(inherited),NULL,NULL),
               "restrict-child-to-pipe-ends-and-intended-output"))goto done;
     startup.StartupInfo.cb=sizeof(startup);startup.StartupInfo.dwFlags=STARTF_USESTDHANDLES;
-    /* stdin aliases the already listed reply end. Neither role uses stdio input. */
+
     startup.StartupInfo.hStdInput=reply_read;startup.StartupInfo.hStdOutput=stdout_child;
     startup.StartupInfo.hStdError=stderr_child;startup.lpAttributeList=attributes;
     n=snprintf(command_ascii,sizeof(command_ascii),"\"%s\" --producer %08x %08x %s %llx %llx",
@@ -777,9 +777,9 @@ static int host_main(int argc,char **argv)
     if(!check(room(NULL),"watchdog-before-create-process"))goto done;
     create_attempted=TRUE;
     created=CreateProcessW(peer,command,NULL,NULL,TRUE,EXTENDED_STARTUPINFO_PRESENT,NULL,NULL,&startup.StartupInfo,&pi);
-    if(!created)memset(&pi,0,sizeof(pi)); /* Failed CreateProcess outputs confer no ownership. */
+    if(!created)memset(&pi,0,sizeof(pi));
     host_spawned=created;
-    producer_pid=created?pi.dwProcessId:0; /* Own the real handle before any post-clock check. */
+    producer_pid=created?pi.dwProcessId:0;
     if(!check(created,"create-owned-ordinary-guest-producer"))goto done;
     if(!check(pi.hProcess&&pi.hThread&&producer_pid&&producer_pid!=root_pid&&
               process_birth(pi.hProcess,&producer_birth)&&room(NULL),"actual-created-producer-pid-and-birth"))goto done;
@@ -790,8 +790,8 @@ static int host_main(int argc,char **argv)
     if(!close_owned(&stderr_child,"close-host-child-stderr-copy"))goto done;
     for(phase=1;phase<=3;++phase)
     {
-        /* Initial setup/PREPARE/INSTALL need ordinary USER round trips before
-         * any pipe request exists. Pump throughout the aggregate work budget. */
+
+
         if(!check(read_message(request_read,&request,pi.hProcess,NULL),"bounded-pumped-complete-request"))goto done;
         wire_sequence=request.sequence;
         message_record("pipe-request","receive",&request);
@@ -803,8 +803,8 @@ static int host_main(int argc,char **argv)
         if(!check(begin_budget(&b,4),"host-probe-reply-budget"))goto done;
         {
             BOOL called=native_operation(LIVE_HOST_PROBE,&observed,&b);
-            /* Send the exact actual result, including Native errors. A failed
-             * Native observation can never stand in for model count zero. */
+
+
             if(last_nt_valid&&envelope(&observed,LIVE_HOST_PROBE))
             {
                 make_message(&reply,(unsigned)request.operation,request.sequence,&observed,last_nt);
@@ -816,7 +816,7 @@ static int host_main(int argc,char **argv)
                       observed.probe_sequence==request.sequence&&observed.window_owned==1&&models(&observed,phase==1?1u:0u),
                       "actual-host-native-bound-model-counts"))goto done;
         }
-        if(phase==3)finished_received=TRUE; /* Only a report until actual kernel join. */
+        if(phase==3)finished_received=TRUE;
     }
     if(!check(join_child(pi.hProcess,NULL,&joined,&exit_known,&child_exit),"actual-producer-kernel-join"))goto done;
     if(!check(child_exit==0,"actual-producer-exit-zero"))goto done;

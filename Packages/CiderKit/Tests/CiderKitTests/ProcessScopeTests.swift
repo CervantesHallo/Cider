@@ -92,7 +92,7 @@ import CiderData
         })
         #expect(order == ["token", "arguments"])
         #expect(token?[7] == 1)
-        #expect(token?[7] != generation) // Kernel rejection follows an intervening exec.
+        #expect(token?[7] != generation)
     }
 
 }

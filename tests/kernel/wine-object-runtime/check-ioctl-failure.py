@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact dispatch_ioctl ownership paths with controlled IRP allocation failure."""
+PROGRAM_DESCRIPTION = """Exact dispatch_ioctl ownership paths with controlled IRP allocation failure."""
 import argparse
 import hashlib
 import json
@@ -49,7 +49,7 @@ static void *GetProcessHeap(void) { return NULL; }
 static void *HeapAlloc(void *heap,int flags,ULONG size) { (void)heap; (void)flags; ++balance; return malloc(size ? size : 1); }
 static int HeapFree(void *heap,int flags,void *p) { (void)heap; (void)flags; if(p) { --balance; free(p); } return 1; }
 static void *HeapReAlloc(void *heap,int flags,void *p,ULONG size) {
-    (void)heap; (void)flags; (void)size; return p; /* in-place shrink only */
+    (void)heap; (void)flags; (void)size; return p;
 }
 static IRP *IoBuildDeviceIoControlRequest(ULONG code,DEVICE_OBJECT *device,void *input,ULONG input_size,
                                          void *output,ULONG output_size,int internal,void *event,void *iosb) {
@@ -78,7 +78,7 @@ int main(void) {
         status = dispatch_ioctl(&context);
         assert(status == (fail_irp ? STATUS_NO_MEMORY : 0));
         if (fail_irp) {
-            assert(context.in_buff != NULL); /* dispatch loop still owns it */
+            assert(context.in_buff != NULL);
             HeapFree(NULL,0,context.in_buff);
         } else {
             assert(context.in_buff == NULL && stack.FileObject == &file);
@@ -98,7 +98,7 @@ def extract(path):
         raise RuntimeError('exact dispatch_ioctl definition missing')
     return match.group()
 
-parser = argparse.ArgumentParser(description=__doc__)
+parser = argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
 parser.add_argument('--source', type=Path, required=True)
 parser.add_argument('--old-source', type=Path, required=True)
 parser.add_argument('--report', type=Path, required=True)

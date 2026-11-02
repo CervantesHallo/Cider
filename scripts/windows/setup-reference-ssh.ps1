@@ -1,5 +1,5 @@
-# One-time, attended setup. Existing SSH services/configuration are not overwritten.
-# Account/key and host-address results are operational data: do not commit the receipt.
+
+
 param(
     [Parameter(Mandatory = $true)][string]$PublicKey,
     [ValidateRange(1024, 65535)][int]$Port = 2222,
@@ -52,7 +52,7 @@ $provider = 'windows-capability'
 try {
     if ($UseMsi) {
         $provider = 'microsoft-msi-10.0.0.0p2-preview'
-        # Read the in-box state without starting another update/install request.
+
         $queryJob = Start-Job -ScriptBlock {
             $ErrorActionPreference = 'Stop'
             [string](Get-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0').State
@@ -81,7 +81,7 @@ try {
                 $signature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
             throw 'The package does not have a valid Microsoft Authenticode signature.'
         }
-        # Server only: keep the existing Windows SSH client and its search path.
+
         $arguments = '/i "' + $package + '" ADDLOCAL=Server /qn /norestart /L*v "' + $msiLog + '"'
         Write-Host 'Installing the standalone server (waiting at most 2 minutes)...'
         $msiProcess = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\msiexec.exe') -ArgumentList $arguments -PassThru
@@ -140,7 +140,7 @@ try {
     $ownedService = $true
     Stop-Service -Name sshd
     Set-Service -Name sshd -StartupType Manual
-    # Installation can create a default port-22 firewall rule; this fresh service uses another port.
+
     if ($installedHere) {
         Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue |
             Disable-NetFirewallRule | Out-Null
@@ -234,7 +234,7 @@ try {
 } catch {
     Write-Host ('Setup failed: ' + $_.Exception.Message)
     if (-not $configured -and -not $installationUncertain) {
-        # Only the fresh service and files created by this attempt are involved.
+
         if ($ownedService) {
             Get-Service -Name sshd -ErrorAction SilentlyContinue | Stop-Service -ErrorAction SilentlyContinue
             if (Get-Service -Name sshd -ErrorAction SilentlyContinue) { Set-Service -Name sshd -StartupType Manual }

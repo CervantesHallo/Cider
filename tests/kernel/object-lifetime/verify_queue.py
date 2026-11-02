@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Reconstruct the repaired queue in a temporary tree; input is read-only."""
+PROGRAM_DESCRIPTION = """Reconstruct the repaired queue in a temporary tree; input is read-only."""
 import argparse, hashlib, json, pathlib, shutil, subprocess, tempfile
 ROOT=pathlib.Path(__file__).resolve().parents[3]
-p=argparse.ArgumentParser(description=__doc__)
+p=argparse.ArgumentParser(description=PROGRAM_DESCRIPTION)
 p.add_argument('--reference',type=pathlib.Path,required=True,help='Original quarantined source with 0009/0010 applied')
 p.add_argument('--expected',type=pathlib.Path,required=True,help='Read-only final combined source to compare')
 p.add_argument('--report',type=pathlib.Path)

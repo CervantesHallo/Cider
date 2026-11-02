@@ -5,8 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Metadata/NT-page qualification only. Context1 is deliberately never imported;
- * this is not a CAContext, renderer, cross-process or gameplay test. */
+
+
 static unsigned checks, failures;
 static int output_failed;
 static HWND root;
@@ -89,7 +89,7 @@ static BOOL read_safe(struct macdrv_status_cell *cell, const char *label)
             return snapshot.safe == 1 && !snapshot.values_valid;
         if (result != MACDRV_STATUS_READ_SNAPSHOT && result != MACDRV_STATUS_READ_RETRY &&
             result != MACDRV_STATUS_READ_EXHAUSTED) return FALSE;
-        Sleep(5); /* pacing only; no USER/Native recovery request */
+        Sleep(5);
     }
 }
 
@@ -181,7 +181,7 @@ static BOOL clear_protection(void)
     if(!GetHandleInformation(writer,&flags)||!(flags&HANDLE_FLAG_PROTECT_FROM_CLOSE))return FALSE;
     clear_attempted=TRUE;
     ok=SetHandleInformation(writer,HANDLE_FLAG_PROTECT_FROM_CLOSE,0);
-    if(ok)protection_cleared=TRUE; /* before output/clock rejection; H may close immediately */
+    if(ok)protection_cleared=TRUE;
     if(printf("{\"type\":\"host-cleanup-race\",\"event\":\"clear\",\"before_flags\":%u,\"applied\":%s}\n",(unsigned)flags,ok?"true":"false")<0||fflush(stdout)==EOF)output_failed=1;
     return ok;
 }
@@ -202,77 +202,77 @@ int main(int argc,char **argv)
     ATOM atom=0;NTSTATUS status;DWORD flags=0,code=0;
     BOOL cleanup=TRUE,released=FALSE,worker_joined=FALSE,closed_worker,closed_event;
     (void)argv;
-    if(!check(argc==1,"no-options"))goto done; /*1*/
-    if(!check(QueryPerformanceFrequency(&f)&&f.QuadPart>0&&f.QuadPart<INT64_MAX/4,"clock"))goto done; /*2*/
+    if(!check(argc==1,"no-options"))goto done;
+    if(!check(QueryPerformanceFrequency(&f)&&f.QuadPart>0&&f.QuadPart<INT64_MAX/4,"clock"))goto done;
     frequency=f.QuadPart;wc.lpfnWndProc=DefWindowProcW;wc.hInstance=GetModuleHandleW(NULL);wc.lpszClassName=name;
-    atom=RegisterClassW(&wc);if(!check(atom!=0,"register-root"))goto done; /*3*/
+    atom=RegisterClassW(&wc);if(!check(atom!=0,"register-root"))goto done;
     root=CreateWindowW(name,L"Cider own resource cleanup",WS_OVERLAPPEDWINDOW|WS_VISIBLE,20,20,320,240,NULL,NULL,wc.hInstance,NULL);
-    if(!check(root!=NULL,"real-root"))goto done; /*4*/
-    if(!check(GetProcessTimes(GetCurrentProcess(),&created,&exited,&kernel,&user)&&ProcessIdToSessionId(GetCurrentProcessId(),&session_id),"actual-process-identity"))goto done; /*5*/
+    if(!check(root!=NULL,"real-root"))goto done;
+    if(!check(GetProcessTimes(GetCurrentProcess(),&created,&exited,&kernel,&user)&&ProcessIdToSessionId(GetCurrentProcessId(),&session_id),"actual-process-identity"))goto done;
     birth=(UINT64)created.dwLowDateTime|((UINT64)created.dwHighDateTime<<32);
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_QUERY_ROOT,0,0,0)&&!packet.status&&packet.root_epoch>=HOST_CLEANUP_HIGH,"actual-root-query"))goto done; /*6*/
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_QUERY_ROOT,0,0,0)&&!packet.status&&packet.root_epoch>=HOST_CLEANUP_HIGH,"actual-root-query"))goto done;
     epoch=packet.root_epoch;
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_ACQUIRE_PRODUCER,0,0,0)&&!packet.status&&packet.lease_id>=HOST_CLEANUP_HIGH,"actual-producer-acquire"))goto done; /*7*/
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_ACQUIRE_PRODUCER,0,0,0)&&!packet.status&&packet.lease_id>=HOST_CLEANUP_HIGH,"actual-producer-acquire"))goto done;
     lease=packet.lease_id;
     id.kind=MACDRV_STATUS_PRODUCER;id.root_pid=id.producer_pid=GetCurrentProcessId();id.root_birth=id.producer_birth=birth;
     id.root_epoch=epoch;id.generation=HOST_CLEANUP_HIGH;id.lease=lease;id.session_id=session_id;
-    status=macdrv_status_cell_open(&id,&producer);if(!check(!status&&producer,"actual-producer-ro"))goto done; /*8*/
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_PREPARE_HOST,HOST_CLEANUP_HIGH+11,0,HOST_CLEANUP_METADATA_ID)&&!packet.status&&packet.host_ticket>=HOST_CLEANUP_HIGH,"reserve-own-metadata-host"))goto done; /*9*/
+    status=macdrv_status_cell_open(&id,&producer);if(!check(!status&&producer,"actual-producer-ro"))goto done;
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_PREPARE_HOST,HOST_CLEANUP_HIGH+11,0,HOST_CLEANUP_METADATA_ID)&&!packet.status&&packet.host_ticket>=HOST_CLEANUP_HIGH,"reserve-own-metadata-host"))goto done;
     ticket=packet.host_ticket;id.kind=MACDRV_STATUS_HOST;id.ticket=ticket;id.context_id=HOST_CLEANUP_METADATA_ID;
-    status=macdrv_status_cell_open(&id,&host);if(!check(!status&&host,"actual-host-ro"))goto done; /*10*/
+    status=macdrv_status_cell_open(&id,&host);if(!check(!status&&host,"actual-host-ro"))goto done;
     {
         module=LoadLibraryW(L"winemac.drv");
         fixture=module?(fixture_fn)(uintptr_t)GetProcAddress(module,"cider_host_cleanup_fixture"):NULL;
     }
-    if(!check(fixture!=NULL,"resolve-own-resource-observer"))goto done; /*11*/
-    if(!check(setup_fixture(HOST_CLEANUP_BIND),"bind-real-host-and-writer-handle"))goto done; /*12*/
+    if(!check(fixture!=NULL,"resolve-own-resource-observer"))goto done;
+    if(!check(setup_fixture(HOST_CLEANUP_BIND),"bind-real-host-and-writer-handle"))goto done;
     writer=(HANDLE)(uintptr_t)frame.writer_handle;
-    if(!check(frame.producer_birth==birth&&frame.root_birth==birth&&frame.cell_present&&frame.cell_matches&&frame.host_owners==1&&frame.host_registered&&writer,"exact-owner-identity"))goto done; /*13*/
-    if(!check(GetHandleInformation(writer,&flags)&&!(flags&HANDLE_FLAG_PROTECT_FROM_CLOSE),"real-writer-initial-flags"))goto done; /*14*/
+    if(!check(frame.producer_birth==birth&&frame.root_birth==birth&&frame.cell_present&&frame.cell_matches&&frame.host_owners==1&&frame.host_registered&&writer,"exact-owner-identity"))goto done;
+    if(!check(GetHandleInformation(writer,&flags)&&!(flags&HANDLE_FLAG_PROTECT_FROM_CLOSE),"real-writer-initial-flags"))goto done;
     protection_set=SetHandleInformation(writer,HANDLE_FLAG_PROTECT_FROM_CLOSE,HANDLE_FLAG_PROTECT_FROM_CLOSE);
-    if(!check(protection_set&&GetHandleInformation(writer,&flags)&&(flags&HANDLE_FLAG_PROTECT_FROM_CLOSE),"real-own-handle-protection"))goto done; /*15*/
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_CANCEL_HOST,HOST_CLEANUP_HIGH+12,ticket,0)&&(!packet.status||packet.status==ERROR_IO_PENDING),"actual-first-cancel"))goto done; /*16*/
-    if(!check(poll_fixture(FAILED_CLOSE),"actual-close-failure-retains-cell"))goto done; /*17*/
-    if(!check(frame.close_status==(UINT32)STATUS_HANDLE_NOT_CLOSABLE&&frame.close_partial==1&&frame.host_owners==1&&frame.registered_count==1&&frame.status_resource_done&&frame.status_terminal&&!frame.model_possible,"real-partial-nt-owner-not-physical-work"))goto done; /*18*/
-    if(!check(read_safe(host,"host-model-safe-nt-owner-still-pending"),"actual-host-resource-permission"))goto done; /*19*/
+    if(!check(protection_set&&GetHandleInformation(writer,&flags)&&(flags&HANDLE_FLAG_PROTECT_FROM_CLOSE),"real-own-handle-protection"))goto done;
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_CANCEL_HOST,HOST_CLEANUP_HIGH+12,ticket,0)&&(!packet.status||packet.status==ERROR_IO_PENDING),"actual-first-cancel"))goto done;
+    if(!check(poll_fixture(FAILED_CLOSE),"actual-close-failure-retains-cell"))goto done;
+    if(!check(frame.close_status==(UINT32)STATUS_HANDLE_NOT_CLOSABLE&&frame.close_partial==1&&frame.host_owners==1&&frame.registered_count==1&&frame.status_resource_done&&frame.status_terminal&&!frame.model_possible,"real-partial-nt-owner-not-physical-work"))goto done;
+    if(!check(read_safe(host,"host-model-safe-nt-owner-still-pending"),"actual-host-resource-permission"))goto done;
     event=CreateEventW(NULL,TRUE,FALSE,NULL);
-    if(!check(event!=NULL&&(uintptr_t)event<=UINT32_MAX,"owned-event-handle"))goto done; /*20*/
-    if(!check(setup_fixture(HOST_CLEANUP_ARM),"arm-owned-control-event"))goto done; /*21*/
+    if(!check(event!=NULL&&(uintptr_t)event<=UINT32_MAX,"owned-event-handle"))goto done;
+    if(!check(setup_fixture(HOST_CLEANUP_ARM),"arm-owned-control-event"))goto done;
     if(!check(once_fixture(HOST_CLEANUP_DISARM)&&!frame.hold_armed&&!frame.event_handle&&frame.host_registered&&frame.host_owners==1&&GetHandleInformation(writer,&flags)&&(flags&HANDLE_FLAG_PROTECT_FROM_CLOSE),"unused-arm-disarms-without-changing-owner"))goto done;
     if(!check(setup_fixture(HOST_CLEANUP_ARM),"rearm-after-unused-control"))goto done;
     worker=CreateThread(NULL,0,run_cancel,NULL,0,NULL);
-    if(!check(worker!=NULL,"start-actual-concurrent-cancel"))goto done; /*22*/
-    if(!check(poll_fixture(HELD_DECISION),"real-cancel-held-and-timer-retry-observed"))goto done; /*23*/
+    if(!check(worker!=NULL,"start-actual-concurrent-cancel"))goto done;
+    if(!check(poll_fixture(HELD_DECISION),"real-cancel-held-and-timer-retry-observed"))goto done;
     if(!check(frame.decision_serial==1&&frame.decision_controls==1&&frame.decision_resource_done==1&&frame.decision_busy==1&&
         !frame.decision_owns_cell&&!frame.decision_attempted&&!frame.decision_removed&&frame.decision_cell_present&&frame.decision_cell_matches&&
-        frame.decision_registered&&frame.decision_host_owners==1&&frame.decision_registry_count==1,"skipped-detach-preserves-exact-nt-owner"))goto done; /*24*/
-    if(!check(GetHandleInformation(writer,&flags)&&(flags&HANDLE_FLAG_PROTECT_FROM_CLOSE),"same-real-writer-still-valid"))goto done; /*25*/
-    if(!check(SetEvent(event),"release-owned-event"))goto done; /*26*/
+        frame.decision_registered&&frame.decision_host_owners==1&&frame.decision_registry_count==1,"skipped-detach-preserves-exact-nt-owner"))goto done;
+    if(!check(GetHandleInformation(writer,&flags)&&(flags&HANDLE_FLAG_PROTECT_FROM_CLOSE),"same-real-writer-still-valid"))goto done;
+    if(!check(SetEvent(event),"release-owned-event"))goto done;
     worker_joined=WaitForSingleObject(worker,4000)==WAIT_OBJECT_0;
-    if(!check(worker_joined&&GetExitCodeThread(worker,&code)&&!code&&!worker_status,"actual-control-thread-return"))goto done; /*27*/
+    if(!check(worker_joined&&GetExitCodeThread(worker,&code)&&!code&&!worker_status,"actual-control-thread-return"))goto done;
     emit_frame(&worker_frame,worker_status,"worker");
     if(!check(once_fixture(HOST_CLEANUP_SNAPSHOT)&&frame.hold_done&&frame.hold_timely&&!frame.hold_wait_status&&frame.control_returned&&
-        (!frame.control_error||frame.control_error==ERROR_IO_PENDING),"owned-event-hold-timely"))goto done; /*28*/
+        (!frame.control_error||frame.control_error==ERROR_IO_PENDING),"owned-event-hold-timely"))goto done;
     if(!check(once_fixture(HOST_CLEANUP_DISARM)&&!frame.hold_armed&&!frame.event_handle,"joined-control-releases-auxiliary-event-borrow"))goto done;
-    if(!check(clear_protection(),"clear-real-protection-once"))goto done; /*29*/
-    if(!check(poll_fixture(HOST_DRAINED),"autonomous-actual-host-nt-drain"))goto done; /*30*/
-    if(!check(frame.close_successes&&!frame.last_close_status&&!frame.last_close_partial,"actual-nt-close-consumed-partial-owner"))goto done; /*31*/
+    if(!check(clear_protection(),"clear-real-protection-once"))goto done;
+    if(!check(poll_fixture(HOST_DRAINED),"autonomous-actual-host-nt-drain"))goto done;
+    if(!check(frame.close_successes&&!frame.last_close_status&&!frame.last_close_partial,"actual-nt-close-consumed-partial-owner"))goto done;
     released=TRUE;
-    if(!check(send_packet(&packet,2,MACDRV_REMOTE_RELEASE_PRODUCER,HOST_CLEANUP_HIGH+14,0,0)&&(!packet.status||packet.status==ERROR_IO_PENDING),"actual-producer-release"))goto done; /*32*/
-    if(!check(read_safe(producer,"whole-producer-after-actual-host-nt-close")&&poll_fixture(ALL_DRAINED),"actual-producer-safe-after-nt-drain"))goto done; /*33*/
-    if(!check(!macdrv_status_cell_close(&host)&&!host&&!macdrv_status_cell_close(&producer)&&!producer,"close-owned-ro-readers"))goto done; /*34*/
-    if(!check(once_fixture(HOST_CLEANUP_FINISH)&&!frame.observer_owned,"drop-independent-observation-pins"))goto done; /*35*/
+    if(!check(send_packet(&packet,2,MACDRV_REMOTE_RELEASE_PRODUCER,HOST_CLEANUP_HIGH+14,0,0)&&(!packet.status||packet.status==ERROR_IO_PENDING),"actual-producer-release"))goto done;
+    if(!check(read_safe(producer,"whole-producer-after-actual-host-nt-close")&&poll_fixture(ALL_DRAINED),"actual-producer-safe-after-nt-drain"))goto done;
+    if(!check(!macdrv_status_cell_close(&host)&&!host&&!macdrv_status_cell_close(&producer)&&!producer,"close-owned-ro-readers"))goto done;
+    if(!check(once_fixture(HOST_CLEANUP_FINISH)&&!frame.observer_owned,"drop-independent-observation-pins"))goto done;
     bound_observer=FALSE;
     closed_worker=CloseHandle(worker);if(closed_worker)worker=NULL;
     closed_event=CloseHandle(event);if(closed_event)event=NULL;
-    if(!check(closed_worker&&closed_event,"close-event-after-thread-exit"))goto done; /*36*/
+    if(!check(closed_worker&&closed_event,"close-event-after-thread-exit"))goto done;
     if(!check(DestroyWindow(root),"destroy-root"))goto done;
-    root=NULL; /*37*/
+    root=NULL;
     if(!check(UnregisterClassW(name,wc.hInstance),"unregister-root"))goto done;
-    atom=0; /*38*/
+    atom=0;
     {
         BOOL closed_module=FreeLibrary(module);if(closed_module)module=NULL;
-        if(!check(closed_module,"release-fixture-module-reference"))goto done; /*39*/
+        if(!check(closed_module,"release-fixture-module-reference"))goto done;
     }
 done:
     if(event&&!SetEvent(event))cleanup=FALSE;

@@ -1,6 +1,6 @@
-/* Independent observation driver. No hooks, memory access interfaces, token
- * mutation, process attachment, background work, games or third-party drivers.
- */
+
+
+
 #include <ntifs.h>
 #include <wdmsec.h>
 #include "../shared/protocol.h"
@@ -48,7 +48,7 @@ static NTSTATUS observe(PIRP irp, const CR_REQUEST *request, CR_RESPONSE *respon
     NTSTATUS status;
     ULONG i, j;
 
-    /* All observations are synchronous, on the original requestor's context. */
+
     if (KeGetCurrentIrql() != PASSIVE_LEVEL || irp->RequestorMode != UserMode ||
         IoGetRequestorProcess(irp) != PsGetCurrentProcess() ||
         irp->Tail.Overlay.Thread != PsGetCurrentThread())
@@ -61,8 +61,8 @@ static NTSTATUS observe(PIRP irp, const CR_REQUEST *request, CR_RESPONSE *respon
     response->requestor_mode = irp->RequestorMode;
     response->current_process_is_requestor = 1;
     response->current_thread_is_requestor = 1;
-    /* SinglePrivilegeCheck captures the current thread independently. Do not
-     * call it while holding locks on an already-captured subject. */
+
+
     for (i = 0; i < CR_PRIVILEGE_COUNT; ++i) {
         response->single_user[i] = SeSinglePrivilegeCheck(request->privileges[i], UserMode);
         response->single_kernel[i] = SeSinglePrivilegeCheck(request->privileges[i], KernelMode);
@@ -136,8 +136,8 @@ static NTSTATUS observe(PIRP irp, const CR_REQUEST *request, CR_RESPONSE *respon
     response->context_unlock_calls = 1;
     SeReleaseSubjectContext(&subject);
     response->context_release_calls = 1;
-    /* Query failure remains visible in the response, never becomes a fabricated
-     * privilege list. IOCTL transport success is distinct from that API status. */
+
+
     return STATUS_SUCCESS;
 }
 
@@ -145,7 +145,7 @@ NTSTATUS reference_create(PDEVICE_OBJECT device, PIRP irp)
 {
     PIO_STACK_LOCATION stack = IoGetCurrentIrpStackLocation(irp);
     UNREFERENCED_PARAMETER(device);
-    /* A single control object; no namespace below it. */
+
     return complete(irp, stack->FileObject->FileName.Length ? STATUS_OBJECT_NAME_NOT_FOUND : STATUS_SUCCESS, 0);
 }
 

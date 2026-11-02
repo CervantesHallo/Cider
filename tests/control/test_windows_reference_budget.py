@@ -1,4 +1,4 @@
-"""Local regression fixtures only: never access the real ledger or a Windows host."""
+
 import contextlib
 import copy
 from datetime import datetime
@@ -20,15 +20,15 @@ RID = '00000000-0000-4000-8000-000000000001'
 
 def load(root):
     root = Path(root).resolve()
-    # Workers must be confined to this suite's marked temporary directories,
-    # including when someone invokes --worker by hand.
+
+
     if (not root.name.startswith('cider-budget-fix-')
             or not (root / '.fixture-only').is_file()):
         raise ValueError('Refusing a non-fixture budget directory.')
     spec = importlib.util.spec_from_file_location('budget_fixture', SOURCE)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    # Module import defines paths only; redirect before invoking any function.
+
     module.STATE_ROOT = Path(root)
     module.STATE_FILE = Path(root) / 'budget.json'
     class Clock(datetime):

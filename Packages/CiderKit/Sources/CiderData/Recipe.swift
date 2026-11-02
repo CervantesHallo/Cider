@@ -1,11 +1,11 @@
 import Foundation
 
-/// How to install something (docs/plan/06 §4), the subset Cider runs today: download pinned or official
-/// installers, run them, apply typed registry/Windows-version steps, and check that the result is there.
-/// Recipes never contain scripts.
+
+
+
 public struct Recipe: Codable, Sendable, Equatable, Identifiable {
     public var schema: String
-    public var id: String                         // launcher.steam, runtime.vcrun2022, …
+    public var id: String
     public var kind: Kind
     public var revision: Int
     public var name: [String: String]
@@ -15,19 +15,19 @@ public struct Recipe: Codable, Sendable, Equatable, Identifiable {
     public var sources: [String: Source]
     public var steps: [Step]
     public var detect: Detect
-    public var launch: String?                    // program to start after installing (Windows path)
+    public var launch: String?
 
     public enum Kind: String, Codable, Sendable { case app, component, launcher }
 
     public struct BottleHint: Codable, Sendable, Equatable {
-        public var locale: String?                // zh-Hans | ja | …
-        public var name: String?                  // suggested name for a new bottle
+        public var locale: String?
+        public var name: String?
     }
 
     public struct Source: Codable, Sendable, Equatable {
         public var urls: [String]
-        /// Accepted hashes. Empty only for `floating` sources: official installers that change behind a stable
-        /// URL (Steam, EA app); those must come from an allow-listed vendor domain (`RecipePolicy`).
+
+
         public var sha256: [String]
         public var floating: Bool?
         public var filename: String?
@@ -37,14 +37,14 @@ public struct Recipe: Codable, Sendable, Equatable, Identifiable {
         public var runInstaller: RunInstaller?
         public var registry: [Profile.RegistrySet]?
         public var winver: String?
-        /// Accepted profile whose environment is inherited by the installer tree.
+
         public var environmentProfile: String? = nil
 
         public struct RunInstaller: Codable, Sendable, Equatable {
             public var source: String
-            public var kind: String               // exe | msi
+            public var kind: String
             public var args: [String]?
-            /// Only known bootstrapper recipes opt into MSI's reboot return codes.
+
             public var exitCodeConvention: String? = nil
             enum CodingKeys: String, CodingKey {
                 case source, kind, args
@@ -59,16 +59,16 @@ public struct Recipe: Codable, Sendable, Equatable, Identifiable {
     }
 
     public struct Detect: Codable, Sendable, Equatable {
-        public var files: [String]                // Windows paths that must all exist
-        /// At least one of these must exist (install locations that vary between installer versions).
+        public var files: [String]
+
         public var anyFiles: [String]?
-        /// Registry keys that must exist, e.g. `HKLM\\Software\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\x64`
-        /// (for components whose DLL names Wine already ships as built-ins).
+
+
         public var registryKeys: [String]?
-        /// DWORD values that must be at least `atLeast` — e.g. the VC++ runtime's build number, because Wine
-        /// pre-creates the runtime's keys with its own (older) build to satisfy installers' checks.
+
+
         public var registryValues: [RegistryValue]?
-        /// An empty conjunction is not evidence of an installation.
+
         public var hasConditions: Bool {
             !files.isEmpty || !(anyFiles ?? []).isEmpty || !(registryKeys ?? []).isEmpty || !(registryValues ?? []).isEmpty
         }
@@ -88,7 +88,7 @@ public struct Recipe: Codable, Sendable, Equatable, Identifiable {
     public func blurb(_ lang: String = "zh-Hans") -> String { summary?[lang] ?? summary?["en"] ?? "" }
 }
 
-/// Where floating installers may come from (docs/plan/06 §4 `policy/domains.yaml`).
+
 public enum RecipePolicy {
     public static let floatingHosts = [
         "steamstatic.com", "steampowered.com", "microsoft.com", "aka.ms", "visualstudio.microsoft.com",
@@ -126,7 +126,7 @@ public enum RecipePolicy {
         return detectionViolation(in: recipe.detect)
     }
 
-    /// Validate the supported detect subset without accessing a prefix or executing Wine.
+
     public static func detectionViolation(in detect: Recipe.Detect) -> String? {
         guard detect.hasConditions else { return "detect requires at least one installation condition" }
         if detect.anyFiles?.isEmpty == true { return "detect any_files must not be empty when present" }

@@ -35,7 +35,7 @@ static DWORD WINAPI watchdog(void *unused)
 {
     (void)unused;
     Sleep(12000);
-    /* Termination must not wait behind CRT logging held by a faulting thread. */
+
     TerminateProcess(GetCurrentProcess(), 124);
     return 0;
 }

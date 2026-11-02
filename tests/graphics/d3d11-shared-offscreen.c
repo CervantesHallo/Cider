@@ -1,7 +1,7 @@
-/* Owned offscreen D3D11 shared-texture regression. No HWND or swapchain.
- * Two hardware devices open one resource, transfer keyed ownership where
- * requested, and read back all 16x16 RGBA pixels. Not a rendering/game/FPS test.
- */
+
+
+
+
 #define COBJMACROS
 #define INITGUID
 #define _WIN32_WINNT 0x0602
@@ -82,7 +82,7 @@ static void shared_mode(int keyed)
     if (!check("shared.dxgi-resource", hr == S_OK, (unsigned long)hr)) goto done;
     hr = IDXGIResource_GetSharedHandle(resource, &shared);
     if (!check("shared.legacy-handle", hr == S_OK && shared != NULL, (unsigned long)hr)) goto done;
-    /* This is DXGI's legacy shared handle: do not pass it to CloseHandle. */
+
     hr = ID3D11Device_OpenSharedResource(consumer, shared, &IID_ID3D11Texture2D, (void **)&opened);
     if (!check("consumer.open-shared-resource", hr == S_OK, (unsigned long)hr)) goto done;
     hr = ID3D11Device_CreateRenderTargetView(producer, (ID3D11Resource *)texture, NULL, &target);
@@ -130,7 +130,7 @@ static void shared_mode(int keyed)
         if (hr == S_OK) consumer_owned = 1;
         if (!check("consumer.stale-key-times-out", hr == WAIT_TIMEOUT, (unsigned long)hr)) goto done;
         hr = IDXGIKeyedMutex_AcquireSync(consumer_mutex, 1, 500);
-        /* WAIT_TIMEOUT is nonnegative but is not successful ownership. */
+
         if (!check("consumer.acquire-key1", hr == S_OK, (unsigned long)hr)) goto done;
         consumer_owned = 1;
     }

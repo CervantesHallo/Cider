@@ -39,8 +39,8 @@ import Foundation
         let client = RPCClient(location: location, identity: identity)
         var hello = try client.hello()
         if hello.hostPID == nil {
-            // The service label includes both the exact App URL and canonical data root.
-            // Keep the lock through registration, then let other cold callers recheck hello.
+
+
             let launchLock = try RootLaunchLock(location: location)
             defer { launchLock.unlock() }
             hello = try client.hello()
@@ -48,8 +48,8 @@ import Foundation
                 let configuration = NSWorkspace.OpenConfiguration()
                 configuration.activates = false
                 configuration.allowsRunningApplicationSubstitution = false
-                // Reusing this App URL can return a host bound to another CIDER_HOME.
-                // No host owns our root yet; the root lock serializes CLI cold launches.
+
+
                 configuration.createsNewApplicationInstance = true
                 var launchEnvironment: [String: String] = [:]
                 let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
@@ -92,8 +92,8 @@ import Foundation
     }
 }
 
-/// A persistent inode is shared by cold callers; never unlink a lock another caller
-/// may already have open. CLOEXEC prevents the launched application inheriting it.
+
+
 private final class RootLaunchLock {
     private var descriptor: Int32
     init(location: RPCLocation, timeout: TimeInterval = 35) throws {
@@ -142,7 +142,7 @@ private final class LaunchResult: @unchecked Sendable {
         while ProcessInfo.processInfo.systemUptime < deadline {
             lock.lock(); let done = done; let error = error; lock.unlock()
             if done { if let error { throw error }; return }
-            // AppKit may deliver workspace completion on the caller's main run loop.
+
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
         }
         throw RPCFailure("等待Cider启动超时，命令未提交。")

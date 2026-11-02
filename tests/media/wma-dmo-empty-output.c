@@ -1,11 +1,11 @@
-/* WMA DMO regression: an exhausted decoder must not retain INCOMPLETE.
- * A previous output call sets this bit, then DirectShow reuses the descriptor.
- * Build: i686-w64-mingw32-gcc -O2 -o wma-dmo-empty-output.exe
- *   wma-dmo-empty-output.c -lole32 -lstrmiids -ldmoguids -luuid
- * Optional arguments: Wine mf/tests/wmaencdata.bin and wmadecdata.bin.
- * The no-input S_FALSE assertion targets Wine's documented implementation
- * branch; generic DMO implementations may also return S_OK with no output.
- */
+
+
+
+
+
+
+
+
 #define COBJMACROS
 #define CONST_VTABLE
 #include <windows.h>
@@ -182,7 +182,7 @@ int main(int argc, char **argv)
         hr = IMediaObject_ProcessInput(dmo, 0, &compressed.iface,
                 DMO_INPUT_DATA_BUFFERF_SYNCPOINT | DMO_INPUT_DATA_BUFFERF_TIME, 0, 0);
         if (FAILED(hr)) { result = 1; goto cleanup; }
-        /* Reuse the actual successful descriptor, as the DMO wrapper does. */
+
         for (; calls < 16; ++calls)
         {
             DWORD status = 0;
@@ -212,8 +212,8 @@ int main(int argc, char **argv)
                     int delta = (int)actual - reference;
                     difference += delta < 0 ? (unsigned int)-delta : (unsigned int)delta;
                 }
-                /* Wine's fixture comparison metric; decoded output varies
-                 * slightly with the bundled FFmpeg version. */
+
+
                 unsigned long long diff_percent = difference * 100 / 65536 / (output.length / 2);
                 printf("pcm_reference_diff_percent=%llu\n", diff_percent);
                 reference_checked = TRUE;

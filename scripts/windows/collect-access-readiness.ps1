@@ -1,17 +1,17 @@
-# Read-only preparation for unattended access. Does not install software or change protection.
+
 $ErrorActionPreference = 'Stop'
 $errors = New-Object 'System.Collections.Generic.List[string]'
 $tailscalePath = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
 $addresses = @()
 if (Test-Path -LiteralPath $tailscalePath -PathType Leaf) {
-    # Only our device's overlay address, not the tailnet roster or identities.
+
     $addresses = @(& $tailscalePath ip -4)
     if ($LASTEXITCODE -ne 0) { $errors.Add('tailscale ip -4 failed'); $addresses = @() }
 }
 $computer = Get-CimInstance Win32_ComputerSystem
 $accountSource = $null
 try {
-    # Classify the caller's account without collecting email, password or its SID.
+
     $callerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User
     $callerAccount = Get-LocalUser -SID $callerSid
     if ($callerAccount.PrincipalSource) { $accountSource = $callerAccount.PrincipalSource.ToString() }
@@ -22,8 +22,8 @@ $processors = @(Get-CimInstance Win32_Processor)
 $sshService = Get-Service -Name sshd -ErrorAction SilentlyContinue
 $sshBinary = Join-Path $env:WINDIR 'System32\OpenSSH\sshd.exe'
 if ($sshService) {
-    # A standalone Microsoft MSI uses Program Files, not the in-box path.
-    # Read the actual service image; never evaluate its command line.
+
+
     try {
         $sshImage = Get-CimInstance Win32_Service -Filter "Name='sshd'"
         if ($sshImage -and $sshImage.PathName -match '^\s*(?:"([^"]+)"|(\S+))') {

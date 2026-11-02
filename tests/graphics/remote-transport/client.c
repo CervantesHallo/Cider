@@ -1,5 +1,5 @@
-/* Original foreign-host acceptance: real USER message roundtrips and process
- * object leases only. No fake CAContext, pixels, CEF or performance claim. */
+
+
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -73,7 +73,7 @@ static int producer(int argc, char **argv)
         lease_packet(&p,MACDRV_REMOTE_RELEASE_PRODUCER,root,epoch,generation+UINT64_C(4294967296),second,sequence++);
         CHECK(send_packet(root,&p));CHECK(p.status==ERROR_SUCCESS);
     }
-    /* Retain a known live child until the owner has observed the roundtrip. */
+
     lease_packet(&shared->last,MACDRV_REMOTE_ACQUIRE_PRODUCER,root,epoch,generation,lease,sequence);
     shared->pid=GetCurrentProcessId();shared->mode=mode;shared->bits=8*sizeof(void*);
     shared->checks=checks;shared->failures=failures;shared->magic=0x3152504d;
@@ -169,7 +169,7 @@ static void run_child(HWND root,const char *executable,unsigned mode)
     }
     else
     {
-        CHECK(wait_idle()); /* explicit release must clean up while peer is alive */
+        CHECK(wait_idle());
         CHECK(WaitForSingleObject(child.hProcess,0)==WAIT_TIMEOUT);
         CHECK(SetEvent(quit));
     }
@@ -193,7 +193,7 @@ static void run_child(HWND root,const char *executable,unsigned mode)
         }
         final_queried=GetExitCodeProcess(child.hProcess,&code);
         if(!final_queried)final_query_error=GetLastError();
-        /* Persist the exact cleanup receipt before checks/handle release. */
+
         printf("{\"type\":\"transport-child-cleanup\",\"mode\":%u,\"pid\":%lu,\"wait_before\":%lu,\"wait_before_error\":%lu,\"wait_after\":%lu,\"query_before\":%u,\"query_before_error\":%lu,\"query_after\":%u,\"query_after_error\":%lu,\"terminate_attempted\":%u,\"terminate_ok\":%u,\"terminate_error\":%lu,\"confirmed\":%u,\"exit\":%lu}\n",
                mode,child.dwProcessId,before,before_error,after,(unsigned)queried,query_error,(unsigned)final_queried,final_query_error,(unsigned)attempted,(unsigned)stopped,terminate_error,(unsigned)(after==WAIT_OBJECT_0),code);
         fflush(stdout);

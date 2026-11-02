@@ -1,8 +1,8 @@
-/* Read-only own-process timing-provider check, not Wine performance acceptance.
- * Identifies each owned pthread by its kernel64 ID and a distinct Mach port.
- * Two overlapping busy/sleep intervals distinguish thread from process CPU.
- * The caller must impose an outer process deadline; alarm bounds internal joins.
- * PROC15 times have ns UNITS; this is not a nanosecond-resolution claim. */
+
+
+
+
+
 #include <errno.h>
 #include <inttypes.h>
 #include <libproc.h>
@@ -61,8 +61,8 @@ static void *run(void *opaque)
     require(!pthread_mutex_lock(&lock),"ready lock");++ready;require(!pthread_cond_broadcast(&condition),"ready notify");
     while(!go)require(!pthread_cond_wait(&condition,&lock),"ready wait");require(!pthread_mutex_unlock(&lock),"ready unlock");
     sample(w,&w->begin);
-    /* Both CPU baselines precede either workload, so a process-wide counter
-     * cannot appear thread-specific just because one worker starts later. */
+
+
     require(!pthread_mutex_lock(&lock),"baseline lock");
     if(++sampled==2){common_deadline=clock_ns(CLOCK_MONOTONIC_RAW)+200000000u;require(!pthread_cond_broadcast(&condition),"baseline notify");}
     while(sampled!=2)require(!pthread_cond_wait(&condition,&lock),"baseline wait");

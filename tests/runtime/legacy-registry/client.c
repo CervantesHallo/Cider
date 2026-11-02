@@ -39,7 +39,7 @@ int main(int argc, char **argv)
         if (error || !control || disposition != REG_CREATED_NEW_KEY)
         {
             if (control) RegCloseKey(control);
-            return 6; /* No ownership: do not write or delete an existing tree. */
+            return 6;
         }
         control_owned = 1;
         error = RegSetValueExA(control, "Sentinel", 0, REG_DWORD, (BYTE *)&sentinel, sizeof(sentinel));

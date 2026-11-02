@@ -1,5 +1,5 @@
-/* Production try-clean helper, constructed journal states, actual guarded wake.
- * Not Wine execution, public Win32 equivalence, or process-death evidence. */
+
+
 #define _DARWIN_C_SOURCE
 #include <stdio.h>
 #include <inttypes.h>

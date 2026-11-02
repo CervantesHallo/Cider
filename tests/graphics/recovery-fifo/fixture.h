@@ -9,6 +9,6 @@ struct recovery_fifo_fixture
     uint32_t older_retries,newer_retries,pe_watches,pe_timers,query_status,set_status,reserved[2],older_position,newer_position;
 };
 _Static_assert(sizeof(struct recovery_fifo_fixture)==120,"fifo frame120");
-/* flags: 1 targetRootpresent, 2 olderClearApplied, 4 newerClearApplied,
- * 8 olderClearInProgress,16 newerClearInProgress. All operations one stream. */
+
+
 #endif

@@ -7,7 +7,7 @@ import Foundation
 public enum FixtureSupport {
     public static func main(role: String) {
         do {
-            // A stuck native connection must never leave a test process alive indefinitely.
+
             DispatchQueue.global().asyncAfter(deadline: .now() + (role == "broker" ? 180 : 90)) { _exit(124) }
             let arguments = Array(CommandLine.arguments.dropFirst())
             guard arguments.count >= 2, arguments[0] == "--root", arguments[1].hasPrefix("/"),
@@ -15,7 +15,7 @@ public enum FixtureSupport {
                 throw RPCFailure("fixture requires its signed .app and an explicit private root")
             }
             let root = URL(fileURLWithPath: arguments[1], isDirectory: true)
-            // Refuse accidental use with product locations. The runner creates this marker first.
+
             guard FileManager.default.fileExists(atPath: root.appendingPathComponent("fixture-owned").path) else {
                 throw RPCFailure("private fixture ownership marker is absent")
             }
@@ -80,8 +80,8 @@ public enum FixtureSupport {
                 do {
                     response = try RPCClient(location: location, identity: identity).execute(request) { capture.append($0, stderr: $1) }
                 } catch {
-                    // Production RPCClient reports a broken connection as this explicit unknown
-                    // failure. Preserve the actual error as evidence and mirror CLI exit 75.
+
+
                     guard error.localizedDescription == RPCResponse.unknown(request.id).message else { throw error }
                     response = .unknown(request.id)
                     transportFailure = error.localizedDescription
@@ -139,7 +139,7 @@ public enum FixtureSupport {
         try FileHandle.standardOutput.write(contentsOf: bytes)
     }
     private static func rawRequest(_ bytes: Data, location: RPCLocation, identity: RPCIdentity) throws -> Data {
-        // Only the fixture sends malformed bytes. Production RPCClient validation stays intact.
+
         let connection = NSXPCConnection(machServiceName: location.clientService)
         connection.remoteObjectInterface = NSXPCInterface(with: RPCClientProtocol.self)
         connection.exportedInterface = NSXPCInterface(with: RPCConsoleProtocol.self)
@@ -186,7 +186,7 @@ private final class FixtureExecutor: RPCCommandExecuting, @unchecked Sendable {
     }
     func execute(_ request: RPCRequest, observation: CommandObservation, output: @escaping @Sendable (String, Bool) -> Void) -> Int32 {
         do {
-            // This records admission in the host, independently of client/broker replies.
+
             lock.lock()
             do {
                 let file = paths.appSupport.appendingPathComponent("invocations.jsonl")

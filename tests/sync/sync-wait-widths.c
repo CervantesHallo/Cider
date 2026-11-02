@@ -1,6 +1,6 @@
-/* Original N matrix: WaitAny 2/8/64 and WaitAll 2/8, mixed object states.
- * Late signal is a real peer action, not proof that the waiter kernel-parked.
- * No waiting handle is closed; every owned peer is joined before stack exit. */
+
+
+
 #define _WIN32_WINNT 0x0602
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -23,7 +23,7 @@ static void fatal(const char *name)
     TerminateProcess(GetCurrentProcess(), 121); ExitProcess(121);
 }
 static void close_one(HANDLE handle) { if (!CloseHandle(handle)) fatal("close"); }
-/* Repeating manual, auto, semaphore. All handles are distinct. */
+
 static HANDLE make(unsigned index, int ready)
 {
     HANDLE h = index % 3 == 2 ? CreateSemaphoreW(NULL, ready, 1, NULL)
@@ -44,7 +44,7 @@ static DWORD WINAPI late_signal(void *opaque)
 {
     struct peer *p = opaque;
     if (WaitForSingleObject(p->gate, 5000) != WAIT_OBJECT_0) return 10;
-    /* All selected late targets are events (1/7/63), not semaphores. */
+
     return SetEvent(p->target) ? 0 : 11;
 }
 static void any_width(unsigned count)
@@ -101,7 +101,7 @@ static void all_width(unsigned count)
     check("sentinel_still_empty", status == WAIT_TIMEOUT, status, WAIT_TIMEOUT);
     signal_one(objects[count - 1], count - 1);
     status = WaitForMultipleObjects(count, objects, TRUE, 5000);
-    /* Documented WaitAll success is a range, not a required index zero. */
+
     check("all_ready_range", status < WAIT_OBJECT_0 + count, status, WAIT_OBJECT_0);
     for (i = 0; i < count; ++i) {
         status = WaitForSingleObject(objects[i], 0);
