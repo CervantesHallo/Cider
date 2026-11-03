@@ -30,7 +30,21 @@
     "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-reproduction-v1.json": "7bb054d0fecc39d35245e118fa00e73b46af0f82e09f2c1244e4a1ae7dbf277d",
     "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-checks-v1.json": "b9ff8102a8482b8cce90cd4c20c669d05822a21943463c00d380c96c17424aba",
     "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-review-v1.json": "2ac9ee6c6b488c1d4565fb49d1d79935edfb0e1b202f4b4210c537ad7073ea7d",
-    "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-review-v1.md": "41a286f208b395b28d814e63317851b720f59132ff855cfd7a8eb43ffe3da17f"
+    "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-review-v1.md": "41a286f208b395b28d814e63317851b720f59132ff855cfd7a8eb43ffe3da17f",
+    "out/waitall-mac-clean-20261103-hyp119-v2/controller.py": "909a420ce38dc1da4e4f4b2d560071757718e77dbf0989e7c5682bf58e3cb5bc",
+    "out/waitall-mac-clean-20261103-hyp119-v2/driver.py": "a9c56a7a0d9161683e9552176dd1f1cc24572a938daf92056473c1f2a369eccd",
+    "out/waitall-mac-clean-20261103-hyp119-v2/prep-checks.json": "98e527ef815cc291c6af3b7f6d953efeb68e5f944e4fd10759de4db5b7539506",
+    "out/waitall-mac-clean-20261103-hyp119-v2/review-prepared-v1.json": "651719dd4c2bd5139e1f6ef7559be3000a71a1ea438062f73aa1cda16572d556",
+    "out/waitall-mac-clean-20261103-hyp119-v2/parent-execution-admission-v1.json": "37976d8c946645d82b0b6975a4b68f32b7c67257a1b8fb7d3a0bd9224079999f",
+    "out/waitall-mac-clean-20261103-hyp119-v2/protocol.json.prepared-reviewed-v1": "4ad866baea6492506fc93b038180741b2c948d864713436385864498f7b7c8df",
+    "out/waitall-mac-clean-20261103-hyp119-v2/protocol.json": "19faa526dde43066925d5db1731ba5b8fadc43a7e3a98d92ad5b8cd438b41a87",
+    "out/waitall-mac-clean-20261103-hyp119-v2/parent-terminal-inventory-v1.json": "32240ca5dbdcfc7227d4cca58ca590f03893d8fc81d29ad2d0d180da6eb6ebd9",
+    "out/waitall-mac-clean-20261103-hyp119-v2/first-outcome-review-v1.json": "e70ef3de014c04ad8e449a3c973b4f3074cc4e807fa04d316f4e8c7b316b15f0",
+    "out/waitall-mac-clean-20261103-hyp119-v2/fixed20-v2/result.json": "17b552d93de1bbe67b6477453222ff166c769b0194da54c5792f405e34515a6c",
+    "out/waitall-mac-clean-20261103-hyp119-v2/fixed20-v2/trial-9/result.json": "a914e8b46c2147ec0b44dc12bb775e5eec19a83c0dda74530b6991ddd84af5bf",
+    "out/waitall-mac-clean-20261103-hyp119-v2/fixed20-v2/trial-9/pre-cleanup-wine.log": "bb2989b6aeacb037064f885b1f7c0f3fd7b6e59f147c5cf6298cd0b7a07f8f7b",
+    "out/waitall-mac-clean-20261103-hyp119-v2/outcome-review-v1.json": "6fd1100c4f8d001ca6cbb3293e2b7ed02eb0200a6a48ef9f058122fbcdc2353f",
+    "out/waitall-mac-clean-20261103-hyp119-v2/outcome-review-v1.md": "ce446ec3cf6076185c0925f3e56a5ba7e6edf18ba60dd9b56086948844a21cd4"
   },
   "fixed20": {
     "state": "failed-incomplete",
@@ -51,5 +65,34 @@
       "runtimeExecuted": false,
       "historicalTrial12CauseProved": false
     }
+  },
+  "fixed20v2": {
+    "state": "failed-incomplete",
+    "runtimeToolSession": 87766,
+    "scope": "New independently preregistered cohort after reviewed observation-method repair",
+    "oldResultsMixed": false,
+    "sourceASTEquivalentExceptTASKBATCH": true,
+    "independentPreparationChecks": 26,
+    "sourcePolicyPassed": true,
+    "availableBytesAtAdmission": 37745188864,
+    "requiredBytes": 35460022597,
+    "methodFixIsApplicationFix": false,
+    "automaticRetries": false,
+    "attempted": 9,
+    "completedMethodAndUIGatePasses": 8,
+    "trial9MethodPassed": true,
+    "trial9Completed75SecondObservation": true,
+    "trial9MainObserved": false,
+    "trial9DistinctContexts": 1,
+    "trial9CommitHungObserved": false,
+    "trial9NestedExceptionObserved": false,
+    "trial9FallbackPNGOwnerRole": "same-bottle explorer.exe, not main or HYPHelper",
+    "trial9FallbackColoredPixels": 0,
+    "originalPrefixRestored": true,
+    "independentTerminalReview": true,
+    "thirdAcceptanceCohortStarted": false,
+    "methodPasses": 9,
+    "budgetScans": 693,
+    "goneEntries": 0
   }
 }
