@@ -26,7 +26,11 @@
     "out/waitall-mac-clean-20261103-hyp119/fixed20-parent-terminal-inventory-v1.json": "e9ca0dc2c3b15723f95630322cef55954ab8a953e9dd8f0f8cf66f5a56650602",
     "out/waitall-mac-clean-20261103-hyp119/fixed20-first-outcome-review.json": "46f94893a57b1440af88d7ab7281bb2ac73bea3c56020f211be3b6c7a51f4f2b",
     "out/waitall-mac-clean-20261103-hyp119/fixed20-outcome-review-v1.json": "e385ff4c3ecb3ce4f62153b1379899ab8cd27ef3364565b23aa0acda112586d9",
-    "out/waitall-mac-clean-20261103-hyp119/fixed20-outcome-review-v1.md": "a4cc8f4c3fa2b72b719cc6eb9fe6da796c3385a7a644556a22cb2f4a4e597ce8"
+    "out/waitall-mac-clean-20261103-hyp119/fixed20-outcome-review-v1.md": "a4cc8f4c3fa2b72b719cc6eb9fe6da796c3385a7a644556a22cb2f4a4e597ce8",
+    "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-reproduction-v1.json": "7bb054d0fecc39d35245e118fa00e73b46af0f82e09f2c1244e4a1ae7dbf277d",
+    "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-checks-v1.json": "b9ff8102a8482b8cce90cd4c20c669d05822a21943463c00d380c96c17424aba",
+    "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-review-v1.json": "2ac9ee6c6b488c1d4565fb49d1d79935edfb0e1b202f4b4210c537ad7073ea7d",
+    "out/waitall-mac-clean-20261103-hyp119/driver-gone-entry-review-v1.md": "41a286f208b395b28d814e63317851b720f59132ff855cfd7a8eb43ffe3da17f"
   },
   "fixed20": {
     "state": "failed-incomplete",
@@ -39,6 +43,13 @@
     "trial12DurationSeconds": 26.122314709,
     "emergencyRestorationConfirmed": true,
     "automaticRetries": false,
-    "terminalIndependentReview": true
+    "terminalIndependentReview": true,
+    "futureDriverMethodFix": {
+      "sourceSHA256": "e967c6e9a152821081107d64d521c83aecc6954e25cfd583a03b4d90a31f84a9",
+      "independentOfflineChecks": 18,
+      "independentReviewPassed": true,
+      "runtimeExecuted": false,
+      "historicalTrial12CauseProved": false
+    }
   }
 }
