@@ -13,6 +13,15 @@ SPEC.loader.exec_module(POLICY)
 
 
 class CommentPolicyTests(unittest.TestCase):
+    def test_literal_control_byte_is_rejected_but_escape_is_preserved(self):
+        bad = b"pattern = r'" + bytes([8]) + b"log (/.+)'\n"
+        issues = POLICY.inspect_source(Path('probe.py'), bad)
+        self.assertEqual([(issue['kind'], issue.get('byte')) for issue in issues], [('literal_control_byte', 8)])
+        good = b"pattern = r'\\blog (/.+)'\n"
+        self.assertEqual(POLICY.inspect_source(Path('probe.py'), good), [])
+        issues = POLICY.inspect_source(Path('probe.py'), b"value = '" + bytes([127]) + b"'\n")
+        self.assertEqual([(issue['kind'], issue.get('byte')) for issue in issues], [('literal_control_byte', 127)])
+
     def test_swift_literals_and_nested_comments(self):
         source = b'let url = #"https://example.test/*value*/"#\n/* outer /* inner */ end */\nlet value = "\\(1)"\n'
         spans = POLICY.ranges(Path('probe.swift'), source)

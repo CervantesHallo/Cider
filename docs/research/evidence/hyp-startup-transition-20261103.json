@@ -1,0 +1,147 @@
+{
+  "schema": "cider.hyp-startup-transition/v1",
+  "date": "2026-11-03",
+  "scope": "Bounded diagnostics and independent readbacks; no engine fix or startup reliability acceptance",
+  "fixedOriginalGate": {
+    "total": 20,
+    "accepted": 18,
+    "coloredMainObserved": 19,
+    "unchanged": true
+  },
+  "offlineTimeline": {
+    "sampleIndices": [
+      5,
+      6,
+      7,
+      18,
+      19,
+      20
+    ],
+    "boundFiles": 34,
+    "run6MainObjectCreated": true,
+    "run6VisibleStyleObserved": false,
+    "run19VisibleStyleObserved": true,
+    "xysdkTotalOnSuccessNeighbors": 97,
+    "xysdkWarningsOnSuccessNeighbors": 95,
+    "original95OnlyWarningsReportRetained": true
+  },
+  "applicationEvents": {
+    "indices": [
+      5,
+      6,
+      7,
+      18,
+      19
+    ],
+    "counts": [
+      37,
+      4,
+      36,
+      37,
+      12
+    ],
+    "independentEventLineReadback": 126,
+    "boundFiles": 32,
+    "run20ModuleSourceMissing": true,
+    "causalClaim": false
+  },
+  "showProbe": {
+    "workflowPassed": true,
+    "mainObservedAt75": true,
+    "logBytes": 5881929,
+    "captureExitCode": 1,
+    "imageAccepted": false,
+    "captureFailure": "Ready filename lacked required hyp-app-ready- prefix; rejection before permission/SCK checks",
+    "directCallerModule": "qwindows.dll",
+    "directReturnRVA": "0xbffc",
+    "fullUnwindClaim": false
+  },
+  "nestedSignal": {
+    "fixedBatchOccurrences": 1,
+    "run": 6,
+    "wineLogLine": 3048,
+    "guestTID": "0x374",
+    "processIdentityProved": false,
+    "sourceAbortThreadBranch": true,
+    "actualThreadExitProved": false,
+    "startupVersusCleanupKnown": false,
+    "sigtrampMapping": "cross-run candidate only"
+  },
+  "cefEntryAttempts": {
+    "v1": "Started HYP then observer parser failed; no HTTP; restored",
+    "v2": "DevTools loopback announcement; native-owner guard refused before HTTP; rejected native identity was not retained; restored",
+    "metadataReceived": false,
+    "v3PreparedNotExecuted": false,
+    "v3": "Validated both metadata endpoints: Chrome109.0.5414.120/Protocol1.3, empty target list at query time; all cleanup/restored"
+  },
+  "socketOwnerFixture": {
+    "passed": true,
+    "guestPID": 32,
+    "nativeFixturePID": 19383,
+    "nativeListenerOwnerKinds": [
+      {
+        "pid": 19385,
+        "qualifiedCore": [
+          "bin/wineserver"
+        ],
+        "coreBottleMapped": true
+      }
+    ],
+    "heldMs": 8019,
+    "socketCloseError": 0,
+    "WSACleanupError": 0,
+    "unixExitStatusCollected": false,
+    "nativeWindowsParityClaim": false,
+    "retrospectiveHYPv2OwnerClaim": false
+  },
+  "rawSHA256": {
+    "out/waitall-mac-clean-20261102/hyp-startup-timeline-review-20261103.json": "f4c212b3913f49497b60bccd31f39b15b059019341d57b9034b0fd0bb89472ec",
+    "out/waitall-mac-clean-20261102/hyp-startup-timeline-parent-review-20261103.json": "c27a2d313c83c616fecb651a01addbc80fa53a21f8906df1ecb7fa9393aef08f",
+    "out/waitall-mac-clean-20261102/hyp-module-log-review-20261103.json": "e6ca000cbe52ab4cc784e169ce84271b4342845b3297c515af2bb4cb9bb98ac8",
+    "out/waitall-mac-clean-20261102/hyp-module-log-parent-review-20261103.json": "efabe0bd82c56f2085ef9ab9df733ba4a2ea991c904a82775357e240a2ea6c5e",
+    "out/waitall-mac-clean-20261102/hyp-nested-signal-review-20261103.json": "18d892819f15f55cd8f01e775d218bbb82b9dde7a9ffe941a37904efd86403cc",
+    "out/waitall-mac-clean-20261102/hyp-fault-symbol-binding-20261103.json": "c61004b3b44e9fced78bdd4730b4091b359e31180874a6dffc972d7ecbe086b8",
+    "out/waitall-mac-clean-20261102/show-transition-probe-20261103/result.json": "c5044b190024cc87511874fd4a567bd16412393485fc2847c321de646e853d26",
+    "out/waitall-mac-clean-20261102/show-transition-probe-20261103/normal-show-caller-binding.json": "0ab2251d4b6ab73c60fe1a85ae6c279a60216e22d7869cda82955cab812bb4a5",
+    "out/waitall-mac-clean-20261102/capture-contract-review-20261103.json": "92321f41a4edbcf66e1263a20735d8ede0f3a390699742c90bf497f467c119d4",
+    "out/waitall-mac-clean-20261102/cef-inspection-capability-20261103/result.json": "7cc807eb1e2b8b681f874e982777fab8ba71a4236129f1490332ba3aef7cb8e7",
+    "out/waitall-mac-clean-20261102/cef-inspection-capability-v2-20261103/result.json": "a5fb03df3cdd8b8fd7418cea3056621f6d0e7b8645d9f109f351517a40c30a0f",
+    "out/waitall-mac-clean-20261103-socket-owner/run-v1/result.json": "231374b6855137b4f545f81b71aea316e9c2cd647cecc8756e7a974a517bec65",
+    "out/waitall-mac-clean-20261103-cdp-observe/run-v2/result.json": "f9481edc5396252441c0488522ab35af7701a7910c179e3a4625ce699bbda3fa",
+    "out/waitall-mac-clean-20261103-cdp-observe/run-v2/cdp/summary.json": "96a0970c5b3797428116595233d6e0a9613cbcf120f6549487f17144e44fc304",
+    "out/waitall-mac-clean-20261103-cdp-observe/run-v2/cdp/events.jsonl": "c64089f41402c00b2878acf248b422e07c1f560704d2d4366044547a397e7cff",
+    "out/waitall-mac-clean-20261103-cdp-observe/run-v2/hyp-cdp-observation-52045324beceb1284223171ebf5262bf.png": "87feb6d13e005e5a7968f03ed0802e18ec1280ce7fe6170bb24c2e04143393d4",
+    "out/waitall-mac-clean-20261102/cef-inspection-capability-v3-20261103/result.json": "71fdb38da4bd48562fda1c8dc3429e82e9e65e8111dd52a99b85ede54382b97d",
+    "out/waitall-mac-clean-20261102/cef-inspection-capability-v3-20261103/version.json": "60d61b2a513f64dff4f5af5ac646e92b3fc781691d0de1208733bf38273e1e2a",
+    "out/waitall-mac-clean-20261102/cef-inspection-capability-v3-20261103/targets.json": "2022da47df636a39b7f857c46452c97cc0ef31849e3065a7ce6dda5dd052ab96"
+  },
+  "independentReviews": {
+    "timelineModuleSignalAndPEBinding": "closed",
+    "showControllerAndRuntimeScope": "closed; capture failure separately classified",
+    "socketOwnerControllerAndActualReadback": "closed"
+  },
+  "rootCauseProved": false,
+  "engineChanged": false,
+  "defaultChanged": false,
+  "gameVerdictsChanged": false,
+  "windowsOperations": 0,
+  "cdpEventObservation": {
+    "attempt1": "Rejected unreadable transient FD holder before reader; original rejection and restoration retained",
+    "attempt2": {
+      "workflowPassed": true,
+      "pageInspectionAvailable": true,
+      "pageTargets": 1,
+      "attachedSessions": 1,
+      "acceptedCommands": 6,
+      "requestRecords": 79,
+      "completedRequests": 78,
+      "canceledRequests": 1,
+      "unresolvedRecordsAtCutoff": 0,
+      "runtimeExceptionsObserved": 0,
+      "imageAccepted": true,
+      "preCleanupWineBytes": 437461,
+      "rootCauseProved": false
+    },
+    "boundary": "Single diagnostic with debugger timing perturbation; no old20 or physical-screen/input/game claim"
+  }
+}

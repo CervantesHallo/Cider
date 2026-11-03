@@ -280,18 +280,33 @@ def check_patches(root):
     return violations
 
 
+def inspect_source(path, data):
+    violations = []
+    line = 1
+    for value in data:
+        if (value < 32 and value not in (9, 10, 13)) or value == 127:
+            violations.append({'path': str(path), 'line': line,
+                               'kind': 'literal_control_byte', 'byte': value})
+        if value == 10:
+            line += 1
+    for start, end, kind in ranges(path, data):
+        violations.append({'path': str(path), 'line': data[:start].count(b'\n') + 1, 'kind': kind})
+    return violations
+
+
 def main():
-    parser = argparse.ArgumentParser(description='Reject explanatory comments and docstrings in maintained source files.')
+    parser = argparse.ArgumentParser(description='Reject explanatory comments, docstrings and literal control bytes in maintained source files.')
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parent.parent)
+    parser.add_argument('--source', type=Path, action='append')
     args = parser.parse_args()
     violations = []
     count = 0
-    for path in sources(args.root):
+    for path in args.source if args.source else sources(args.root):
         count += 1
         data = (args.root / path).read_bytes()
-        for start, end, kind in ranges(path, data):
-            violations.append({'path': str(path), 'line': data[:start].count(b'\n') + 1, 'kind': kind})
-    violations.extend(check_patches(args.root))
+        violations.extend(inspect_source(path, data))
+    if not args.source:
+        violations.extend(check_patches(args.root))
     print(json.dumps({'files': count, 'violations': violations, 'passed': not violations}, ensure_ascii=False))
     raise SystemExit(bool(violations))
 
