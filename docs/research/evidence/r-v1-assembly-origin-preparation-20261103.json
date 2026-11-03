@@ -1,0 +1,29 @@
+{
+  "schema": "cider.r-v1-assembly-origin-preparation/v1",
+  "scope": "Reviewed metadata candidates and unexecuted prospective transform",
+  "outputFiles": 4808,
+  "logicalBytes": 2091620008,
+  "sourceCandidatesSelected": false,
+  "currentCandidateBinaryTreeRehashed": false,
+  "prospectiveInputSingleFileRead": true,
+  "prospectiveInputSHA256": "c344336a9065b07f39fa12e84ec094f226c453a6e8810ba3e9300465958996d5",
+  "historicalWineGstreamerPreHashKnown": false,
+  "nativeTransformsExecuted": 0,
+  "prospectiveOfflineTests": 16,
+  "prospectiveIndependentReserveChecks": 4,
+  "executionGatesOpen": false,
+  "fullAssemblyRecipeComplete": false,
+  "rawSHA256": {
+    "out/r-v1-package-inputs-20261103/assembly-map-proposal-v1.json": "9cd13c33eb089cd20c66c67f455e79a7ba61f4f3e039db18c4868064d7399e90",
+    "out/r-v1-package-inputs-20261103/assembly-map-review-v1.json": "2ab8947cfb1672e429ad806c1ee30add72704d470066707eae77692a9e83be04",
+    "out/r-v1-package-inputs-20261103/prospective-winegstreamer-transform-v1.py": "bc0d4b9de24e538c853844b798bed5c7e4fd33a1d7c65f43adc362b7613dfab6",
+    "out/r-v1-package-inputs-20261103/prospective-winegstreamer-transform-protocol-v1.json": "aef3f0f0b748b3f88e8e8d482f60c5b420c4151536c8c754ac05691772915008",
+    "out/r-v1-package-inputs-20261103/prospective-winegstreamer-transform-checks-v1.json": "6760362d2928ce7e6971da527f222cbcb160cb982f74fccbd13faf33e1a3276d",
+    "out/r-v1-package-inputs-20261103/prospective-reserve-fix-checks-v1.json": "f1899e83b7fc1905df291d7051bda833a7547b30a63b343d777b5628a907f261",
+    "out/r-v1-package-inputs-20261103/prospective-transform-review-v1.json": "fc74274bdef8846e582b6833ba2dfa744a7a959f36b60ed21f1ad16a38d6ba78",
+    "out/r-v1-package-inputs-20261103/prospective-transform-review-v2.json": "b4fa7afb33b45385064ea3fa95e5846a332967a9b3bcc27b6224b728ba5ae521",
+    "out/r-v1-package-inputs-20261103/public147-review-v1.json": "532ca1fec55b45e646fd0ea6ae253f91afc168c5d3c9b764835817f1265e6f53",
+    "out/r-v1-package-inputs-20261103/public147-review-v1.md": "9a68570e27fd1bd9560a276421b7e6e40d83c900903f03da26f7b292b4229952"
+  },
+  "independentPublicDocumentReview": true
+}
