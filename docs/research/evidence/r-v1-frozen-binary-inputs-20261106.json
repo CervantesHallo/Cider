@@ -1,0 +1,32 @@
+{
+  "schema": "cider.r-v1-frozen-binary-inputs-evidence/v1",
+  "engineID": "cider-r-v1-clean-20261102-r1-x86_64",
+  "defaultEligible": false,
+  "candidateOrdinaryFiles": 4808,
+  "candidateLogicalBytes": 2091620008,
+  "directCopySelections": 4696,
+  "retainedPrivateCopyMatches": 111,
+  "prospectivelyReproducedRetainedShim": 1,
+  "lockDirectoryCount": 488,
+  "lockInternalSymlinkCount": 12,
+  "historicalExactManifestGeneratorIdentified": false,
+  "frozenProvenanceProjectionByteExact": true,
+  "newOutputAssembled": false,
+  "completeSourceRebuildProved": false,
+  "rawSHA256": {
+    "out/r-v1-package-inputs-20261106/direct-copy-selection-proposal-v1.json": "b7408833bdaa8b1c081e8efc22767c89cc0aac1102733406c98c65b616a9be65",
+    "out/r-v1-package-inputs-20261106/metadata-and-direct-selection-review-v1.json": "3052afdeb548266b5c860c77fe4d7e39fcd3b5465f1a200156bae1fbd6ef9464",
+    "out/r-v1-package-inputs-20261106/check-retained-binary-copies.py": "e36c1c566463a3800944bd24fb41c99940046dacfd1287fccd893a8833d5e88b",
+    "out/r-v1-package-inputs-20261106/retained-binary-copy-readback-v1.json": "437a4e1d5afcbcef47443985f85f938dcbdd79ec96d4f4bd129d56da2b0fc102",
+    "out/r-v1-package-inputs-20261106/retained-binary-copy-independent-review-v1.json": "db4afbdb53ac3b677343c91ab7c4559d77069c2bd5c3f6c9f7c246c3ba0af199",
+    "out/r-v1-package-inputs-20261103/assembly-map-proposal-v1.json": "9cd13c33eb089cd20c66c67f455e79a7ba61f4f3e039db18c4868064d7399e90",
+    "out/r-v1-package-inputs-20261103/lock-v1.json": "49ed0c752120a93e905ef9014fbe9cd6124722c042c1a18270e0aff4146ce998",
+    "out/r-v1-package-inputs-20261103/prospective-transform-runtime-review-20261106.json": "70ef8d218a1147e8b42b4ed81c3020fd548bbb492376c965a2a6df3341093506",
+    "out/r-v1-package-inputs-20261103/prospective-winegstreamer-transform-v1-run/result.json": "bd5a61f4e78ea1d08257e5141dfca1509b87dd779aeb7399fd1980c48a1166fa",
+    "out/r-v1-package-inputs-20261103/prospective-winegstreamer-transform-v1-run/winegstreamer.so": "b028b32a2271a818fa66eeebacb08b35b39a89342870005740a5c98fe1f37802",
+    "out/engine-r-v1-clean-build-20261102-v2/stage-signed.json": "a48f9745e5a79ae5789745a2a130bad3c292be07d17348687f6073c7a8a234c2",
+    "out/engine-r-v1-clean-build-20261102-v2/stage-signed-v2.json": "fd7d889c32698128ad350b74500c475799935cecec8a7df5c30ae955b923a134",
+    "out/engine-r-v1-clean-build-20261102-v2/native-signing-v2.json": "e645379c30368752ea2a6fdfaab7d50599e7291fa55413ba52e343ae488092f0",
+    "out/waitall-mac-clean-20261102/private-policy-binding.json": "ca921d06b845e5f0b118b386606a0059a1daa704d5703f77c839868010a88acd"
+  }
+}
