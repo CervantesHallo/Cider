@@ -1,0 +1,61 @@
+{
+  "schema": "cider.hyp119-safety-recovery-evidence/v1",
+  "scope": "Private single instrumented diagnostic and offline safety recovery verification",
+  "attempts": 1,
+  "targetReproduced": true,
+  "diagnosticCompleted": true,
+  "startupGatePassed": false,
+  "normalCleanupRestored": true,
+  "safetyFallbackTriggered": false,
+  "executionGatesOpen": false,
+  "suppliedOfflineChecks": 39,
+  "independentTemporaryCases": 5,
+  "moduleProbe": {
+    "startupRequestLines": [
+      28,
+      29,
+      47,
+      48,
+      49
+    ],
+    "snapshots": [
+      "failed-live-before-modules",
+      "pre-cleanup-modules"
+    ],
+    "matchedFullCleanedAddresses": 0,
+    "matchedPathsLongerThan8Characters": 0
+  },
+  "rawSHA256": {
+    "out/waitall-mac-clean-20261106-hyp119-safety/driver.py": "04edf56f67fc8ab027bc6d605a4f7d329f834ce60cb87802d9e662079576bf09",
+    "out/waitall-mac-clean-20261106-hyp119-safety/controller.py": "180981c3f7e3045fd160ec2a9a41b50eb7339263f222c6ee32e016ed43b41320",
+    "out/waitall-mac-clean-20261106-hyp119-safety/reader.py": "5cc663bafd1135370b7f6883ff023a9605bddd20cf786a32e81652cdad151330",
+    "out/waitall-mac-clean-20261106-hyp119-safety/protocol.json.prepared-reviewed": "671fabfffa048a2375c9b20f2b80040b7132be171b707ab7c8ca4586617d90e1",
+    "out/waitall-mac-clean-20261106-hyp119-safety/protocol.json.executed-diagnostic1-v1": "2e56d9d1975b3d0db313d1eb1f1676600534b8d3aa03b7d9a40f0e9173390cbc",
+    "out/waitall-mac-clean-20261106-hyp119-safety/protocol.json": "ed0e2c7e2cfe7f2a9daec8aa872799d8c7f300cdfa37ae4efcc148b3ecba13a7",
+    "out/waitall-mac-clean-20261106-hyp119-safety/parent-readonly-preflight.json": "05e5cda7c17b6f9ce97e256a1bc56631c9fc2136017c766258b2bc3197a3b210",
+    "out/waitall-mac-clean-20261106-hyp119-safety/parent-execution-admission.json": "bab8655b474b3913f8610e8ea20d7b7089f34b27f563aef4feb2fef6367b2478",
+    "out/waitall-mac-clean-20261106-hyp119-safety/parent-terminal-inventory.json": "1de1c0f0dcd5909a177c3391bfcffd441b6213c62dc94126b90b93564d5a2802",
+    "out/waitall-mac-clean-20261106-hyp119-safety/safety-source-review-v1.json": "f3287c5a1acb24eb79fec2f077753102bca170b0b93cd65e01bc8b4094746689",
+    "out/waitall-mac-clean-20261106-hyp119-safety/safety-source-review-v2.json": "6b7e79570363fc69efd6c59ed33f9dcfd4950d74fdd8752c165a1c58f27972d4",
+    "out/waitall-mac-clean-20261106-hyp119-safety/safety-source-review-v3.json": "25bb44e94061ed466dd1ce159eb6cb3a1cc39c21c3f6ed27df1419c0fb25adc9",
+    "out/waitall-mac-clean-20261106-hyp119-safety/safety-runtime-review-v1.json": "4a065444f8d24be58675dd69a58a529ef038c44880a702d12d4da0e8eaafca38",
+    "out/waitall-mac-clean-20261106-hyp119-safety/hyp-stage-comparison.json": "fc6f431fbc2569bb542714c5f74341e33f5a4d92e230a6dd789defbbd238017f",
+    "out/waitall-mac-clean-20261106-hyp119-safety/hypsingle-stage-analysis.json": "553dc28b3f3b0880620e2061d4f8d68438c0fea3a79a2929d0bb3a00fcf25922",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/result.json": "fe5584b7f7dad1ad31951176cd0895ca94b3ce4043f6f6d88a90e236ab83cf82",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/result.json": "092962ec053186ec0ce3c3ee1c31fded39314459bc3da560225a9a8ac0c515c2",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/cdp-startup/events.jsonl": "83529345e00ab546295a9ae547b8eacf12f69086e4807e351e3697183e0322c1",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/cdp-startup/summary.json": "0068a66ccb78914022b00adaf056bc9e5b95da130badb5eeee14f02e1ed21511",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/cdp-failed-live/events.jsonl": "a1b3dea1235fcc6689628c8d6f98cc0313bef27c9a72c74720f5a47b4a605e09",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/cdp-failed-live/summary.json": "bd34ad481c398116e5994b4434eaaf8e19326faadfe11e0a0d166337f1a5cb80",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/failed-live-before-wine.log": "1e596554c25c1eafdf441b1121bf4cb7c3cae3faf8f2485401212058a4ef9bc2",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/pre-cleanup-wine.log": "935761ccb24868c9e9ed4b824bb2824998fcf4c7a97ba93fce31cad9d16f599a",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/failed-live-before-modules/astrolabe-astrolabe.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/failed-live-before-modules/astrolabe-crashreport-astrolabe.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/failed-live-before-modules/sophon-sophon.log": "a51572cbacdd6ef000aaa58e2ce56b5da4af8260c4ac44114e30075b9b373225",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/failed-live-before-modules/telemetry-telemetry.log": "4744b95a32d1deac05f5f5fbfabd66cd71c7be04e737a5e07dcd27059bd7d931",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/pre-cleanup-modules/astrolabe-astrolabe.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/pre-cleanup-modules/astrolabe-crashreport-astrolabe.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/pre-cleanup-modules/sophon-sophon.log": "a51572cbacdd6ef000aaa58e2ce56b5da4af8260c4ac44114e30075b9b373225",
+    "out/waitall-mac-clean-20261106-hyp119-safety/diagnostic1-v1/trial-1/pre-cleanup-modules/telemetry-telemetry.log": "f1fffcc7b044290b489c55075da0a9e1116af0f8a702cd7c4eccedb4f9e701a8"
+  }
+}
