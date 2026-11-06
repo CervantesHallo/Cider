@@ -1,0 +1,46 @@
+{
+  "schema": "cider.r-v1-fresh-steam-galgame-evidence/v1",
+  "targetBottleID": "r-v1-841150ea-1b99-4a6b-aac9-5a4516fa7952",
+  "gameAppID": "2458530",
+  "reusedFiles": 90,
+  "reusedLogicalBytes": 3203561766,
+  "freshSteamInstalled": true,
+  "currentSteamBuild": "1792618285",
+  "loginWindowMetadataObserved": true,
+  "loginWindowShape": [
+    700,
+    440
+  ],
+  "loginCompleted": false,
+  "gameDepotVerificationCompleted": false,
+  "gameStartedByAssistant": false,
+  "userDeferredLogin": true,
+  "trialOnlyUIConfiguration": [
+    "DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN=1",
+    "WINEMAC_EXPERIMENTAL_REMOTE_RENDERER=1",
+    "-cef-disable-gpu"
+  ],
+  "rawSHA256": {
+    "out/r-v1-steam-galgame-20261106/storage-cleanup.json": "5baf27ce4265426895fa2180404d07bbb03b4313868f98c7909a422396704657",
+    "out/r-v1-steam-galgame-20261106/storage-cleanup-stage153.json": "6b09cdb0be051ae8a140092ec93af95d8b26536aef5c70cc7a7da3f68f116d78",
+    "out/r-v1-steam-galgame-20261106/game-content-reused.json": "71008739ee584d2df313fec232cca8acfb795e3a30edbc803879eec0aaab174f",
+    "out/r-v1-steam-galgame-20261106/steam-install.json": "9ef49f40d3a28b135857de205345171db7e030c653e0f275f74abfb1ad9fb020",
+    "out/r-v1-steam-galgame-20261106/steam-launch.json": "3a507fd5bc39a30f1dc51921d321c46371d3fed99b14f0c5d4c3adaad0a968aa",
+    "out/r-v1-steam-galgame-20261106/steam-cache-verified.json": "c693c8c4c3e7e6e32329dd9606bfff9d97a0d34602959413a4993db3a3dda172",
+    "out/r-v1-steam-galgame-20261106/steam-cache-retry.json": "1477d52bbef16622ed8b1a805349acada74dbdb28f69325c8d786bfb8d71828c",
+    "out/r-v1-steam-galgame-20261106/steam-renderer-optin.json": "f47044890f1dbab09e02916a3490af41873bbf6d4c839adb10da797bc75bc4f5",
+    "out/r-v1-steam-galgame-20261106/steam-cpu-ui.json": "1c517b4bf2df9f7716369d60201e3a7e333c2d9c3b6ae68f810a20d56b158786",
+    "out/r-v1-steam-galgame-20261106/steam-signin-win64.json": "bf8a66f8f57a2803a4333bf9a5ba9a467cfa1502f22f0b1c95af584fa850c24f",
+    "out/r-v1-steam-galgame-20261106/login-window-parent-readback.json": "5a9ef38539cd28129fdd19bebda18ce76487c703832f66f48e8ba93a0162911d",
+    "out/r-v1-steam-galgame-20261106/steam-entry-installed.json": "2962e89ee07cd564c4bdaa6c47fc0df674ec50d7f081843cd6bb81ce9bf2f5b9",
+    "out/r-v1-steam-galgame-20261106/steam-cpu-ui-runtime-review-v1.json": "1855ff8a53592a19391eb13e6d2589b754ccd01f01b8138240f0175f09f7c72d",
+    "out/r-v1-steam-galgame-20261106/steam-cpu-ui.stdout": "e963b11f034ed3fafabb6f33eb708b3c2526038a57637e0d2f28c284f837c386",
+    "out/r-v1-steam-galgame-20261106/wait-for-steam-win64-signin.py": "e5b470e1e9366813b14d74cb4c9f5fda981f32f8abda0538003712abe35174a2",
+    "out/r-v1-user-trial-20261106/trial-bottle.json": "384aaa3f70f9c2c17205fd09803463c498ac40ffc4e322cfe19c92243e4935a4",
+    "out/r-v1-user-trial-20261106/native-steam-entry/TrialLauncher.swift": "fa429a0397ec0d1d5077a103adc856371f0c05dde8bb86db271c923e7a3c94d1",
+    "out/waitall-mac-clean-20261102/private-home/Logs/sessions/r-v1-841150ea-1b99-4a6b-aac9-5a4516fa7952/20261106T170434-steam-15B17F2C-0F46-41BB-B8DE-B7B966FC8F75/session.json": "9d16732e04966fcf9782d3a9f3dc406352eb1f78fa17f569b31a20209cfaa978",
+    "out/r-v1-steam-galgame-20261106/reuse-steam-content.py": "8a1f4de9d15c14ea3e2672987118628f963a6ac1b45391224ce88e9d8ed9e131",
+    "out/r-v1-steam-galgame-20261106/win64-default-window-baseline/result.json": "f4a9ebba4dd558bc15027b89eff2f08181a555282325c11aaefc3f28764ade67",
+    "out/r-v1-steam-galgame-20261106/renderer-optin-window-check-v2/result.json": "caa44311a8d8729e158746c50394f44bda0e3cf56de60481717d2c370e965435"
+  }
+}
