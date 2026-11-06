@@ -1,0 +1,22 @@
+{
+  "schema": "cider.r-v1-local-performance-trial-evidence/v1",
+  "regularAppInstalled": true,
+  "regularAppOpenedAfterTrial": true,
+  "originalBottlesReadBack": 2,
+  "originalEnginesReadBack": 9,
+  "dedicatedTrialBottleCreated": true,
+  "trialEngineID": "cider-r-v1-clean-20261102-r1-x86_64",
+  "productionPolicyExpanded": false,
+  "nativeLauncherSignatureVerified": true,
+  "nativeLauncherExecuted": false,
+  "previousAppBackupMatchedHistoricalSHA": true,
+  "threeOtherProtectedDigestsMatch": true,
+  "rawSHA256": {
+    "out/r-v1-user-trial-20261106/apps-installed.json": "0921fa7ceb34e74e308ea06624f49e0a1a0d9935f70b254ce23d7e4a8883b074",
+    "out/r-v1-user-trial-20261106/trial-bottle.json": "384aaa3f70f9c2c17205fd09803463c498ac40ffc4e322cfe19c92243e4935a4",
+    "out/r-v1-user-trial-20261106/regular-profile-readback.json": "ecb1bed4a6104e5c21bb3462ecf6cf71ef9abea452572eba09518a8fa5461544",
+    "out/r-v1-user-trial-20261106/native-launcher-installed.json": "1021660bda6e286329c27ccae4ad11723cdf1a3e9b3502f05355d42f62f3c393",
+    "out/r-v1-user-trial-20261106/native/TrialLauncher.swift": "fe16d411a99c999a16c15c5cb8a3c261e9eaaea758adb5161feabdf106118b5a",
+    "out/r-v1-user-trial-20261106/hyp-owned-thread-fixture-proposal.json": "4c22a65f1413f71454098275e9ccff43a5ab05e99ab58cf9a649560cd269be91"
+  }
+}
