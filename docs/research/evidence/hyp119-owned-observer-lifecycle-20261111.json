@@ -1,0 +1,68 @@
+{
+  "schema": "cider.hyp119-owned-observer-lifecycle-evidence/v1",
+  "date": "2026-11-11",
+  "normalSpawnLifecycleQualified": true,
+  "realHYPObserved": false,
+  "guestUnixExitStatusObserved": false,
+  "allExecutionGatesClosed": true,
+  "SDKStaticArchivesRetired": false,
+  "globalModuleCacheRetiredAtThisCheckpoint": false,
+  "references": [
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-observer-lifecycle-runtime-20261110/run-lifecycle-probe.py",
+      "sha256": "af16763aee88fda618da1bd8be27f653cdf7d931bab9ded71ba434a35cc86630"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-guest-role-observer-20261107/guest-role-observer-lifecycle-v4.c",
+      "sha256": "ae974cbb0ceeea0220a0d56b1234c6d22f273bbc8cad9eea5ee2fd1c52030489"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-guest-role-observer-20261107/guest-role-observer-lifecycle-v4.exe",
+      "sha256": "5481b956c549d0bcb56a12e0a79529684e27fea0a85fa21658544fb19e2fc870"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-guest-role-observer-20261107/independent-source-review-v4-nov10.json",
+      "sha256": "d9e585d291a90a54628791cdeaa8872b1b241c4c5c1cfd2b5fcd9f57fad3f471"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-observer-lifecycle-runtime-20261110/review-bindings-steam-set-v1.json",
+      "sha256": "381fcc813085b967a61a5302227a2431c6a7ae9b92c654ed002c00d64213ccf7"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-observer-lifecycle-runtime-20261110/run-v1/result.json",
+      "sha256": "9e34f36a7361c6f3d63832772906d398e8491d78d3f0efb9feadbde480cee97b"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-observer-lifecycle-runtime-20261110/protocol.json",
+      "sha256": "3dfa170b6e96751668ed172a2606a2ef91a22f6318a0787b80540217a4f02cd2"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-observer-lifecycle-runtime-20261110/parent-terminal-readback.json",
+      "sha256": "5984fbfa8efa78f0ffde19f6ed147b7069d01d461fd414fb63d9a928c8df55ed"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/hyp119-observer-lifecycle-runtime-20261110/terminal-review.json",
+      "sha256": "6bc8d61df58f0730bdfb67f721456f37ec0519c3d4d3503fd23bd02ad81e29b8"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/cache-retirement-project-20261111-v1/result.json",
+      "sha256": "3d23b099780964b38b60e3b7750f88c4faee153299bc6aac4820331fa9e27407"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/project-cache-parent-terminal.json",
+      "sha256": "e5bfa5c02b3d53212b89936510d74659c8cda4e862368da0bea89b22cb4d75da"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/independent-project-cache-terminal-review.json",
+      "sha256": "b70bd97142e4a1f99599935a2ac0206305eb7e6b66efa39131070ad64de1affe"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/resume-20261110/independent-trial-close-review.json",
+      "sha256": "135e128909f5f70f411da26693fb0e3b20fcd39e1ea07aa4c278a963fa5b6ad0"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/resume-20261110/checker-recovery.json",
+      "sha256": "21ea48861aaacd632187ece3468fa8d94fc6a2fc658fd661c03c35f04ca2eeab"
+    }
+  ]
+}

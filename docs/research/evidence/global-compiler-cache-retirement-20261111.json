@@ -1,0 +1,51 @@
+{
+  "schema": "cider.global-module-cache-retirement-evidence/v1",
+  "date": "2026-11-11",
+  "passed": true,
+  "selectedCacheRootIndices": [
+    15
+  ],
+  "leafCount": 1462,
+  "actualFreeDelta": 1123532800,
+  "SDKRetired": false,
+  "originalBottlesGamesSavesRetired": false,
+  "policyClosed": true,
+  "references": [
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/retire-module-caches.py",
+      "sha256": "925b730321fda469476753d9b9760b63fb1a1021a09ed9e78bec9178fe101277"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/module-cache-inventory-v1.json",
+      "sha256": "8071857986993d05094dd50c3e18a143ad2e36ae4a3cf8b6b29e9c9981c13494"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/cache-retirement-policy-global-v1.json",
+      "sha256": "7295c9115b937de1c0bf53c4b6fbff8045f8bc2d8ff4da33341f8fb1e4bf8a14"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/cache-retirement-policy-global-v1-admitted.json",
+      "sha256": "cda1b280000a8c712dd5356014eb23f97e08c486ac0a521f879c0d439dfd2e47"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/global-cache-parent-preparation.json",
+      "sha256": "8d3f53fcc349c4a501568b696a70ffce10ccd7fb4812c95c3ffce2693862666a"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/independent-global-cache-plan-review.json",
+      "sha256": "21d5575d1f388646a46b219110c6501070c753e15fcf503fadac16d0924f058a"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/cache-retirement-global-20261111-v1/result.json",
+      "sha256": "7e6228aa3316ddb7a868b91f0212d14bf12db11b671c8525edd0a5cea63a9f14"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/global-cache-parent-terminal.json",
+      "sha256": "52c3a941bfef8795550c4244f68659bc0eb03465c1b1df2fd23aca868893bd39"
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/storage-audit-20261110/independent-global-cache-terminal-review.json",
+      "sha256": "3471ac8d1c1f0513be50f83b6ea204abdec0f5a210b04f4d145088607d94a5d2"
+    }
+  ]
+}
