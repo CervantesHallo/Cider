@@ -1,0 +1,115 @@
+{
+  "schema": "cider.current-client-black-window-evidence/v1",
+  "checkpoint": 168,
+  "recordedUnix": 1794505261.137286,
+  "methodRunsPassed": false,
+  "supplementaryWindowCaptureVerified": true,
+  "physicalUIAccepted": false,
+  "sameFrameComparisonEstablished": false,
+  "rootCauseEstablished": false,
+  "SteamBugsFixed": false,
+  "M1OrPerformanceQualified": false,
+  "nextTraceProposalExecuted": false,
+  "references": [
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v9/parent-failed-pin-reconciliation-v1.json",
+      "sha256": "266e70f5e6012ac9dd782c2e704fc193eaad7d8fd20b1f5cd3b09688bab8f3cf",
+      "bytes": 244
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v9/parent-separate-cleanup-terminal-v1.json",
+      "sha256": "8e1c80ca4a37d288cc679d35ba92f464d11f29704734422125fe246a68ad37b3",
+      "bytes": 777
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v9/independent-failed-live-terminal-review-v1.json",
+      "sha256": "2fe8d424264cb21a9a317a0ba8827074f371cfdac2d770a5c157b330e77af084",
+      "bytes": 2010
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v9/parent-failed-live-final-wine-v1.raw",
+      "sha256": "7b7932021aa73f95a63469e51a49862010e3ef13931ec0fba51eeca4e4236a95",
+      "bytes": 78009
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v9/parent-failed-live-events-v1.json",
+      "sha256": "4ecda97a56c34d5fea3a90f702f193ac5219d9536217d9cb728f87541397352b",
+      "bytes": 36825
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/independent-source-review-v1.json",
+      "sha256": "8ff4c1e555f118c38516607676f0ede28ac76424c7ea3fb4f47ad0a42b1c64df",
+      "bytes": 1690
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/parent-focused-tests-v2.stderr",
+      "sha256": "86097e17e2e801b38568f5a844c7298915c4aaa5ccb1e027aad84eb98187607f",
+      "bytes": 4329
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/parent-source-policy-v2.json",
+      "sha256": "0f76d257cd15bcca73d02347e6bd499ac562f559c8f943cdb57ba4b62ccdb738",
+      "bytes": 47
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/admission-executed-v1.json",
+      "sha256": "bff6153c926723a04cc3f0c4e304b2c623f066afc4c762372160697da7ad1e5e",
+      "bytes": 3110
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/run-32b7d41962cf48f2a887a428b450229e/result.json",
+      "sha256": "e5c4ba080a412da7a040967cd46679045b68e39a5a7a394494acd55320ad5c5a",
+      "bytes": 425
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/parent-window-capture-admission-v1.json",
+      "sha256": "4a5af2cf3b35bfe324226e2cd3b6c9c4fe28a86dab691bc03dae0de05c5d658d",
+      "bytes": 838
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/parent-window-capture-v1.stdout",
+      "sha256": "a5274f0e38a0ec56b2de13aa27fd96ccf91ef7b19a6a15c47bf07473580b64a3",
+      "bytes": 823
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/parent-login-window-v1.png",
+      "sha256": "1192e7228d924d545c8a48e5a6f1458a562d92684b14e94e641386aaf0aff735",
+      "bytes": 23689
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/parent-failed-live-final-wine-v1.raw",
+      "sha256": "3ae7c6129d007651b1ef8559f83e5de584e5efd2875ac4fea1952c14ec7c3552",
+      "bytes": 61034
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/parent-failed-live-events-v1.json",
+      "sha256": "5d5d3bf25b4a164e532d62c8a3e81bc91b9629fbac9624324a1f44811a8324a5",
+      "bytes": 12885
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/parent-separate-cleanup-terminal-v1.json",
+      "sha256": "6f749cf09040e46157148807cd5913d406df81e04f51f7f8b008ca172bb4d7ed",
+      "bytes": 1815
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/independent-failed-live-terminal-review-v1.json",
+      "sha256": "e812c284a84da32456f06cfdea8f48dfcbb1a59f89ba20d2073840188e68061a",
+      "bytes": 2021
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/render-route-source-review-v1.md",
+      "sha256": "c4bcaf5dd1a0defc90404466c711b5bade118a7ba6ecc61193ac8bd0429ffe0d",
+      "bytes": 4149
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/render-route-next-probe-v2.md",
+      "sha256": "ec4ae9a9954418f1f5bd5a67878fbbc1e0f95ee5bf320759347e4d63b84635df",
+      "bytes": 4233
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261113/stage-runtime-v10/client-files-after-v10-v1.json",
+      "sha256": "4f78aa3d002bd0b96850349711702648b4fd5420da14bb94b52c208a3e465f35",
+      "bytes": 881
+    }
+  ]
+}
