@@ -87,13 +87,14 @@ extension AppModel {
                     done: { _ in "已打开\(tool.title)。" }) { [weak self] store in
                 try activity.completing {
                     let runner = try store.runner(for: bottle).checkingLaunches { try activity.checkCancellation() }
-                    _ = try LaunchPreparation.launch(runner.plan(program: program, arguments: arguments, label: tool.rawValue),
+                    let session = try LaunchPreparation.launch(runner.plan(program: program, arguments: arguments, label: tool.rawValue),
                                                      using: runner, progress: { step in
                         Task { @MainActor in
                             guard let self, (try? activity.checkCancellation()) != nil else { return }
                             feedback.generation = self.updateFeedback(step, owning: feedback.generation)
                         }
                     })
+                    Spawn.reapInBackground(session.pid)
                     return nil
                 }
             }
@@ -120,14 +121,16 @@ extension AppModel {
                     let store = BottleStore(paths: paths)
                     let runner = try store.runner(for: bottle).checkingLaunches { try activity.checkCancellation() }
                     let label = URL(fileURLWithPath: program.replacingOccurrences(of: "\\", with: "/")).deletingPathExtension().lastPathComponent
-                    return try LaunchPreparation.launch(runner.plan(program: program, arguments: arguments, label: label,
+                    let session = try LaunchPreparation.launch(runner.plan(program: program, arguments: arguments, label: label,
                                                                     debug: verbose ? .verbose : .default), using: runner,
                                                         progress: { [weak self] step in
                         Task { @MainActor in
                             guard let self, (try? activity.checkCancellation()) != nil else { return }
                             feedback.generation = self.updateFeedback(step, owning: feedback.generation)
                         }
-                    }).log
+                    })
+                    Spawn.reapInBackground(session.pid)
+                    return session.log
                     }
                     }.value
                 } onCancel: { activity.cancel() }

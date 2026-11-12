@@ -90,6 +90,7 @@ struct SteamCommand: ParsableCommand {
             let session = try LaunchPreparation.launch(runner.plan(program: exe, arguments: SteamLibrary.gameArguments(appID: appID), label: "steam-\(appID)", cwd: CommandContext.required.workingDirectory, extraEnv: SteamLibrary.uiEnvironment),
                                                        using: runner, checking: { try observation?.check() },
                                                        progress: { CommandContext.emit($0) })
+            Spawn.reapInBackground(session.pid)
             CommandContext.emit("started pid \(session.pid) · log \(session.log.path)")
         }
     }
@@ -105,6 +106,7 @@ struct SteamCommand: ParsableCommand {
             let session = try LaunchPreparation.launch(runner.plan(program: exe, arguments: SteamLibrary.uiArguments + ["steam://install/\(appID)"], label: "steam-install-\(appID)", cwd: CommandContext.required.workingDirectory, extraEnv: SteamLibrary.uiEnvironment),
                                                        using: runner, checking: { try observation?.check() },
                                                        progress: { CommandContext.emit($0) })
+            Spawn.reapInBackground(session.pid)
             CommandContext.emit("sent install request · log \(session.log.path)")
         }
     }
@@ -345,6 +347,7 @@ struct Run: ParsableCommand {
         } else {
             let session = try LaunchPreparation.launch(plan, using: runner, checking: check,
                                                        progress: { CommandContext.emit($0) })
+            Spawn.reapInBackground(session.pid)
             if let warning = session.warning { CommandContext.emit(warning, stderr: true) }
             CommandContext.emit("started pid \(session.pid) · log \(session.log.path)")
         }

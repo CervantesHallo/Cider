@@ -44,6 +44,24 @@ import Testing
         #expect(throws: CommandObserverDetached.self) { try observation.check() }
     }
 
+    @Test func backgroundReapKeepsLiveChildAndCollectsItsExit() throws {
+        let log = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: log) }
+        let pid = try Spawn.launch(executable: "/bin/sleep", arguments: ["0.8"],
+                                   environment: ["PATH": "/usr/bin:/bin"], workingDirectory: nil, logPath: log.path)
+        Spawn.reapInBackground(pid)
+        #expect(Spawn.isAwaitingDetachedReap(pid))
+        #expect(kill(pid, 0) == 0)
+        let deadline = ProcessInfo.processInfo.systemUptime + 3
+        while Spawn.isAwaitingDetachedReap(pid), ProcessInfo.processInfo.systemUptime < deadline {
+            usleep(50_000)
+        }
+        #expect(!Spawn.isAwaitingDetachedReap(pid))
+        var status: Int32 = 0
+        #expect(waitpid(pid, &status, WNOHANG) == -1)
+        #expect(errno == ECHILD)
+    }
+
     @Test func detachListenersWakeOnceAndLateListenersObserveTheEnd() {
         let observation = CommandObservation(), notified = DispatchSemaphore(value: 0)
         let removed = observation.onDetach { Issue.record("removed listener ran") }

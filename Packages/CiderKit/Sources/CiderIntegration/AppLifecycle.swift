@@ -41,8 +41,10 @@ public enum AppLifecycle {
         let matching = { ProcessScanner.scan().filter { $0.prefixPath == runner.prefix.path && app.owns($0) } }
 
         if case .steamClient = app.kind, !matching().isEmpty {
-            _ = try? runner.launch(runner.plan(program: app.launchProgram, arguments: ["-shutdown"],
-                                               label: "steam-shutdown", extraEnv: SteamLibrary.uiEnvironment))
+            if let session = try? runner.launch(runner.plan(program: app.launchProgram, arguments: ["-shutdown"],
+                                               label: "steam-shutdown", extraEnv: SteamLibrary.uiEnvironment)) {
+                Spawn.reapInBackground(session.pid)
+            }
             let deadline = ProcessInfo.processInfo.systemUptime + 8
             while !matching().isEmpty, ProcessInfo.processInfo.systemUptime < deadline { usleep(200_000) }
         }

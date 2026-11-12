@@ -464,9 +464,11 @@ final class AppModel {
                         switch action {
                         case .start:
                             let session = try AppLifecycle.start(item, using: runner, cwd: cwd, progress: report)
+                            if let session { Spawn.reapInBackground(session.pid) }
                             return (session != nil, session?.warning)
                         case .restart:
                             let session = try AppLifecycle.restart(item, using: runner, cwd: cwd, progress: report)
+                            if let session { Spawn.reapInBackground(session.pid) }
                             return (session != nil, session?.warning)
                         case .stop: try AppLifecycle.stop(item, using: runner); return (false, nil)
                         }

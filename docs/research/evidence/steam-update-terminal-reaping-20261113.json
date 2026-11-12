@@ -1,0 +1,104 @@
+{
+  "schema": "cider.steam-update-terminal-reaping-evidence/v1",
+  "checkpoint": 167,
+  "recordedUnix": 1794503366.3328462,
+  "controllerPassed": false,
+  "officialLogReportsUpdateComplete": true,
+  "updatedClientUIAccepted": false,
+  "SteamBugsFixed": false,
+  "M1OrPerformanceQualified": false,
+  "nonwaitingReapingRepairVerified": true,
+  "AppPublished": false,
+  "references": [
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/admission-executed-v1.json",
+      "sha256": "6843638321cb6a986238c3864f62d48f1439e81824cfcf5289bf1413738c1f2e",
+      "bytes": 2034
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/controller.stderr",
+      "sha256": "0827e68f5de00ac425d36784575583f2daac749efe5fa2c2dc2e23d0e87b7fb3",
+      "bytes": 560
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/parent-interrupt-intent-v1.json",
+      "sha256": "95db844535f848085f08151ca55fdca538397ddf05c8f3c0fc27d9116d7f40d8",
+      "bytes": 682
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/parent-interrupted-terminal-v1.json",
+      "sha256": "6e464a4aa088f32abb16839e31a1acf1e48357c1feb783275241c945d1d53b08",
+      "bytes": 748
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/independent-interrupted-terminal-review-v1.json",
+      "sha256": "dbbd7e8e66414e2461cc8d3c9b3e05b7cbdd4182c300b240e762711003230ee3",
+      "bytes": 15287
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/run-b7545f1ef524437fbea0b29b264233b9/bootstrap-after.tail.raw",
+      "sha256": "6702f1d0874c131a9be57a3ba6deade8e4936e768b344fed09846102438316f4",
+      "bytes": 65536
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/run-b7545f1ef524437fbea0b29b264233b9/bootstrap-after.tail.json",
+      "sha256": "57f1b04f6587fca94f4c4b77fe97bf1f78a2f27d891c3c77ceeb09a9754094fe",
+      "bytes": 512
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/run-b7545f1ef524437fbea0b29b264233b9/final-wine.raw",
+      "sha256": "f9b72ac75f41cc16dcdb7c4f94fe8aa853a5c6efeb791fdaab28347cb577fd25",
+      "bytes": 500346
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-update-preparation-v2/run-b7545f1ef524437fbea0b29b264233b9/reverse-pin.terminal.json",
+      "sha256": "f84939a887c84e690920f349b062f48c83c4b079d60e0206a5c22c132ed017e4",
+      "bytes": 414
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/steam-client-after-update-preparation-v1.json",
+      "sha256": "51f89cae1f919e8212d014fda65b86ec8bf52fa8761a51e3878d07436e0c7a34",
+      "bytes": 966
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/stage-runtime-v8/run-c0e9de9930c546479a2c9e1e024b5d5a/result.json",
+      "sha256": "187307d0c031479e884316302cc462edbe062b1c29627fda8aa52722cddb6c41",
+      "bytes": 361
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/nonwait-reaper-20261113/parent-verification-v1.json",
+      "sha256": "85f8d0f6e7864c8c4d5deb0f18929e91673962475dc48fe843cb469ba372ada2",
+      "bytes": 1270
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/nonwait-reaper-20261113/native-run.stdout",
+      "sha256": "b463aff745b59081b6d59290b661a4e97e4224ddc3fa7aee87bbabf09ad43945",
+      "bytes": 87
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/nonwait-reaper-20261113/swift-test.stdout",
+      "sha256": "75cf0e0e6fec7188eb4cc055c4c2260763dd0e6c9563b79aa04cce7a7f9186d9",
+      "bytes": 969
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/nonwait-reaper-20261113/app-build.stdout",
+      "sha256": "eb58153998bc97364820f6c07246144404170951720cd95d9eb81e659cdbca96",
+      "bytes": 710
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/nonwait-reaper-20261113/app-build.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/nonwait-reaper-20261113/independent-reaper-runtime-review-v1.json",
+      "sha256": "b446d58bfa5e423863f7f760e1fea4061caf4182f160a8358cf04daa98be230d",
+      "bytes": 7530
+    },
+    {
+      "path": "/Users/cervantes/Cider/out/steam-bugs-20261111/child-policy-lifetime-review-v1/independent-reaper-source-followup-v2.json",
+      "sha256": "2fc884e599cdd14e03bdfbb28f7be37cf4ca51fc6eb85f282110df8869538a01",
+      "bytes": 4284
+    }
+  ]
+}

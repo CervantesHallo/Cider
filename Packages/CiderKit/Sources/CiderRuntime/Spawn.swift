@@ -94,6 +94,11 @@ public enum Spawn {
         }
     }
 
+    public static func reapInBackground(_ pid: pid_t) {
+        guard pid > 0 else { return }
+        DetachedChildren.shared.adopt(pid)
+    }
+
 
 
     static func isAwaitingDetachedReap(_ pid: pid_t) -> Bool { DetachedChildren.shared.contains(pid) }
