@@ -1,0 +1,488 @@
+--- a/server/protocol.def
++++ b/server/protocol.def
+@@ -4342,4 +4342,25 @@
+     VARARG(obj_attr,object_attributes); /* object attributes */
+ @REPLY
+     obj_handle_t        handle;         /* handle to the ALPC port */
++@END
++
++@REQ(set_macdrv_window_incarnation)
++    user_handle_t   handle;
++    object_id_t     object_id;
++    unsigned __int64 previous;
++    unsigned __int64 incarnation;
++@REPLY
++    object_id_t     object_id;
+ @END
++
++@REQ(get_macdrv_window_identity)
++    user_handle_t   handle;
++@REPLY
++    user_handle_t   full_handle;
++    process_id_t    pid;
++    thread_id_t     tid;
++    unsigned int    session_id;
++    timeout_t       process_start;
++    object_id_t     object_id;
++    unsigned __int64 incarnation;
++@END
+--- a/server/window.c
++++ b/server/window.c
+@@ -90,6 +90,7 @@
+     int              prop_alloc;      /* number of allocated window properties */
+     struct property *properties;      /* window properties array */
+     window_shm_t    *shared;          /* window in session shared memory */
++    unsigned __int64 macdrv_incarnation;
+ };
+ 
+ C_ASSERT( sizeof(window_shm_t) == offsetof(window_shm_t, extra[0]) );
+@@ -680,6 +681,7 @@
+     win->prop_alloc     = 0;
+     win->properties     = NULL;
+     win->shared         = NULL;
++    win->macdrv_incarnation = 0;
+     win->window_rect = win->visible_rect = win->surface_rect = win->client_rect = empty_rect;
+     list_init( &win->children );
+     list_init( &win->unlinked );
+@@ -2435,7 +2437,83 @@
+     default:
+         if (req->size) set_win32_error( ERROR_INVALID_INDEX );
+         break;
++    }
++}
++
++static struct window *get_exact_macdrv_window( user_handle_t handle )
++{
++    struct window *win = get_window( handle );
++
++    if (!win) return NULL;
++    if (!win->thread || !win->shared || win->handle != handle)
++    {
++        set_win32_error( ERROR_INVALID_WINDOW_HANDLE );
++        return NULL;
++    }
++    return win;
++}
++
++DECL_HANDLER(set_macdrv_window_incarnation)
++{
++    struct window *win = get_exact_macdrv_window( req->handle );
++    object_id_t object_id;
++
++    if (!win) return;
++    if (win->thread != current)
++    {
++        set_error( STATUS_ACCESS_DENIED );
++        return;
++    }
++    if (req->incarnation && is_orphan_window( win ))
++    {
++        set_win32_error( ERROR_INVALID_WINDOW_HANDLE );
++        return;
++    }
++    object_id = get_shared_object_locator( win->shared ).id;
++    if (!object_id || (!!req->previous == !!req->incarnation) ||
++        (req->previous && req->object_id != object_id) ||
++        (!req->previous && req->object_id) || win->macdrv_incarnation != req->previous)
++    {
++        set_error( STATUS_INVALID_PARAMETER );
++        return;
++    }
++    win->macdrv_incarnation = req->incarnation;
++    reply->object_id = object_id;
++}
++
++DECL_HANDLER(get_macdrv_window_identity)
++{
++    struct window *win = get_exact_macdrv_window( req->handle );
++    struct desktop *desktop;
++    struct process *owner;
++
++    if (!win) return;
++    owner = win->thread->process;
++    if (owner->session_id != current->process->session_id)
++    {
++        set_error( STATUS_ACCESS_DENIED );
++        return;
++    }
++    if (!(desktop = get_thread_desktop( current, DESKTOP_READOBJECTS ))) return;
++    if (desktop != win->desktop)
++    {
++        release_object( desktop );
++        set_error( STATUS_ACCESS_DENIED );
++        return;
++    }
++    release_object( desktop );
++    if (!win->macdrv_incarnation || is_orphan_window( win ))
++    {
++        set_win32_error( ERROR_INVALID_WINDOW_HANDLE );
++        return;
+     }
++    reply->full_handle = win->handle;
++    reply->pid = get_process_id( owner );
++    reply->tid = get_thread_id( win->thread );
++    reply->session_id = owner->session_id;
++    reply->process_start = owner->start_time;
++    reply->object_id = get_shared_object_locator( win->shared ).id;
++    reply->incarnation = win->macdrv_incarnation;
+ }
+ 
+ 
+--- a/dlls/winemac.drv/window.c
++++ b/dlls/winemac.drv/window.c
+@@ -44,6 +44,26 @@
+ static pthread_mutex_t win_data_mutex;
+ static CFMutableDictionaryRef win_datas;
+ static UINT64 next_client_identity = 1; /* win_data_mutex, zero permanently latches exhaustion */
++
++static NTSTATUS set_window_incarnation(HWND hwnd, UINT64 previous, UINT64 incarnation,
++                                        UINT64 object_id, UINT64 *published_object)
++{
++    NTSTATUS status;
++    user_handle_t handle = wine_server_user_handle(hwnd);
++
++    if (wine_server_ptr_handle(handle) != hwnd) return STATUS_INVALID_HANDLE;
++    SERVER_START_REQ(set_macdrv_window_incarnation)
++    {
++        req->handle = handle;
++        req->object_id = object_id;
++        req->previous = previous;
++        req->incarnation = incarnation;
++        status = wine_server_call(req);
++        if (!status && published_object) *published_object = reply->object_id;
++    }
++    SERVER_END_REQ;
++    return status;
++}
+ 
+ static unsigned int activate_on_focus_time;
+ 
+@@ -552,6 +572,8 @@
+ {
+     struct macdrv_win_data *data;
+     HWND parent;
++    UINT64 incarnation, object_id = 0;
++    NTSTATUS status;
+ 
+     if (NtUserGetWindowThread(hwnd, NULL) != GetCurrentThreadId()) return NULL;
+ 
+@@ -575,6 +597,17 @@
+     TRACE("win %p/%p window %s whole %s client %s\n",
+            hwnd, data->cocoa_window, wine_dbgstr_rect(&data->rects.window),
+            wine_dbgstr_rect(&data->rects.visible), wine_dbgstr_rect(&data->rects.client));
++    incarnation = data->client_identity;
++    release_win_data(data);
++    status = incarnation ? set_window_incarnation(hwnd, 0, incarnation, 0, &object_id) : STATUS_INTEGER_OVERFLOW;
++    if (!(data = get_win_data(hwnd))) return NULL;
++    if (data->client_identity != incarnation)
++    {
++        release_win_data(data);
++        return NULL;
++    }
++    if (!status) data->client_object_id = object_id;
++    else WARN("window %p native identity publication failed %#x\n", hwnd, (unsigned)status);
+     return data;
+ }
+ 
+@@ -1312,10 +1345,26 @@
+ void macdrv_DestroyWindow(HWND hwnd)
+ {
+     struct macdrv_win_data *data;
++    UINT64 incarnation, object_id;
++    NTSTATUS status;
+ 
+     TRACE("%p\n", hwnd);
+ 
++    if (!(data = get_win_data(hwnd))) return;
++    incarnation = data->client_identity;
++    object_id = data->client_object_id;
++    release_win_data(data);
++    if (object_id)
++    {
++        status = set_window_incarnation(hwnd, incarnation, 0, object_id, NULL);
++        if (status) TRACE("window %p native identity revocation returned %#x\n", hwnd, (unsigned)status);
++    }
+     if (!(data = get_win_data(hwnd))) return;
++    if (data->client_identity != incarnation)
++    {
++        release_win_data(data);
++        return;
++    }
+ 
+     if (data->drag_event) NtSetEvent(data->drag_event, NULL);
+ 
+--- a/dlls/winemac.drv/macdrv.h
++++ b/dlls/winemac.drv/macdrv.h
+@@ -192,6 +192,7 @@
+     unsigned int        minimized : 1;          /* is window minimized? */
+     unsigned int        fullscreen : 1;         /* is the window visible rect fullscreen? (unrelated to native AppKit/Cocoa fullscreen) */
+     UINT64              client_identity; /* process-incarnation scoped, never reused */
++    UINT64              client_object_id;
+ };
+ 
+ /* Foreign-host geometry in root-visible raw pixels. Source and clip are distinct. */
+--- a/dlls/winemac.drv/remote_client.c
++++ b/dlls/winemac.drv/remote_client.c
+@@ -28,8 +28,8 @@
+ struct macdrv_remote_renderer
+ {
+     HWND hwnd;
+-    UINT32 owner_pid,session,dispatcher_window,dispatcher_thread;
+-    UINT64 owner_birth,window_identity,birth;
++    UINT32 owner_pid,owner_tid,session,dispatcher_window,dispatcher_thread;
++    UINT64 owner_birth,window_object_id,window_identity,birth;
+     id_WineMetalSwapChain context;
+     UINT context_id;
+     struct renderer_route *routes,*current;
+@@ -123,28 +123,45 @@
+     pthread_mutex_unlock(&client_service_lock);
+     return error;
+ }
+-static DWORD query_window(HWND hwnd,UINT32 *pid,UINT64 *birth,UINT64 *identity)
++static DWORD query_window(HWND hwnd,UINT32 session,UINT32 *pid,UINT32 *tid,UINT64 *birth,UINT64 *object_id,UINT64 *identity)
+ {
+-    struct macdrv_remote_packet packet={0};
+-    packet.operation=MACDRV_REMOTE_QUERY_WINDOW_IDENTITY;
+-    if(!macdrv_remote_prepared_packet_send(hwnd,&packet))return ERROR_IO_PENDING;
+-    if(packet.status)return packet.status;
+-    if(!packet.root_pid||!packet.root_create_time||!packet.root_epoch)return ERROR_INVALID_DATA;
+-    *pid=packet.root_pid;*birth=packet.root_create_time;*identity=packet.root_epoch;
+-    return ERROR_SUCCESS;
++    NTSTATUS status;
++    DWORD error;
++    user_handle_t handle=wine_server_user_handle(hwnd);
++
++    if(wine_server_ptr_handle(handle)!=hwnd)return ERROR_INVALID_WINDOW_HANDLE;
++    SERVER_START_REQ(get_macdrv_window_identity)
++    {
++        req->handle=handle;
++        status=wine_server_call(req);
++        error=RtlNtStatusToDosError(status);
++        if(!status)
++        {
++            if(reply->full_handle!=handle||reply->session_id!=session||!reply->pid||!reply->tid||
++               !reply->process_start||!reply->object_id||!reply->incarnation)error=ERROR_INVALID_DATA;
++            else
++            {
++                *pid=reply->pid;*tid=reply->tid;*birth=reply->process_start;
++                *object_id=reply->object_id;*identity=reply->incarnation;
++            }
++        }
++    }
++    SERVER_END_REQ;
++    return error;
+ }
+ static BOOL same_window(struct macdrv_remote_renderer *client)
+ {
+-    UINT32 pid=0;
+-    UINT64 birth=0,identity=0;
+-    DWORD error=query_window(client->hwnd,&pid,&birth,&identity);
++    UINT32 pid=0,tid=0;
++    UINT64 birth=0,object_id=0,identity=0;
++    DWORD error=query_window(client->hwnd,client->session,&pid,&tid,&birth,&object_id,&identity);
+     if(error)
+     {
+         client->last_error=error;
+         if(error==ERROR_INVALID_WINDOW_HANDLE||error==ERROR_INVALID_HANDLE)client->dead=TRUE;
+         return FALSE;
+     }
+-    if(pid!=client->owner_pid||birth!=client->owner_birth||identity!=client->window_identity)
++    if(pid!=client->owner_pid||tid!=client->owner_tid||birth!=client->owner_birth||
++       object_id!=client->window_object_id||identity!=client->window_identity)
+     {client->dead=TRUE;client->last_error=ERROR_INVALID_WINDOW_HANDLE;return FALSE;}
+     return TRUE;
+ }
+@@ -312,11 +329,12 @@
+     struct renderer_route *route;
+     if(!client||client->started||client->context||client->routes||pthread_main_np())return ERROR_INVALID_STATE;
+     if((error=ensure_dispatcher(&client->dispatcher_window,&client->dispatcher_thread)))return error;
+-    error=query_window(client->hwnd,&client->owner_pid,&client->owner_birth,&client->window_identity);
+-    if(error)return error;
+     status=NtQueryInformationProcess(NtCurrentProcess(),ProcessTimes,&times,sizeof(times),NULL);
+     if(!status)status=NtQueryInformationProcess(NtCurrentProcess(),ProcessSessionInformation,&client->session,sizeof(client->session),NULL);
+     if(status)return RtlNtStatusToDosError(status);
++    error=query_window(client->hwnd,client->session,&client->owner_pid,&client->owner_tid,&client->owner_birth,
++                       &client->window_object_id,&client->window_identity);
++    if(error)return error;
+     client->birth=times.CreateTime.QuadPart;
+     if(!NtUserGetClientRect(client->hwnd,&rect,NtUserGetWinMonitorDpi(client->hwnd,MDT_RAW_DPI)))return ERROR_INVALID_WINDOW_HANDLE;
+     client->context=macdrv_create_exported_metal_context(cgrect_from_rect(rect),device);
+--- a/include/wine/server_protocol.h
++++ b/include/wine/server_protocol.h
+@@ -6247,7 +6247,38 @@
+     char __pad_12[4];
+ };
+ 
++struct set_macdrv_window_incarnation_request
++{
++    struct request_header __header;
++    user_handle_t   handle;
++    object_id_t     object_id;
++    unsigned __int64 previous;
++    unsigned __int64 incarnation;
++};
++struct set_macdrv_window_incarnation_reply
++{
++    struct reply_header __header;
++    object_id_t     object_id;
++};
+ 
++struct get_macdrv_window_identity_request
++{
++    struct request_header __header;
++    user_handle_t   handle;
++};
++struct get_macdrv_window_identity_reply
++{
++    struct reply_header __header;
++    user_handle_t   full_handle;
++    process_id_t    pid;
++    thread_id_t     tid;
++    unsigned int    session_id;
++    timeout_t       process_start;
++    object_id_t     object_id;
++    unsigned __int64 incarnation;
++};
++
++
+ enum request
+ {
+     REQ_new_process,
+@@ -6558,6 +6589,8 @@
+     REQ_d3dkmt_mutex_acquire,
+     REQ_d3dkmt_mutex_release,
+     REQ_alpc_create_port,
++    REQ_set_macdrv_window_incarnation,
++    REQ_get_macdrv_window_identity,
+     REQ_NB_REQUESTS
+ };
+ 
+@@ -6873,6 +6906,8 @@
+     struct d3dkmt_mutex_acquire_request d3dkmt_mutex_acquire_request;
+     struct d3dkmt_mutex_release_request d3dkmt_mutex_release_request;
+     struct alpc_create_port_request alpc_create_port_request;
++    struct set_macdrv_window_incarnation_request set_macdrv_window_incarnation_request;
++    struct get_macdrv_window_identity_request get_macdrv_window_identity_request;
+ };
+ union generic_reply
+ {
+@@ -7186,8 +7221,10 @@
+     struct d3dkmt_mutex_acquire_reply d3dkmt_mutex_acquire_reply;
+     struct d3dkmt_mutex_release_reply d3dkmt_mutex_release_reply;
+     struct alpc_create_port_reply alpc_create_port_reply;
++    struct set_macdrv_window_incarnation_reply set_macdrv_window_incarnation_reply;
++    struct get_macdrv_window_identity_reply get_macdrv_window_identity_reply;
+ };
+ 
+-#define SERVER_PROTOCOL_VERSION 964
++#define SERVER_PROTOCOL_VERSION 965
+ 
+ #endif /* __WINE_WINE_SERVER_PROTOCOL_H */
+--- a/server/request_trace.h
++++ b/server/request_trace.h
+@@ -3539,8 +3539,37 @@
+ static void dump_alpc_create_port_reply( const struct alpc_create_port_reply *req )
+ {
+     fprintf( stderr, " handle=%04x", req->handle );
++}
++
++static void dump_set_macdrv_window_incarnation_request( const struct set_macdrv_window_incarnation_request *req )
++{
++    fprintf( stderr, " handle=%08x", req->handle );
++    dump_uint64( ", object_id=", &req->object_id );
++    dump_uint64( ", previous=", &req->previous );
++    dump_uint64( ", incarnation=", &req->incarnation );
+ }
+ 
++static void dump_set_macdrv_window_incarnation_reply( const struct set_macdrv_window_incarnation_reply *req )
++{
++    dump_uint64( " object_id=", &req->object_id );
++}
++
++static void dump_get_macdrv_window_identity_request( const struct get_macdrv_window_identity_request *req )
++{
++    fprintf( stderr, " handle=%08x", req->handle );
++}
++
++static void dump_get_macdrv_window_identity_reply( const struct get_macdrv_window_identity_reply *req )
++{
++    fprintf( stderr, " full_handle=%08x", req->full_handle );
++    fprintf( stderr, ", pid=%04x", req->pid );
++    fprintf( stderr, ", tid=%04x", req->tid );
++    fprintf( stderr, ", session_id=%08x", req->session_id );
++    dump_timeout( ", process_start=", &req->process_start );
++    dump_uint64( ", object_id=", &req->object_id );
++    dump_uint64( ", incarnation=", &req->incarnation );
++}
++
+ typedef void (*dump_func)( const void *req );
+ 
+ static const dump_func req_dumpers[REQ_NB_REQUESTS] =
+@@ -3853,6 +3882,8 @@
+     (dump_func)dump_d3dkmt_mutex_acquire_request,
+     (dump_func)dump_d3dkmt_mutex_release_request,
+     (dump_func)dump_alpc_create_port_request,
++    (dump_func)dump_set_macdrv_window_incarnation_request,
++    (dump_func)dump_get_macdrv_window_identity_request,
+ };
+ 
+ static const dump_func reply_dumpers[REQ_NB_REQUESTS] =
+@@ -4165,6 +4196,8 @@
+     (dump_func)dump_d3dkmt_mutex_acquire_reply,
+     NULL,
+     (dump_func)dump_alpc_create_port_reply,
++    (dump_func)dump_set_macdrv_window_incarnation_reply,
++    (dump_func)dump_get_macdrv_window_identity_reply,
+ };
+ 
+ static const char * const req_names[REQ_NB_REQUESTS] =
+@@ -4477,6 +4510,8 @@
+     "d3dkmt_mutex_acquire",
+     "d3dkmt_mutex_release",
+     "alpc_create_port",
++    "set_macdrv_window_incarnation",
++    "get_macdrv_window_identity",
+ };
+ 
+ static const struct
+--- a/server/request_handlers.h
++++ b/server/request_handlers.h
+@@ -315,6 +315,8 @@
+ DECL_HANDLER(d3dkmt_mutex_acquire);
+ DECL_HANDLER(d3dkmt_mutex_release);
+ DECL_HANDLER(alpc_create_port);
++DECL_HANDLER(set_macdrv_window_incarnation);
++DECL_HANDLER(get_macdrv_window_identity);
+ 
+ typedef void (*req_handler)( const void *req, void *reply );
+ static const req_handler req_handlers[REQ_NB_REQUESTS] =
+@@ -627,6 +629,8 @@
+     (req_handler)req_d3dkmt_mutex_acquire,
+     (req_handler)req_d3dkmt_mutex_release,
+     (req_handler)req_alpc_create_port,
++    (req_handler)req_set_macdrv_window_incarnation,
++    (req_handler)req_get_macdrv_window_identity,
+ };
+ 
+ C_ASSERT( sizeof(abstime_t) == 8 );
+@@ -2397,3 +2401,20 @@
+ C_ASSERT( sizeof(struct alpc_create_port_request) == 24 );
+ C_ASSERT( offsetof(struct alpc_create_port_reply, handle) == 8 );
+ C_ASSERT( sizeof(struct alpc_create_port_reply) == 16 );
++C_ASSERT( offsetof(struct set_macdrv_window_incarnation_request, handle) == 12 );
++C_ASSERT( offsetof(struct set_macdrv_window_incarnation_request, object_id) == 16 );
++C_ASSERT( offsetof(struct set_macdrv_window_incarnation_request, previous) == 24 );
++C_ASSERT( offsetof(struct set_macdrv_window_incarnation_request, incarnation) == 32 );
++C_ASSERT( sizeof(struct set_macdrv_window_incarnation_request) == 40 );
++C_ASSERT( offsetof(struct set_macdrv_window_incarnation_reply, object_id) == 8 );
++C_ASSERT( sizeof(struct set_macdrv_window_incarnation_reply) == 16 );
++C_ASSERT( offsetof(struct get_macdrv_window_identity_request, handle) == 12 );
++C_ASSERT( sizeof(struct get_macdrv_window_identity_request) == 16 );
++C_ASSERT( offsetof(struct get_macdrv_window_identity_reply, full_handle) == 8 );
++C_ASSERT( offsetof(struct get_macdrv_window_identity_reply, pid) == 12 );
++C_ASSERT( offsetof(struct get_macdrv_window_identity_reply, tid) == 16 );
++C_ASSERT( offsetof(struct get_macdrv_window_identity_reply, session_id) == 20 );
++C_ASSERT( offsetof(struct get_macdrv_window_identity_reply, process_start) == 24 );
++C_ASSERT( offsetof(struct get_macdrv_window_identity_reply, object_id) == 32 );
++C_ASSERT( offsetof(struct get_macdrv_window_identity_reply, incarnation) == 40 );
++C_ASSERT( sizeof(struct get_macdrv_window_identity_reply) == 48 );

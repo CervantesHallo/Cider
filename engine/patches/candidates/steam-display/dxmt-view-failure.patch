@@ -1,0 +1,161 @@
+--- a/src/d3d11/d3d11_swapchain.cpp
++++ b/src/d3d11/d3d11_swapchain.cpp
+@@ -25,6 +25,7 @@
+ #include <atomic>
+ #include <cfloat>
+ #include <format>
++#include <new>
+ 
+ /**
+ Ref: https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_3/nf-dxgi1_3-idxgiswapchain2-setmaximumframelatency
+@@ -34,6 +35,17 @@
+ 
+ namespace dxmt {
+ 
++class SwapchainSemaphore {
++  HANDLE handle_ = nullptr;
++public:
++  SwapchainSemaphore() = default;
++  SwapchainSemaphore(const SwapchainSemaphore &) = delete;
++  SwapchainSemaphore &operator=(const SwapchainSemaphore &) = delete;
++  ~SwapchainSemaphore() { if (handle_) CloseHandle(handle_); }
++  void take(HANDLE handle) { handle_ = handle; }
++  operator HANDLE() const { return handle_; }
++};
++
+ WMTPixelFormat ConvertSwapChainFormat(DXGI_FORMAT format) {
+   switch (format) {
+   case DXGI_FORMAT_B8G8R8A8_UNORM_SRGB:
+@@ -119,7 +131,7 @@
+   MTLD3D11SwapChain(
+       IDXGIFactory1 *pFactory, MTLD3D11Device *pDevice, IMTLDXGIDevice *pDXGIDevice,
+        HWND hWnd, const DXGI_SWAP_CHAIN_DESC1 *pDesc,
+-      const DXGI_SWAP_CHAIN_FULLSCREEN_DESC *pFullscreenDesc
++      const DXGI_SWAP_CHAIN_FULLSCREEN_DESC *pFullscreenDesc, WMT::Object view, WMT::MetalLayer layer
+   ) :
+       MTLDXGISubObject(pDevice),
+       factory_(pFactory),
+@@ -131,12 +143,8 @@
+       monitor_(wsi::getWindowMonitor(hWnd)),
+       hud(WMT::DeveloperHUDProperties::instance()) {
+ 
+-    native_view_ = WMT::CreateMetalViewFromHWND((intptr_t)hWnd, pDevice->GetMTLDevice(), layer_weak_);
+-
+-    if (!native_view_) {
+-      ERR("Failed to create metal view, it seems like your Wine has no exported symbols needed by DXMT.");
+-      abort();
+-    }
++    native_view_ = view;
++    layer_weak_ = layer;
+ 
+     if constexpr (EnableMetalFX) {
+       scale_factor = std::max(Config::getInstance().getOption<float>("d3d11.metalSpatialUpscaleFactor", 2), 1.0f);
+@@ -147,8 +155,8 @@
+                                  scale_factor, desc_.SampleDesc.Count));
+ 
+     frame_latency = kSwapchainLatency;
+-    present_semaphore_ = CreateSemaphore(nullptr, frame_latency,
+-                                         DXGI_MAX_SWAP_CHAIN_BUFFERS, nullptr);
++    present_semaphore_.take(CreateSemaphore(nullptr, frame_latency, DXGI_MAX_SWAP_CHAIN_BUFFERS, nullptr));
++    if (!present_semaphore_) throw std::bad_alloc();
+ 
+     // without this flag, there is still a DXGIDevice level of frame latency control
+     if (desc_.Flags & DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT) {
+@@ -199,7 +207,8 @@
+       backbuffer_desc_.BindFlags |= D3D11_BIND_UNORDERED_ACCESS;
+ 
+     // FIXME: check HRESULT!
+-    ResizeBuffers(0, desc_.Width, desc_.Height, DXGI_FORMAT_UNKNOWN, desc_.Flags);
++    HRESULT resize_result = ResizeBuffers(0, desc_.Width, desc_.Height, DXGI_FORMAT_UNKNOWN, desc_.Flags);
++    if (FAILED(resize_result)) throw resize_result;
+     if (!fullscreen_desc_.Windowed)
+       EnterFullscreenMode(nullptr);
+   };
+@@ -208,7 +217,6 @@
+     device_context_->WaitUntilGPUIdle();
+     WMT::ReleaseMetalView(native_view_);
+     native_view_ = {};
+-    CloseHandle(present_semaphore_);
+   };
+ 
+   HRESULT
+@@ -1063,7 +1071,7 @@
+   D3D11_TEXTURE2D_DESC1 backbuffer_desc_;
+   IMTLD3D11DeviceContext* device_context_;
+   Com<D3D11ResourceCommon, false> backbuffer_;
+-  HANDLE present_semaphore_;
++  SwapchainSemaphore present_semaphore_;
+   std::unique_ptr<CpuFence> frame_latency_fence_;
+   HWND hWnd;
+   HMONITOR monitor_;
+@@ -1090,14 +1098,15 @@
+     IDXGIFactory1 *pFactory, MTLD3D11Device *pDevice, HWND hWnd, const DXGI_SWAP_CHAIN_DESC1 *pDesc,
+     const DXGI_SWAP_CHAIN_FULLSCREEN_DESC *pFullscreenDesc, IDXGISwapChain1 **ppSwapChain
+ ) {
+-  if (pDesc == NULL)
+-    return DXGI_ERROR_INVALID_CALL;
+   if (ppSwapChain == NULL)
+     return DXGI_ERROR_INVALID_CALL;
+   InitReturnPtr(ppSwapChain);
++  if (pDesc == NULL)
++    return DXGI_ERROR_INVALID_CALL;
+ 
+-  DWORD window_process_id;
+-  GetWindowThreadProcessId(hWnd, &window_process_id);
++  DWORD window_process_id = 0;
++  if (!GetWindowThreadProcessId(hWnd, &window_process_id))
++    return DXGI_ERROR_INVALID_CALL;
+   if (GetProcessId(GetCurrentProcess()) != window_process_id &&
+       env::getEnvVar("DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN") != "1") {
+     // The window's Cocoa view lives in the process that created the window; presenting into
+@@ -1118,20 +1127,36 @@
+       pDesc->BufferCount != 1) {
+     WARN("CreateSwapChain: unsupported swap effect ", pDesc->SwapEffect, " with backbuffer size ", pDesc->BufferCount);
+   }
+-  if (env::getEnvVar("DXMT_METALFX_SPATIAL_SWAPCHAIN") == "1") {
+-    if (pDevice->GetMTLDevice().supportsFXSpatialScaler()) {
+-      *ppSwapChain = new MTLD3D11SwapChain<true>(
+-          pFactory, pDevice, layer_factory.ptr(), hWnd, pDesc, pFullscreenDesc
+-      );
+-      return S_OK;
+-    } else {
+-      WARN("MetalFX spatial scaler is not supported on this device");
+-    }
++  struct ViewOwner {
++    WMT::Object view;
++    ~ViewOwner() { if (view) WMT::ReleaseMetalView(view); }
++  } owner;
++  WMT::MetalLayer layer;
++  owner.view = WMT::CreateMetalViewFromHWND((intptr_t)hWnd, pDevice->GetMTLDevice(), layer);
++  if (!owner.view || !layer) {
++    ERR("CreateSwapChain: no usable Metal view or layer for the requested window");
++    return E_FAIL;
+   }
+-  *ppSwapChain = new MTLD3D11SwapChain<false>(
+-      pFactory, pDevice, layer_factory.ptr(), hWnd, pDesc, pFullscreenDesc
+-  );
++  bool spatial = env::getEnvVar("DXMT_METALFX_SPATIAL_SWAPCHAIN") == "1";
++  if (spatial && !pDevice->GetMTLDevice().supportsFXSpatialScaler()) {
++    WARN("MetalFX spatial scaler is not supported on this device");
++    spatial = false;
++  }
++  try {
++    if (spatial)
++      *ppSwapChain = new MTLD3D11SwapChain<true>(pFactory, pDevice, layer_factory.ptr(), hWnd, pDesc, pFullscreenDesc, owner.view, layer);
++    else
++      *ppSwapChain = new MTLD3D11SwapChain<false>(pFactory, pDevice, layer_factory.ptr(), hWnd, pDesc, pFullscreenDesc, owner.view, layer);
++  } catch (HRESULT result) {
++    return result;
++  } catch (const std::bad_alloc &) {
++    return E_OUTOFMEMORY;
++  } catch (const std::exception &error) {
++    ERR("CreateSwapChain: initialization failed: ", error.what());
++    return E_FAIL;
++  }
++  owner.view = {};
+   return S_OK;
+ };
+ 
+-} // namespace dxmt
+\ No newline at end of file
++}
