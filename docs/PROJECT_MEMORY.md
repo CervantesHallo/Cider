@@ -1,5 +1,7 @@
 # Cider 项目持久记忆
 
+2026-11-13 最新：同协议私有 order 观测 060f1f…3747 独立核验通过。仅在既有 Cocoa 排序后读状态；实际根 0x5010a/context1593004321/lease0x3f/ticket0x40 对应 native PID51724、CG17141。131.35秒选中，57 次同一 700×440 登录窗在屏，Cocoa 可见/当前 Space/未隐藏/未最小化，无像素或交互验收。停止、两空、BASE 和原三保护通过。仅退休已完成的无账户 DXMT 夹具前缀 2054 项，18 项日志/八保护留存，空闲实测增约 1.75 GB，原始夹具前缀不可再用。
+
 2026-11-13 传输/可见性观察 cbdffb…1702 因实际空闲低于 20 GiB 停止，退出 1，未选 macOS 登录窗；实际停止、两空、BASE 恢复和保护已独立核验。唯一聚合 TCP 样本 2 个服务端监听、0 对端不能断言拒绝；同轮后来客户端日志明确两个本地 WebSocket 就绪并创建 HWND 0xa00ee，与 Wine 实际渲染提交 context 3702622698 对应。未关联到 macOS 窗口 ID，仍无画面证据。当前不降储备、不重复相同启动，先准备仅清理已完成无账户夹具产物的范围。
 
 2026-11-13 根 dispatcher 专用 966 夹具 x86-64/i386 两轮实际通过且独立核验：根 owner 等待进程、不主动泵消息，独立 endpoint 五次真实往返及同一 child install/active，4096 红色生产者像素、Present S_OK、canary 0/1/1、peer/CLI 0。两空清点。保留 [夹具源码](../tests/graphics/steam-root-dispatcher/README.md)，原始日志 a106939d…7aff、454784da…a740。边界不变：物理显示和 Steam 本地传输/登录仍待。
