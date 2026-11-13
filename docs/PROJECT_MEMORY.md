@@ -1,5 +1,7 @@
 # Cider 项目持久记忆
 
+2026-11-13 根 dispatcher 专用 966 夹具 x86-64/i386 两轮实际通过且独立核验：根 owner 等待进程、不主动泵消息，独立 endpoint 五次真实往返及同一 child install/active，4096 红色生产者像素、Present S_OK、canary 0/1/1、peer/CLI 0。两空清点。保留 [夹具源码](../tests/graphics/steam-root-dispatcher/README.md)，原始日志 a106939d…7aff、454784da…a740。边界不变：物理显示和 Steam 本地传输/登录仍待。
+
 2026-11-13 DXMT v4 专用无账户瓶 dxmt-view-fixture-966-5784b0b4-8710-4172-a5e0-83416ba9d5a2：全新 966 初始化、双位宽 prefix D3D11 摘要匹配安装；x86-64/i386 实际 invalid 887a0001/null、foreign 80004005/null 和 native+v4 诊断、本地 S_OK/GetBuffer、peer/CLI 0，原始日志 ed95d1…60535 / 2d2b71…df153。双空、原三保护和试用 BASE 已独立核对。留此纯测试瓶可复用，勿用于 Steam/HYP。Steam 正负日志更具体：有弹窗复启在首绘后记录两个本地 WebSocket 就绪；末轮只见首绘和页面配置/语言，缺就绪记录，不视为已证实网络或连接根因。
 
 2026-11-13 补充截图两轮保留失败：7bb01a…ac89 已有真实安装且 62 个离屏样本，父方在宿主硬链接名切换时未提交截图，运行本身在观察截止处失败；346cc4…1098 在 150 秒内没有选到登录窗，基础浏览器 Ready/共享 JS FirstPaint/网络连通通过，日志无本次登录弹窗创建或根安装提交，原始 trace dd3721…4656。两次停止、空观察、恢复 BASE 和三项原 Steam 摘要均已独立核验。新补丁独立存放且不加入配方。不要重复相同启动；以客户端正负日志分别缩小弹窗创建前阶段和已创建窗口的宿主排序阶段。
