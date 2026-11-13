@@ -1,5 +1,7 @@
 # Cider 项目持久记忆
 
+2026-11-13 传输/可见性观察 cbdffb…1702 因实际空闲低于 20 GiB 停止，退出 1，未选 macOS 登录窗；实际停止、两空、BASE 恢复和保护已独立核验。唯一聚合 TCP 样本 2 个服务端监听、0 对端不能断言拒绝；同轮后来客户端日志明确两个本地 WebSocket 就绪并创建 HWND 0xa00ee，与 Wine 实际渲染提交 context 3702622698 对应。未关联到 macOS 窗口 ID，仍无画面证据。当前不降储备、不重复相同启动，先准备仅清理已完成无账户夹具产物的范围。
+
 2026-11-13 根 dispatcher 专用 966 夹具 x86-64/i386 两轮实际通过且独立核验：根 owner 等待进程、不主动泵消息，独立 endpoint 五次真实往返及同一 child install/active，4096 红色生产者像素、Present S_OK、canary 0/1/1、peer/CLI 0。两空清点。保留 [夹具源码](../tests/graphics/steam-root-dispatcher/README.md)，原始日志 a106939d…7aff、454784da…a740。边界不变：物理显示和 Steam 本地传输/登录仍待。
 
 2026-11-13 DXMT v4 专用无账户瓶 dxmt-view-fixture-966-5784b0b4-8710-4172-a5e0-83416ba9d5a2：全新 966 初始化、双位宽 prefix D3D11 摘要匹配安装；x86-64/i386 实际 invalid 887a0001/null、foreign 80004005/null 和 native+v4 诊断、本地 S_OK/GetBuffer、peer/CLI 0，原始日志 ed95d1…60535 / 2d2b71…df153。双空、原三保护和试用 BASE 已独立核对。留此纯测试瓶可复用，勿用于 Steam/HYP。Steam 正负日志更具体：有弹窗复启在首绘后记录两个本地 WebSocket 就绪；末轮只见首绘和页面配置/语言，缺就绪记录，不视为已证实网络或连接根因。
