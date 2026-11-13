@@ -443,7 +443,7 @@ final class AppModel {
             do {
                 try launchCheck?()
                 let started = try await withTaskCancellationHandler {
-                    try await Task.detached { () -> (started: Bool, warning: String?) in
+                    try await Task.detached { () -> (started: Bool, warning: String?, steamWindow: SteamWindowActivation?) in
                     let report: @Sendable (String) -> Void = { [weak self = self] step in
                         Task { @MainActor in
                             guard let self, self.busy.contains(actionKey),
@@ -452,7 +452,7 @@ final class AppModel {
                             feedback.generation = self.updateFeedback(step, owning: feedback.generation)
                         }
                     }
-                    func work() throws -> (started: Bool, warning: String?) {
+                    func work() throws -> (started: Bool, warning: String?, steamWindow: SteamWindowActivation?) {
                         let store = BottleStore(paths: paths, compat: snapshot)
                         let bottle = try store.bottle(item.bottleID)
                         var runner = try store.runner(for: bottle)
@@ -465,12 +465,13 @@ final class AppModel {
                         case .start:
                             let session = try AppLifecycle.start(item, using: runner, cwd: cwd, progress: report)
                             if let session { Spawn.reapInBackground(session.pid) }
-                            return (session != nil, session?.warning)
+                            let steamWindow = session == nil ? SteamWindowActivation.find(for: item, in: bottle, engine: runner.engine) : nil
+                            return (session != nil, session?.warning, steamWindow)
                         case .restart:
                             let session = try AppLifecycle.restart(item, using: runner, cwd: cwd, progress: report)
                             if let session { Spawn.reapInBackground(session.pid) }
-                            return (session != nil, session?.warning)
-                        case .stop: try AppLifecycle.stop(item, using: runner); return (false, nil)
+                            return (session != nil, session?.warning, nil)
+                        case .stop: try AppLifecycle.stop(item, using: runner); return (false, nil, nil)
                         }
                     }
                     if let activity { return try activity.performing(work) }
@@ -498,7 +499,11 @@ final class AppModel {
                             feedback: owner, warning: started.warning)
                     }
                 } else {
-                    _ = updateFeedback("\(item.title) 已在运行；需要重新启动时，请使用“重启”。", owning: feedback.generation)
+                    if ownsFeedback(feedback.generation), started.steamWindow?.request() == true {
+                        _ = updateFeedback("已请求显示 Steam 窗口。", owning: feedback.generation)
+                    } else {
+                        _ = updateFeedback("\(item.title) 已在运行；需要重新启动时，请使用“重启”。", owning: feedback.generation)
+                    }
                 }
             } catch let error as CancellationError {
                 if ownsActivity { try? activity?.finish(error: error) }
