@@ -1,0 +1,16 @@
+--- a/dlls/winemac.drv/cocoa_window.m
++++ b/dlls/winemac.drv/cocoa_window.m
+@@ -3582,6 +3582,13 @@
+         [window orderBelow:prev
+                    orAbove:next
+                   activate:activate];
++        const char *observe = getenv("WINEMAC_OBSERVE_WINDOW_ORDER");
++        if (observe && !strcmp(observe, "1") && [window windowNumber] > 0)
++        {
++            fprintf(stderr, "cider-window-order pid=%d hwnd=%p cg=%ld visible=%d active-space=%d hidden=%d miniaturized=%d\n",
++                    getpid(), (void *)window.hwnd, (long)[window windowNumber], [window isVisible],
++                    [window isOnActiveSpace], [NSApp isHidden], [window isMiniaturized]);
++        }
+     });
+     [window.queue discardEventsMatchingMask:event_mask_for_type(WINDOW_BROUGHT_FORWARD)
+                                   forWindow:window];

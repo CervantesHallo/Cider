@@ -1,0 +1,96 @@
+--- a/dlls/winemac.drv/window.c
++++ b/dlls/winemac.drv/window.c
+@@ -729,6 +729,18 @@
+ /***********************************************************************
+  *              show_window
+  */
++static BOOL steam_login_space_requested(void)
++{
++    const char *option = getenv("WINEMAC_STEAM_LOGIN_ACTIVE_SPACE");
++    const WCHAR *image, *name;
++
++    if (!option || strcmp(option, "1")) return FALSE;
++    image = RtlGetCurrentPeb()->ProcessParameters->ImagePathName.Buffer;
++    if ((name = wcsrchr(image, '\\'))) image = name + 1;
++    if ((name = wcsrchr(image, '/'))) image = name + 1;
++    return !wcsicmp(image, L"steamwebhelper.exe");
++}
++
+ static void show_window(struct macdrv_win_data *data)
+ {
+     HWND prev = NULL;
+@@ -757,7 +769,8 @@
+ 
+     if (!prev_window)
+         activate = activate_on_focus_time && (NtGetTickCount() - activate_on_focus_time < 2000);
+-    macdrv_order_cocoa_window(data->cocoa_window, prev_window, next_window, activate);
++    macdrv_order_cocoa_window(data->cocoa_window, prev_window, next_window, activate,
++                              !prev_window && steam_login_space_requested());
+     data->on_screen = TRUE;
+ 
+     info.cbSize = sizeof(info);
+--- a/dlls/winemac.drv/macdrv_cocoa.h
++++ b/dlls/winemac.drv/macdrv_cocoa.h
+@@ -511,7 +511,7 @@
+ extern void macdrv_set_cocoa_window_title(WineWindow *window, const UniChar* title,
+         size_t length);
+ extern void macdrv_order_cocoa_window(WineWindow *window, WineWindow *prev,
+-        WineWindow *next, bool activate);
++        WineWindow *next, bool activate, bool steam_login_space);
+ extern void macdrv_hide_cocoa_window(WineWindow *window);
+ extern void macdrv_set_cocoa_window_frame(WineWindow *window, const CGRect* new_frame);
+ extern void macdrv_get_cocoa_window_frame(WineWindow *window, CGRect* out_frame);
+--- a/dlls/winemac.drv/cocoa_window.m
++++ b/dlls/winemac.drv/cocoa_window.m
+@@ -418,6 +418,7 @@
+ @property (nonatomic) void* hwnd;
+ @property (retain, readwrite, nonatomic) WineEventQueue* queue;
+ 
++@property (nonatomic) BOOL steamLoginSpaceRequested;
+ @property (nonatomic) BOOL shapeChangedSinceLastDraw;
+ @property (readonly, nonatomic) BOOL needsTransparency;
+ 
+@@ -3575,13 +3576,42 @@
+  * it is ordered above that window.  Otherwise, it is ordered to the
+  * front.
+  */
++static void request_steam_login_active_space(WineWindow *window)
++{
++    NSString *title = [window title];
++    NSWindowCollectionBehavior behavior, requested;
++
++    if (window.steamLoginSpaceRequested || ![window isVisible] || [window isOnActiveSpace] ||
++        [window isMiniaturized] || [window parentWindow] || window.latentParentWindow ||
++        window.preventsAppActivation || ![window canBecomeKeyWindow] ||
++        !([title isEqualToString:@"登录 Steam"] || [title isEqualToString:@"Sign in to Steam"]))
++        return;
++
++    window.steamLoginSpaceRequested = YES;
++    behavior = [window collectionBehavior];
++    requested = (behavior & ~NSWindowCollectionBehaviorCanJoinAllSpaces) | NSWindowCollectionBehaviorMoveToActiveSpace;
++    [window setCollectionBehavior:requested];
++    [window makeFocused:YES];
++    fprintf(stderr, "cider-steam-space-request pid=%d hwnd=%p cg=%ld active-space=%d active=%d\n",
++            getpid(), (void *)window.hwnd, (long)[window windowNumber], [window isOnActiveSpace], [NSApp isActive]);
++    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
++        NSWindowCollectionBehavior current = [window collectionBehavior], owned = behavior ^ requested;
++        BOOL restored = (current & owned) == (requested & owned);
++        if (restored) [window setCollectionBehavior:(current & ~owned) | (behavior & owned)];
++        restored = ([window collectionBehavior] & owned) == (behavior & owned);
++        fprintf(stderr, "cider-steam-space-result pid=%d hwnd=%p cg=%ld active-space=%d active=%d restored=%d\n",
++                getpid(), (void *)window.hwnd, (long)[window windowNumber], [window isOnActiveSpace], [NSApp isActive], restored);
++    });
++}
++
+ void macdrv_order_cocoa_window(WineWindow *window, WineWindow *prev,
+-        WineWindow *next, bool activate)
++        WineWindow *next, bool activate, bool steam_login_space)
+ {
+     OnMainThreadAsync(^{
+         [window orderBelow:prev
+                    orAbove:next
+                   activate:activate];
++        if (steam_login_space) request_steam_login_active_space(window);
+         const char *observe = getenv("WINEMAC_OBSERVE_WINDOW_ORDER");
+         if (observe && !strcmp(observe, "1") && [window windowNumber] > 0)
+         {
