@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 《魔女的夜宴》场景采样入口已接通。它核验同一进程的出生时间、加载器身份与 Steam 安装清单，在第一次核验后采 CPU／内存，再从该进程选唯一在屏普通窗口，采样后复核进程身份。两次观测分开记录时钟，交付帧和采样点 RGB 变化各有间隔统计。场景和普通／快进模式由操作者声明。10 项控制通过，现场正式瓶未观察到可绑定的游戏进程，试用瓶仍缺 Steam 安装清单，均在采样前退出。游戏开场、实际交互、性能对照与 guest Present 均未验收。[采样入口预检](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/scene-measurement-preflight-v1.json)
+
 2026-11-14 帧采样器的低频和持续变化夹具均实测通过。原静态窗口在两个端点由 418×270 变成 420×272 点，缩放均为 2。后续使用无边框无阴影夹具，并在采样前连续核对五次窗口尺寸与缩放。两组通过结果的实际帧缓冲均为 840×480，完整帧内的内容区域和缩放保持。低频组保留基准和两次颜色变化，最后两次采样间隔 1,001.09 毫秒。持续变化组共 190 条含基准的记录，间隔中位数 33.27 毫秒。旧静态拒绝原样保留，两项夹具调整未分别归因。结果限于已交付图像的 256 个采样位置，《魔女的夜宴》实际帧间隔与 guest Present 仍待实测。[旧尺寸读数](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v4.json) · [通过回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v6.json)
 
 2026-11-14 早期 AppKit 夹具记录。第一轮 ScreenCaptureKit 给静态窗口交付了 337 个标记为完整的帧，完整帧数不能直接用于统计画面更新。修订版同时保留交付时钟，并比较连续帧内 256 个采样位置的 RGB 值，输出只含时间及元数据。动态窗在约 6.1 秒内有 462 个完整帧，含基准的像素采样变化序列共 184 条，间隔中位数 33.33 毫秒。静态窗本轮及仅静态的复测都因首尾窗口几何不同被拒绝，这两轮对照未通过。原始失败和动态样本分别留存。游戏画面和 guest Present 延迟均未测。[第一轮](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v1.json) · [动态样本](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v2.json) · [静态复测](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v3.json)
