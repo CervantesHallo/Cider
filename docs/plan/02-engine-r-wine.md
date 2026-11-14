@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 Win32 线程实测控制器已接到原有隔离 LatePark `msync` 瓶。它以完整 guest 路径、启动审计和 native PID 出生时间绑定采样对象，验证两个工作线程的宿主计数、实际 join 和等待式 CLI 的退出回执。历史退出及审计回执已复跑，独立审查后补上释放门前的时限和空间检查。失败清理保留停止、CLI 回收和进程清点结果，仍标记为未完全验证。实际预检在提交前因空间不足拒绝。该控制器首轮用于 LatePark，当前 Space 和 U 组正式性能仍须分别实测。[预检结果](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/wine-controller-preflight-v2.json)
+
 2026-11-14 已从 BASE 归档和 16 项独立差异文件在内存管道中流式组装 Space。生成的 434,207,944 字节压缩流完整读回，共 5,315 个 tar 条目。最终版本逐项核对元数据和载荷摘要，并验证 tar 的全零结束块、尾部填充和单一 CRC64 XZ 流。三轮压缩流摘要一致。写盘准入按 20 GiB 储备加当前估计峰值，空间不足时在创建归档前拒绝。Space 包尚待写盘和通过私有 GUI／XPC 安装，安装读回已准备了载荷、manifest 来源改写和宿主链接的检查。[流式验证](../research/evidence/r-v1-space-archive-stream-20261114.json)
 
 U 组 Wine 线程计量的离线校验器与私有目录握手已通过 21 项测试。校验器核对启动时间、PID、线程名、guest TID 与宿主内核 ID，计算两次外部采样的单调 CPU 增量。审查发现旧 `done` 文件可在发布 `go` 后移入并被误接纳。修正后要求 `done` 出生时间晚于 `go` 实际发布并留出时钟误差余量，同时拒绝目录祖先的符号链接。下一步仍需在同一自有 Wine 进程中验证实机映射及退出。[离线结果](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/binding-offline-evidence-v3.json)
