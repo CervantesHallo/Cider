@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 《魔女的夜宴》进程身份检查已接入 CPU／内存采样。前后核对 C: 映射、Steam 安装清单与 build `11913959`、瓶配置、游戏文件及 loader 身份，并要求 31 条同一进程样本，每相邻采样间隔至少 200 毫秒。10 项聚焦夹具通过。现场主瓶未观察到可绑定的游戏进程，试用瓶缺安装清单，两边均在采集前退出。此处仅就绪的是指定游戏进程的资源采样，帧时间和同场景性能验收仍待实测。[采样准入回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/bound-game-sampler-preflight-v1.json)
+
 2026-11-14 《魔女的夜宴》正式瓶和试用瓶的游戏可执行文件摘要、瓶前缀设备与 inode、引擎配置和 native loader 路径、同 inode 别名、摘要及 Mach-O UUID 已只读核对。游戏进程扫描按完整 guest 路径选择，拒绝可见的瓶号与前缀冲突，以及重复瓶号或 PID。10 项选择器夹具与独立复核通过。现场扫描未观察到匹配行，游戏实际启动后仍须将正向匹配与同一 native 出生时间和 loader 绑定，再采集完整实机样本。[身份预检](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/game-identity-preflight-v2.json)
 
 2026-11-14 Space 窗口驱动已在两个独立目录中分开重编 `cocoa_window.m` 和 `window.c`，各对象与冻结对象逐字节一致。复用并核对另外 30 个直接链接输入，统一调试对象相对路径和调试时间戳。两份 657,424 字节签名产物逐字节一致，SHA-256 为 `bb26b48006ef54fae430238dcf56cb88904caae0a55ffb963c124b047e26ea4a`，UUID、30 条 OSO 记录和严格签名校验均匹配。现装驱动的签名摘要为 `e19a72e1…63c7`。整包独立安装与完整源码重建仍待完成。[重编原始回执](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/reproducible-link-v1/result.json)
