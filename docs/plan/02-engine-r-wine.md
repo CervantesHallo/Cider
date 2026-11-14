@@ -1,5 +1,9 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 4,096 样本的 Cohort 诊断引擎已通过私有 App／XPC 独立安装。CLI 退出 0，5,220 项实际读回与暂存一致，宿主硬链接及相对符号链接匹配，私有 App 退出、XPC 注销。第一次在提交前因可用空间跌破安装门槛退出。最终安装收尾时可用 21,660,041,216 字节，随后读数降至 20,583,985,152 字节。无账号前缀准备在创建目录前拒绝，Wine 未启动。已安装候选保留，运行门槛仍为 21,609,054,208 字节。[安装回执](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/private-lab/install-once/result.json) · [安装后空间读数](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/post-install-space-v1.json)
+
+复算既有 Win32 调用边界日志，两模式各 4,096 样本。交接至少 50 微秒时，`msync` 的 123 个样本中 119 个、`server` 的 166 个样本中 156 个，其总时长至少一半落在发送方释放前标记到接收方等待前标记之间。至少 100 微秒时分别为 5／5 和 12／14。其余区间按等待调用重叠和外侧区间分列。这个结果只定位到接收方调用前的时间，尚不能区分运行时工作、阻塞或调度。后续仍以新候选同轮次的原生边界验证，再选择优化点。[原日志分段复核](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/baseline-partition-v1.json)
+
 2026-11-14 已将信号量槽位诊断接到原长尾夹具。保留 1,024 轮预热、32,768 轮测量及每八轮采样，绑定发送与接收 TID，新增四个原始 QPC 调用边界。私有模块按两个线程的轮次写入固定大小缓冲区，接收线程完成且夹具核对最终计数后才输出。解析器复算全部 4,096 个样本的 QPC 差值及其百分位，以同轮次关联共享槽位的唤醒、等待和许可获取。允许许可在未调用原生等待时取得，保留唤醒与等待的原始返回值。QPC 和宿主 uptime 分别统计。12 项解析控制通过。[模块构建](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/build-cohort.json)
 
 arm64 与 Rosetta x86-64 各按关、开、开、关顺序完成四次原生共享 ulock 对照，每次完成 33,792 轮。四份开启日志各有 4,096 个完整样本，均有 2,048 个样本包含等待记录。关闭日志均为空。两种架构的开关运行耗时波动，固定插桩开销尚无法分离。以上仅验证原生夹具和收集协议。独立 App 签名和 5,220 项暂存读回通过。最近运行预检实测空闲 21,336,948,736 字节，低于 21,609,054,208 字节运行门槛，也低于安装门槛。新候选尚未安装或执行 Wine。继续准备只清理可重建的旧构建产物，按实测空间准入，接着测量 Wine 长尾的各调用区间。[原生对照](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/native-cohort-terminal.json) · [运行预检](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/run-preflight-v2.json)
