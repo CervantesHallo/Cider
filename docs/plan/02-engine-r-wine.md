@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 为《魔女的夜宴》准备的帧采样器已编译，10 项时序夹具与无效范围拒绝通过。它只对身份匹配的单个在屏窗口读取 ScreenCaptureKit 完整帧的 Mach 显示时钟，区分采集区间和首末完整帧，并对区间内已经交付的异常停止回调拒绝出报告。采样起止分别核对窗口身份和几何；输出只有时序和元数据。实际窗口采集、游戏帧对照及 guest Present 延迟仍待实测。[时序夹具回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-offline-v2.json) · [Apple 帧时钟文档](https://developer.apple.com/documentation/screencapturekit/scstreamframeinfo/displaytime)
+
 2026-11-14 《魔女的夜宴》进程身份检查已接入 CPU／内存采样。前后核对 C: 映射、Steam 安装清单与 build `11913959`、瓶配置、游戏文件及 loader 身份，并要求 31 条同一进程样本，每相邻采样间隔至少 200 毫秒。10 项聚焦夹具通过。现场主瓶未观察到可绑定的游戏进程，试用瓶缺安装清单，两边均在采集前退出。此处仅就绪的是指定游戏进程的资源采样，帧时间和同场景性能验收仍待实测。[采样准入回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/bound-game-sampler-preflight-v1.json)
 
 2026-11-14 《魔女的夜宴》正式瓶和试用瓶的游戏可执行文件摘要、瓶前缀设备与 inode、引擎配置和 native loader 路径、同 inode 别名、摘要及 Mach-O UUID 已只读核对。游戏进程扫描按完整 guest 路径选择，拒绝可见的瓶号与前缀冲突，以及重复瓶号或 PID。10 项选择器夹具与独立复核通过。现场扫描未观察到匹配行，游戏实际启动后仍须将正向匹配与同一 native 出生时间和 loader 绑定，再采集完整实机样本。[身份预检](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/game-identity-preflight-v2.json)
