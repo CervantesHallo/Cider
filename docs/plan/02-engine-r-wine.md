@@ -1,6 +1,12 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
-2026-11-14 已将接收线程状态探针接入隔离 LatePark `msync` 夹具。原启动与回收控制器保留。新夹具在两个接收方发布标记后，以相同的宿主内核线程 ID 分别观察自旋和零计数信号量等待。两次观察符合预期才允许发布释放令牌，并核对发布后的时间上限。模拟中令牌发布超过上限会拒绝验收并转入清理，即使来宾已看到令牌。11 项控制通过，现场私有瓶空闲；19,887,099,904 字节低于 21,609,054,208 字节准入，启动在创建运行目录前拒绝。Wine 实机观测和长尾归因仍待执行。[Wine 预检](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-wait-state-preflight-v2.json)
+2026-11-14 已在隔离 LatePark `msync` 瓶实际运行 x64 零计数信号量夹具并通过独立终末复核。接收方和自旋对照各自的宿主内核线程 ID 保持稳定，两次释放前采样分别读到 WAITING 和 RUNNING。接收方两次样本相隔 2.222 毫秒，最后一次采样结束后，释放令牌在 1.384 至 2.964 毫秒内发布。夹具核对释放前计数为零、单个许可被消耗、两个线程均退出，CLI 退出 0。主方另行在实验室锁下取得两次空进程清点及两瓶 wineserver 锁空闲。采样只验证两个离散时点的宿主线程状态。实际等待对象、长尾归因和完整 M1 仍待测。[状态记录](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-binding-run-once/state-observations.json) · [终末读回](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-wait-state-parent-terminal-v1.json)
+
+随后同一夹具及采样器在隔离 LatePark `server` 瓶实测一次。两次分别读到同一接收线程 WAITING、同一自旋线程 RUNNING，接收方采样相隔 2.357 毫秒，令牌在末次采样结束后 1.071 至 2.780 毫秒内发布。来宾和 CLI 退出 0，两瓶锁及实验室终态再次核对为空闲。两模式都能取得此状态信号，单次观测不用于比较性能。[server 状态记录](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-binding-server-once/state-observations.json) · [终末读回](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-wait-state-server-parent-terminal-v1.json)
+
+已对照 F27 构建记录核对五份源码、复用对象及两份实际安装 native 二进制。按源码，非 alertable 单信号量走 in-process 分支时，空计数在共享值上调用 Darwin ulock 等待；释放提交计数后调用共享 ulock 唤醒。协调器自身也有阻塞锁入口，单凭 WAITING 无法判别具体阻塞位置。普通事件的 64 次短自旋与延迟登记只适用于自动和手动事件。下一次路径诊断拟记录同一共享槽位的等待、唤醒与许可消费，在退出后读回固定大小记录。此方案仍需核对实际系统调用和调度时序，再决定改动。[F27 构建记录](/Users/cervantes/Cider/out/waitall-late-park/build-result.json)
+
+2026-11-14 已将接收线程状态探针接入隔离 LatePark `msync` 夹具。原启动与回收控制器保留。新夹具在两个接收方发布标记后，以相同的宿主内核线程 ID 分别观察自旋和零计数信号量等待。两次观察符合预期才允许发布释放令牌，并核对发布后的时间上限。模拟中令牌发布超过上限会拒绝验收并转入清理，即使来宾已看到令牌。11 项控制通过，现场私有瓶空闲；19,887,099,904 字节低于 21,609,054,208 字节准入，当时在创建运行目录前拒绝启动。[Wine 预检](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-wait-state-preflight-v2.json)
 
 2026-11-14 原生 arm64 和 Rosetta x86-64 的正负夹具确认了接收线程状态的观测方法。宿主先以同一内核线程 ID 连续两次读到 WAITING，再对该线程和零计数 Mach 信号量定向唤醒；两种架构均成功，接收线程从限时等待返回并完成 join。只发布标记并自旋的对照未观察到 WAITING，定向唤醒返回 KERN_NOT_WAITING。此结果仅为自有原生夹具，不能外推到 Wine 的具体等待对象或连续阻塞时长。下一轮接入隔离 Wine 瓶时，需保留精确线程身份和采样窗口，标记与宿主状态观察分别统计。[原生正负夹具回执](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/native-wait-state-v1.json)
 
