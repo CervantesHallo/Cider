@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 Space 独立安装预检通过独立对抗式审查及修正复核。复用 154 已核对的私有 App 构建，实际安装将复制到新目录并使用单独的 `CIDER_HOME` 和 XPC 标签。实测原 App 的 39 项完整，旧、新 XPC 标签均未注册，并用真实历史 CLI 回执验证格式。新只读 EngineStore 探针用单独的合成清单验证默认选择拒绝和显式查找，覆盖非默认字段为真或缺失的失败情形。实际预检观测到 14,823,989,248 字节可用，低于安装峰值加储备的 26,765,575,224 字节，在创建新目录或提交安装前退出。归档仍待写盘，实际安装、5,313 个非清单载荷成员读回及 Wine 验收继续待办。[安装预检](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/space-install-preflight-v1.json) · [选择探针离线结果](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/space-default-probe-offline-v1.json)
+
 2026-11-14 Win32 线程实测控制器已接到原有隔离 LatePark `msync` 瓶。它以完整 guest 路径、启动审计和 native PID 出生时间绑定采样对象，验证两个工作线程的宿主计数、实际 join 和等待式 CLI 的退出回执。历史退出及审计回执已复跑，独立审查后补上释放门前的时限和空间检查。失败清理保留停止、CLI 回收和进程清点结果，仍标记为未完全验证。实际预检在提交前因空间不足拒绝。该控制器首轮用于 LatePark，当前 Space 和 U 组正式性能仍须分别实测。[预检结果](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/wine-controller-preflight-v2.json)
 
 2026-11-14 已从 BASE 归档和 16 项独立差异文件在内存管道中流式组装 Space。生成的 434,207,944 字节压缩流完整读回，共 5,315 个 tar 条目。最终版本逐项核对元数据和载荷摘要，并验证 tar 的全零结束块、尾部填充和单一 CRC64 XZ 流。三轮压缩流摘要一致。写盘准入按 20 GiB 储备加当前估计峰值，空间不足时在创建归档前拒绝。Space 包尚待写盘和通过私有 GUI／XPC 安装，安装读回已准备了载荷、manifest 来源改写和宿主链接的检查。[流式验证](../research/evidence/r-v1-space-archive-stream-20261114.json)
