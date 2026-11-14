@@ -1,5 +1,9 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 用已重编并核对摘要的 30 个窗口驱动对象，在两个新私有目录独立链接。两次均匹配此前重编后链接的 654,528 字节产物，完整签名文件的 SHA-256 同为 `7c37c0c0f79d086fe2a2d1610ba292b69d5e88959f6af56b45ddbc28fe2c277d`，严格签名校验通过。链接继续复用两份已冻结共享库，现装驱动和先前只重编两项的参考产物各自保留。整包源码重建、安装与运行仍待验收。[重复链接回执](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/winemac-rebuilt-reproducibility-v1/result.json)
+
+2026-11-14 查明当前 Wine 源码中 `GetThreadTimes` 经 wineserver 请求。macOS 分支缺少对应宿主线程计数实现，当前线程伪句柄会退回进程累计时间，普通句柄在此分支保持零值。`QueryThreadCycleTime` 返回未实现。后续同步归因继续用已验证的宿主线程 ID 与外部 CPU 采样覆盖工作阶段，逐轮可运行、实际运行与阻塞时间仍需独立调度证据。暂不往每个信号量样本加入这些 Windows API。
+
 2026-11-14 Space 的窗口驱动已从现有源码重编全部 30 个直接对象。30 个 SHA-256 均匹配冻结对象，合计 3,942,144 字节。再使用这些对象和原有的两份共享库重新链接并严格校验签名。相对先前规范化产物，33 个 Mach-O 节的内容或零填充布局记录一致，声明依赖以及导出树、链式修正、函数起点和代码段内数据表四块的摘要一致。完整签名文件和 UUID 仍不同，两份共享库与整包的完整源码重建、安装及 Wine 实测仍待完成。[直接对象重编](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/winemac-objects-from-source-v1/result.json) · [重新链接](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/winemac-all-objects-link-v1/result.json)
 
 2026-11-14 信号量长尾的宿主调度观测前置验证，对单个自有原生进程尝试 System Trace 的 3 秒记录，外层 12 秒超时。仅留下 RunIssues 数据库，导出报缺少模板；目标已回收，未启动 Wine。当前没有可用于长尾归因的调度记录，也未据此判断失败原因或修改同步路径。[能力探测](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/native-capability-v1/result.json)
