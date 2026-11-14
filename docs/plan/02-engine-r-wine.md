@@ -1,5 +1,9 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 在私有 F27 诊断引擎中实测 x64 零计数信号量。共享槽位 29 的接收线程在等待调用边界内两次被采到 WAITING，相隔 2.337 毫秒。释放令牌发布后，发送方看到计数 1，唤醒调用返回 0，接收方等待返回 0 并取得许可，最终计数恢复为 0。调用边界记录的唤醒耗时 2.458 微秒，等待返回到获取许可 2.375 微秒。来宾和 CLI 退出 0。原控制器把十六进制端口标识限定为十进制数字而退出 1。保留失败收据，另用准确的前缀 inode 复验相同原始日志和会话、启动审计、宿主采样及空闲终态。原运行未重放。[原始失败收据](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-payload-v1/private-lab/wine-payload-dispatch-v2/terminal.json) · [同会话复核](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-payload-v1/wine-payload-reanalysis-v1.json)
+
+本轮通过门控夹具验证了实际共享等待路径。等待区间包含人工放行延迟。两个状态样本、唤醒返回值和调用边界不提供内核的唤醒目标、持续阻塞或调度延迟。下一步将同槽位记录接到原 4,096 样本长尾夹具，给每个入选轮次绑定 QPC、等待入口、唤醒及许可获取。分别报告调用前、调用内及等待返回后的区间，先核对插桩开销及队列完整性，再决定单变量优化。原未插桩性能和完整 M1 门槛继续单独验收。
+
 2026-11-14 已完成 F27 私有信号量路径诊断模块的增量编译。探针限定带 nonce 的夹具进程和接收线程，为同一个共享槽位记录等待、唤醒和许可获取，两个工作线程退出后的零超时检查才输出记录。编译重用 24 个链接对象，原 F27 源、已测组件与引擎保持原样。首轮编译误取通用头文件，修正后绑定 F27 构建回执、对应头文件和复用对象。模块保持非默认。[模块构建回执](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-payload-v1/build-v3.json)
 
 arm64 和 Rosetta x86-64 的共享 ulock 正例分别在接收方处于 WAITING 时完成唤醒及单许可消费。早唤醒对照先得到 `ENOENT`，随后发布许可，接收方的等待仍返回 0 并消费许可。等待返回 0 无法单独证明阻塞。原生夹具先前失败保留，显式触页及提前返回检测加入后四次均通过，单项因果未分别验证。解析器同样拒绝缺行、错槽位与截断记录，按每个线程分别核对时序。该证据覆盖原生夹具，Wine 实际路径与宿主调度仍待对应运行。[四轮原始输出复核](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-payload-v1/native-validation-v5.json) · [Darwin ulock 实现](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/sys_ulock.c#L933-L989)
