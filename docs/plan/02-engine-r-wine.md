@@ -1,5 +1,9 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 Space 窗口驱动已在两个独立目录中分开重编 `cocoa_window.m` 和 `window.c`，各对象与冻结对象逐字节一致。复用并核对另外 30 个直接链接输入，统一调试对象相对路径和调试时间戳。两份 657,424 字节签名产物逐字节一致，SHA-256 为 `bb26b48006ef54fae430238dcf56cb88904caae0a55ffb963c124b047e26ea4a`，UUID、30 条 OSO 记录和严格签名校验均匹配。现装驱动的签名摘要为 `e19a72e1…63c7`。整包独立安装与完整源码重建仍待完成。[重编原始回执](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/reproducible-link-v1/result.json)
+
+2026-11-14 为《魔女的夜宴》准备的进程 CPU 和内存采样器已通过自有 arm64 与 Rosetta x86-64 夹具实测及独立复核。原生 arm64 采样保留原始刻度，并对 `proc_pid_rusage` 的 CPU 计数应用本机 Mach 时间基准。两个忙循环与目标进程 `getrusage` 差均小于 40 微秒，两项内存计数都读到约 16 MiB 增量。后续游戏运行还要用目标 guest 路径、瓶归属及 loader 摘要绑定采样对象，保留完整采样和正常退出回执。游戏场景、帧时间和总引擎资源未实测。游戏再核对仍为正式瓶 build `11913959`，试用瓶尚无 Steam 安装清单，客户端文件摘要不同。[夹具回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/usage-fixture-v2.json) · [Apple XNU 进程计数](https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/osfmk/kern/bsd_kern.c#L1094-L1122)
+
 2026-11-14 Space 独立安装预检通过独立对抗式审查及修正复核。复用 154 已核对的私有 App 构建，实际安装将复制到新目录并使用单独的 `CIDER_HOME` 和 XPC 标签。实测原 App 的 39 项完整，旧、新 XPC 标签均未注册，并用真实历史 CLI 回执验证格式。新只读 EngineStore 探针用单独的合成清单验证默认选择拒绝和显式查找，覆盖非默认字段为真或缺失的失败情形。实际预检观测到 14,823,989,248 字节可用，低于安装峰值加储备的 26,765,575,224 字节，在创建新目录或提交安装前退出。归档仍待写盘，实际安装、5,313 个非清单载荷成员读回及 Wine 验收继续待办。[安装预检](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/space-install-preflight-v1.json) · [选择探针离线结果](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/space-default-probe-offline-v1.json)
 
 2026-11-14 Win32 线程实测控制器已接到原有隔离 LatePark `msync` 瓶。它以完整 guest 路径、启动审计和 native PID 出生时间绑定采样对象，验证两个工作线程的宿主计数、实际 join 和等待式 CLI 的退出回执。历史退出及审计回执已复跑，独立审查后补上释放门前的时限和空间检查。失败清理保留停止、CLI 回收和进程清点结果，仍标记为未完全验证。实际预检在提交前因空间不足拒绝。该控制器首轮用于 LatePark，当前 Space 和 U 组正式性能仍须分别实测。[预检结果](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/wine-controller-preflight-v2.json)
