@@ -1,5 +1,11 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 用户决定优先全面验收并深度优化 Engine R v1，米哈游系列无限期搁置。下文 HYP 与 HY1–HY5 相关记录供历史查证。当前先在隔离 Wine 瓶取得 Win32 工作线程身份与 CPU 的正向映射，跑同步对象尾延迟对照，再查完整 M1 的归因缺口。优化按单变量比较，以正确性回归、既有门槛及稳定性样本验收。包的重建／安装读回、图形与媒体、Steam 冷启动和《魔女的夜宴》同场景性能继续逐项取证。采用新引擎前仍须完成通用门槛与回退验证。[执行顺序](13-roadmap.md)
+
+2026-11-14 首次在隔离 LatePark `msync` 瓶实测 Win32 线程映射。两次宿主采样的线程身份一致，忙线程和休眠线程的 CPU 增量为 210.309 和 0.084 毫秒，夹具报告两个线程均已回收，CLI 报告退出 0。原控制器未处理日志开头两行 `msync` 启动信息而退出 1。保留原失败回执；对现有日志、审计与样本单独重析，随后在实验室锁下核对两次空清点和两个瓶的空闲 wineserver 锁。此项验证采样对象映射，U 组归因仍待测。[线程数据重析](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/wine-thread-live-reanalysis-v1.json) · [终态读回](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/latepark-terminal-readback-v1.json)
+
+2026-11-14 在原 LatePark 同引擎隔离瓶做了首对 x64 信号量交接，顺序为 `server` 后 `msync`。各自 4,096 个样本，进程均退出 0，工作线程退出和最终对象状态通过。`server`／`msync` 的 p50 为 11.1／5.5 微秒，p99 为 88.8／79.2 微秒，p99.9 为 134.6／87.3 微秒，最大值为 343.0／963.8 微秒。`msync` 有两个样本超过 500 微秒。保留这两个序号与原始日志，先用带路径归因的诊断区分调度等待与引擎热路径，再选下一次单变量改动。这一对仍是诊断基线，完整 M1 与采用门槛保持。[server 回执](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/pair-semaphore/server.json) · [msync 回执](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/pair-semaphore/msync.json)
+
 2026-11-14 《魔女的夜宴》场景采样入口已接通。它核验同一进程的出生时间、加载器身份与 Steam 安装清单，在第一次核验后采 CPU／内存，再从该进程选唯一在屏普通窗口，采样后复核进程身份。两次观测分开记录时钟，交付帧和采样点 RGB 变化各有间隔统计。场景和普通／快进模式由操作者声明。10 项控制通过，现场正式瓶未观察到可绑定的游戏进程，试用瓶仍缺 Steam 安装清单，均在采样前退出。游戏开场、实际交互、性能对照与 guest Present 均未验收。[采样入口预检](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/scene-measurement-preflight-v1.json)
 
 2026-11-14 帧采样器的低频和持续变化夹具均实测通过。原静态窗口在两个端点由 418×270 变成 420×272 点，缩放均为 2。后续使用无边框无阴影夹具，并在采样前连续核对五次窗口尺寸与缩放。两组通过结果的实际帧缓冲均为 840×480，完整帧内的内容区域和缩放保持。低频组保留基准和两次颜色变化，最后两次采样间隔 1,001.09 毫秒。持续变化组共 190 条含基准的记录，间隔中位数 33.27 毫秒。旧静态拒绝原样保留，两项夹具调整未分别归因。结果限于已交付图像的 256 个采样位置，《魔女的夜宴》实际帧间隔与 guest Present 仍待实测。[旧尺寸读数](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v4.json) · [通过回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v6.json)
