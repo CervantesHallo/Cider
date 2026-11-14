@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 已将接收线程状态探针接入隔离 LatePark `msync` 夹具。原启动与回收控制器保留。新夹具在两个接收方发布标记后，以相同的宿主内核线程 ID 分别观察自旋和零计数信号量等待。两次观察符合预期才允许发布释放令牌，并核对发布后的时间上限。模拟中令牌发布超过上限会拒绝验收并转入清理，即使来宾已看到令牌。11 项控制通过，现场私有瓶空闲；19,887,099,904 字节低于 21,609,054,208 字节准入，启动在创建运行目录前拒绝。Wine 实机观测和长尾归因仍待执行。[Wine 预检](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-wait-state-preflight-v2.json)
+
 2026-11-14 原生 arm64 和 Rosetta x86-64 的正负夹具确认了接收线程状态的观测方法。宿主先以同一内核线程 ID 连续两次读到 WAITING，再对该线程和零计数 Mach 信号量定向唤醒；两种架构均成功，接收线程从限时等待返回并完成 join。只发布标记并自旋的对照未观察到 WAITING，定向唤醒返回 KERN_NOT_WAITING。此结果仅为自有原生夹具，不能外推到 Wine 的具体等待对象或连续阻塞时长。下一轮接入隔离 Wine 瓶时，需保留精确线程身份和采样窗口，标记与宿主状态观察分别统计。[原生正负夹具回执](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/native-wait-state-v1.json)
 
 2026-11-14 按等待前与释放前 QPC 标记的先后重析原分段诊断，各模式仍为 4,096 个样本。等待前标记较晚时，server 有 2,516 个样本，其中 13 个交接至少 100 微秒；其余 1,580 个中有 1 个。msync 对应为 1,608 个中 5 个、2,488 个中 0 个。此分组只反映调用前标记。下一组诊断增加接收端已到达阻塞等待的正向宿主观察，单列其观察开销与结果，再判断是否需要改引擎路径。现有事件等待提示的适用范围保留为自动及手动事件。[标记顺序重析](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/thread-counter-cost-v1/marker-order-v1.json)
