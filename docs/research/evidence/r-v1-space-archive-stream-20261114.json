@@ -1,0 +1,18 @@
+{
+  "schema": "cider.r-v1-space-archive-stream-index/v1",
+  "candidate": "cider-r-v1-steam-space-20261113-v1-x86_64",
+  "streamBytes": 434207944,
+  "streamSHA256": "18c5c663cf49b43157fcd0e4491181a0882fb55fc9a41cae28168d2279383cab",
+  "verifiedTarEntriesIncludingRoot": 5315,
+  "baseMembersReused": 5298,
+  "retainedMembersOverlaid": 16,
+  "installedHostMembersExcluded": 12,
+  "singleCRC64XZStreamAndTarEndVerified": true,
+  "archiveWritten": false,
+  "installedThroughGUIXPC": false,
+  "fullSourceClosureVerified": false,
+  "rawReceipt": {
+    "path": "out/r-v1-space-provenance-20261114/space-stream-evidence-v1.json",
+    "sha256": "28c40fa38a4c60d9e92a5cad82408186c347120d48bf9f8d6815764fac1ea4d0"
+  }
+}

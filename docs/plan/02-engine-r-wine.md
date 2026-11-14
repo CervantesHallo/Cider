@@ -1,5 +1,9 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 已从 BASE 归档和 16 项独立差异文件在内存管道中流式组装 Space。生成的 434,207,944 字节压缩流完整读回，共 5,315 个 tar 条目。最终版本逐项核对元数据和载荷摘要，并验证 tar 的全零结束块、尾部填充和单一 CRC64 XZ 流。三轮压缩流摘要一致。写盘准入按 20 GiB 储备加当前估计峰值，空间不足时在创建归档前拒绝。Space 包尚待写盘和通过私有 GUI／XPC 安装，安装读回已准备了载荷、manifest 来源改写和宿主链接的检查。[流式验证](../research/evidence/r-v1-space-archive-stream-20261114.json)
+
+U 组 Wine 线程计量的离线校验器与私有目录握手已通过 21 项测试。校验器核对启动时间、PID、线程名、guest TID 与宿主内核 ID，计算两次外部采样的单调 CPU 增量。审查发现旧 `done` 文件可在发布 `go` 后移入并被误接纳。修正后要求 `done` 出生时间晚于 `go` 实际发布并留出时钟误差余量，同时拒绝目录祖先的符号链接。下一步仍需在同一自有 Wine 进程中验证实机映射及退出。[离线结果](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/binding-offline-evidence-v3.json)
+
 2026-11-14 从 BASE 归档流式核对 5,309 项，并逐项核对当前 Space 安装树的 5,326 项。安装树有 5,298 项与 BASE 完全一致，16 项需从保留文件补入，12 项属于安装后生成的宿主状态。16 项均找到与当前树不同 inode 的来源，逐项核对文件大小、模式和摘要。该输入清单覆盖未来二进制组装，Space 归档、独立安装及完整源码重建仍待执行。[成员清单](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/package-delta-v2.json) · [差异来源](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/space-retained-byte-sources-v1.json)
 
 2026-11-14 U 组线程计量前置实验在 arm64 和 Rosetta x86-64 实际运行。自有子进程分别创建忙线程和休眠线程，父进程用唯一名称和内核线程 ID 在工作前后找到同一线程，并核对 pthread 和 Mach ID。两种架构均能区分两种线程的 CPU 时间，旧线程句柄误用对照均被拒绝。Win32 命名夹具与宿主采样器已编译。采样器在自有原生进程上两次读到相同的线程 ID，并拒绝错误出生时间、路径和名称。Wine 宿主映射、正式采样和 U 组 ±3% 归因仍待实测。[计量证据](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/binding-evidence-v1.json)
