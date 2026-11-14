@@ -1,6 +1,8 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
-2026-11-14 为《魔女的夜宴》准备的帧采样器已编译，10 项时序夹具与无效范围拒绝通过。它只对身份匹配的单个在屏窗口读取 ScreenCaptureKit 完整帧的 Mach 显示时钟，区分采集区间和首末完整帧，并对区间内已经交付的异常停止回调拒绝出报告。采样起止分别核对窗口身份和几何；输出只有时序和元数据。实际窗口采集、游戏帧对照及 guest Present 延迟仍待实测。[时序夹具回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-offline-v2.json) · [Apple 帧时钟文档](https://developer.apple.com/documentation/screencapturekit/scstreamframeinfo/displaytime)
+2026-11-14 已在自有 AppKit 窗口验证帧采样器的实际输入。第一轮 ScreenCaptureKit 给静态窗口交付了 337 个标记为完整的帧，完整帧数不能直接用于统计画面更新。修订版同时保留交付时钟，并比较连续帧内 256 个采样位置的 RGB 值，输出只含时间及元数据。动态窗在约 6.1 秒内有 462 个完整帧，含基准的像素采样变化序列共 184 条，间隔中位数 33.33 毫秒。静态窗本轮及仅静态的复测都因首尾窗口几何不同被拒绝，最终对照仍未通过。原始失败和动态样本分别留存，下一步记录首尾坐标与尺寸来定位几何变化。游戏画面和 guest Present 延迟均未测。[第一轮](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v1.json) · [动态样本](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v2.json) · [静态复测](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-native-v3.json)
+
+2026-11-14 为《魔女的夜宴》准备的帧采样器已编译，10 项时序夹具与无效范围拒绝通过。它只对身份匹配的单个在屏窗口读取 ScreenCaptureKit 完整帧的 Mach 显示时钟，区分采集区间和首末完整帧，并对区间内已经交付的异常停止回调拒绝出报告。采样起止分别核对窗口身份和几何；输出只有时序和元数据。实际游戏窗口采集、游戏帧对照及 guest Present 延迟仍待实测。[时序夹具回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/window-cadence-offline-v2.json) · [Apple 帧时钟文档](https://developer.apple.com/documentation/screencapturekit/scstreamframeinfo/displaytime)
 
 2026-11-14 《魔女的夜宴》进程身份检查已接入 CPU／内存采样。前后核对 C: 映射、Steam 安装清单与 build `11913959`、瓶配置、游戏文件及 loader 身份，并要求 31 条同一进程样本，每相邻采样间隔至少 200 毫秒。10 项聚焦夹具通过。现场主瓶未观察到可绑定的游戏进程，试用瓶缺安装清单，两边均在采集前退出。此处仅就绪的是指定游戏进程的资源采样，帧时间和同场景性能验收仍待实测。[采样准入回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/bound-game-sampler-preflight-v1.json)
 
