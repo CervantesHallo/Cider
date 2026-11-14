@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 《魔女的夜宴》正式瓶和试用瓶的游戏可执行文件摘要、瓶前缀设备与 inode、引擎配置和 native loader 路径、同 inode 别名、摘要及 Mach-O UUID 已只读核对。游戏进程扫描按完整 guest 路径选择，拒绝可见的瓶号与前缀冲突，以及重复瓶号或 PID。10 项选择器夹具与独立复核通过。现场扫描未观察到匹配行，游戏实际启动后仍须将正向匹配与同一 native 出生时间和 loader 绑定，再采集完整实机样本。[身份预检](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/game-identity-preflight-v2.json)
+
 2026-11-14 Space 窗口驱动已在两个独立目录中分开重编 `cocoa_window.m` 和 `window.c`，各对象与冻结对象逐字节一致。复用并核对另外 30 个直接链接输入，统一调试对象相对路径和调试时间戳。两份 657,424 字节签名产物逐字节一致，SHA-256 为 `bb26b48006ef54fae430238dcf56cb88904caae0a55ffb963c124b047e26ea4a`，UUID、30 条 OSO 记录和严格签名校验均匹配。现装驱动的签名摘要为 `e19a72e1…63c7`。整包独立安装与完整源码重建仍待完成。[重编原始回执](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/reproducible-link-v1/result.json)
 
 2026-11-14 为《魔女的夜宴》准备的进程 CPU 和内存采样器已通过自有 arm64 与 Rosetta x86-64 夹具实测及独立复核。原生 arm64 采样保留原始刻度，并对 `proc_pid_rusage` 的 CPU 计数应用本机 Mach 时间基准。两个忙循环与目标进程 `getrusage` 差均小于 40 微秒，两项内存计数都读到约 16 MiB 增量。后续游戏运行还要用目标 guest 路径、瓶归属及 loader 摘要绑定采样对象，保留完整采样和正常退出回执。游戏场景、帧时间和总引擎资源未实测。游戏再核对仍为正式瓶 build `11913959`，试用瓶尚无 Steam 安装清单，客户端文件摘要不同。[夹具回执](/Users/cervantes/Cider/out/r-v1-game-performance-20261114/usage-fixture-v2.json) · [Apple XNU 进程计数](https://github.com/apple-oss-distributions/xnu/blob/xnu-12377.121.6/osfmk/kern/bsd_kern.c#L1094-L1122)
