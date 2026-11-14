@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 在同一对 LatePark 隔离瓶运行带 Win32 调用边界的 x64 信号量诊断夹具。两边各 4,096 个有效样本，CLI 与 guest 均退出 0。额外 QPC 调用会影响时序，本轮另存，与原基线分开。server 最大样本为第 6,088 个测量轮，交接 1,072.6 微秒，释放调用 10.6 微秒、等待调用 11.2 微秒，接收端的等待前标记比发送端的释放前标记晚 1,060.6 微秒。msync 最大样本为第 15,856 轮，交接 138.1 微秒，释放调用 2.8 微秒、等待调用 1.8 微秒，两个调用前标记相差 135.3 微秒，次序相同。之前未插桩的 msync 两个超过 500 微秒的长尾本轮未再出现。这轮最大样本的延迟主要出现在接收端记录等待前标记之前，仍需关联宿主线程的可运行与实际运行记录来确认延迟来源。先做这个关联，再决定是否改释放或等待路径。[server 诊断](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-path-v1/actual-pair-v1/server.json) · [msync 诊断](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-path-v1/actual-pair-v1/msync.json) · [双空终态](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-path-v1/actual-pair-v1-terminal.json)
+
 2026-11-14 用户决定优先全面验收并深度优化 Engine R v1，米哈游系列无限期搁置。下文 HYP 与 HY1–HY5 相关记录供历史查证。当前先在隔离 Wine 瓶取得 Win32 工作线程身份与 CPU 的正向映射，跑同步对象尾延迟对照，再查完整 M1 的归因缺口。优化按单变量比较，以正确性回归、既有门槛及稳定性样本验收。包的重建／安装读回、图形与媒体、Steam 冷启动和《魔女的夜宴》同场景性能继续逐项取证。采用新引擎前仍须完成通用门槛与回退验证。[执行顺序](13-roadmap.md)
 
 2026-11-14 首次在隔离 LatePark `msync` 瓶实测 Win32 线程映射。两次宿主采样的线程身份一致，忙线程和休眠线程的 CPU 增量为 210.309 和 0.084 毫秒，夹具报告两个线程均已回收，CLI 报告退出 0。原控制器未处理日志开头两行 `msync` 启动信息而退出 1。保留原失败回执；对现有日志、审计与样本单独重析，随后在实验室锁下核对两次空清点和两个瓶的空闲 wineserver 锁。此项验证采样对象映射，U 组归因仍待测。[线程数据重析](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/wine-thread-live-reanalysis-v1.json) · [终态读回](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/latepark-terminal-readback-v1.json)
