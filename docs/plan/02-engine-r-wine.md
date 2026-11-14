@@ -1,5 +1,9 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 Ready-stage 候选已在独立 App／XPC 安装并完成一次 Wine 实测。4,096 轮中 4,095 轮的原生阶段标记确定落在来宾 `SetEvent(ready)` 内，另 1 轮在时钟误差范围内相容，越界为零。4,095 轮走快速路径，1 轮走普通路径。CLI 与私有进程回收通过，wineserver 锁空闲、XPC 已注销。[运行终态](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/ready-stages/private-lab/wine-cohort-once/terminal.json)
+
+136 个至少 50 微秒的交接中，有 130 个的 `sched_yield` 区间与释放前至接收方等待前的区间重叠，且重叠下界达到总交接时长的一半。该批次里协调器进入最高 0.125 微秒、提交最高 6.583 微秒、首次通知最高 6.042 微秒，三者区间有嵌套。最长交接 1,017.6 微秒，原生信号量等待调用区间 1,010.5 微秒，ready 的 yield 区间仅 1.542 微秒。接下来对同一诊断二进制只切换已绑定 ready 事件的 yield 提示，成对比较，并保留单独的信号量长尾。当前证据是调用墙钟区间，未建立调度原因或可采用性能收益。[拆测结果](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/ready-stages/private-lab/wine-cohort-once/analysis.json) · [区间重叠](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/ready-stages/yield-overlap-v1.json)
+
 2026-11-14 已在第二个无账号前缀完成一次接收方 ready 边界诊断，沿用同一已装引擎，只在采样轮的 `SetEvent(ready)` 前后加两次 QPC。4,096 个样本及原生记录齐全。交接至少 50 微秒的 116 项中，111 项有至少一半总时长与 ready 调用区间重叠。调用返回后的间隔在这 116 项中位数为 0.5 微秒，最大 10.1 微秒。最慢一轮交接 952.2 微秒，释放前至等待前的正向区间中，946.7 微秒在 ready 调用内，0.5 微秒在返回后。原生等待未发生。CLI 退出 0，新旧隔离前缀均空闲，私有 GUI 退出、XPC 注销，前一轮审计前缀字节匹配。[结果](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/private-lab/wine-ready-boundary-once/analysis.json) · [终态](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-cohort-v1/private-lab/wine-ready-boundary-once/terminal.json)
 
 两次额外 QPC 有观察开销，本轮长尾分布独立保存。冻结源码在 auto-reset event 从 0 置 1 后，快速路径在协调器事务结束后调用 `ready_event_yield`，普通路径相同阶段调用 `sched_yield`。接下来只取证该 ready 事件的协调器进入、提交／唤醒及 yield 前后，再判断是否值得比较取消该提示或其他单变量。调用区间是墙钟耗时，内部阻塞和调度仍无直接证据。原性能门槛继续保留。[快速路径](/Users/cervantes/Cider/out/waitall-late-park/msync.c:1261) · [普通路径](/Users/cervantes/Cider/out/waitall-late-park/msync.c:1098)
