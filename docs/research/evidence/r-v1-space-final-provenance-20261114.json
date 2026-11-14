@@ -1,0 +1,304 @@
+{
+  "schema": "cider.r-v1-space-final-provenance/v1",
+  "engineID": "cider-r-v1-steam-space-20261113-v1-x86_64",
+  "historicalInstalledManifest": {
+    "path": "out/waitall-mac-clean-20261102/private-home/AppSupport/Engines/cider-r-v1-steam-space-20261113-v1-x86_64/manifest.json",
+    "sha256": "d0bf4c787eda2e368bda942a5b74539dbcf41ae660af2529a40e2c9b517b020d"
+  },
+  "historicalInstalledProvenance": {
+    "path": "out/waitall-mac-clean-20261102/private-home/AppSupport/Engines/cider-r-v1-steam-space-20261113-v1-x86_64/provenance/steam-login-active-space-v1.json",
+    "sha256": "50c2eca161335909ceeed295a02df1fa16e23a11a5221c2957f3d700c008820d"
+  },
+  "historicalDriverSHA256": "a3af02147d6292814138497d494b5ce5d4c3c5a9c385da675313ec3417528b80",
+  "historicalSignedDriver": {
+    "path": "out/steam-bugs-20261113/steam-login-spaces-v1/winemac.so",
+    "sha256": "a3af02147d6292814138497d494b5ce5d4c3c5a9c385da675313ec3417528b80"
+  },
+  "currentSignedDriver": {
+    "path": "out/waitall-mac-clean-20261102/private-home/AppSupport/Engines/cider-r-v1-steam-space-20261113-v1-x86_64/engine/lib/wine/x86_64-unix/winemac.so",
+    "sha256": "e19a72e1eca8a552122f124ad90a75ec805f8bf8fefd9cd7cad19e3fd22063c7"
+  },
+  "rollbackSignedDriver": {
+    "path": "out/steam-bugs-20261113/steam-login-spaces-v1/final/winemac.so",
+    "sha256": "0961d895012562e5304391de5369f1907d4eeee08f06fae9fe1ad6796b68947c"
+  },
+  "publishIntent": {
+    "path": "out/steam-bugs-20261113/steam-login-spaces-v1/final/publish-intent.json",
+    "sha256": "1f9464a3559468c338909a287dbbfe9bf82bb1af551825cdfeb39aeca9d975f9"
+  },
+  "publishResult": {
+    "path": "out/steam-bugs-20261113/steam-login-spaces-v1/final/publish-result.json",
+    "sha256": "14d4ea6a917c701bf333620ef10f88b6795b3166fdcadf804570a50dc4c24beb"
+  },
+  "sourcePatch": {
+    "path": "out/steam-bugs-20261113/steam-login-spaces-v1/final/steam-login-spaces.patch",
+    "sha256": "cfb25963035e9a839034ed735eaf0493efe88826c77f1db3c12fb71e830f40af"
+  },
+  "sourcePostimages": {
+    "cocoa_window.m": {
+      "old": {
+        "path": "out/steam-bugs-20261113/root-dispatch-source-v1/steam-space-source-v1/cocoa_window.m",
+        "sha256": "c228f463e268c8dbdf9e7290bf968493a35ca5735edde04475e3b2772959186b"
+      },
+      "new": {
+        "path": "out/steam-bugs-20261113/steam-login-spaces-v1/cocoa_window.m",
+        "sha256": "9403df668d9da3ca0514f1e70d782f46564ed68efadc89a306f1f8def25e41eb"
+      }
+    },
+    "window.c": {
+      "old": {
+        "path": "out/steam-bugs-20261113/root-dispatch-source-v1/steam-space-source-v1/window.c",
+        "sha256": "235c30af0868042b9d5264981af354447a8ea33ded206ab501b93f35d97c05c3"
+      },
+      "new": {
+        "path": "out/steam-bugs-20261113/steam-login-spaces-v1/final/window.c",
+        "sha256": "271a82d61bd6d4511645ed7cbf97701d1d5f18ca3ea40a02118cedd874f65f08"
+      }
+    }
+  },
+  "patchReplayedZeroFuzz": true,
+  "compileAndLinkRecords": [
+    {
+      "path": "out/steam-bugs-20261113/steam-login-spaces-v1/commands.json",
+      "sha256": "62cdd5ea02c288f99a5ed0c9260837ee620f6965ac12a7d4b056a33d82423f61"
+    },
+    {
+      "path": "out/steam-bugs-20261113/steam-login-spaces-v1/final/commands.json",
+      "sha256": "3ac88fddedab1bbc961ff2d036ec908049343c9d1e1f4575e33b8bb5890ed260"
+    }
+  ],
+  "directLinkInputs": [
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/clipboard.o",
+      "sha256": "6d77e4dfe595c5d345f7a2e4675036e2ca92506e05257269ddfba9ac9c70ce5d"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/cocoa_app.o",
+      "sha256": "ca9e92d6a791d299c775fd3834a332441e7d0ecaa9a47d495580ae0a5cdf5e15"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/cocoa_clipboard.o",
+      "sha256": "ccc66b3f2d9a7a79ad7b1aa9d425eea6bfe1a4df7f17a5cd77618e4c13f9f747"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/cocoa_cursorclipping.o",
+      "sha256": "57f7dbe132bceef6c8c8a8ccaa5e9e001b5d25b602b9d63b307c5277e3981d3b"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/cocoa_display.o",
+      "sha256": "48d51221541b35ccba0c12e2a76f83ca25e79c5f3000dba4a6dc15d51af98c3b"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/cocoa_event.o",
+      "sha256": "4fe8b538909b798594abbc6943d82cf6408f18bacbc7e024d7f6d35fc11be22c"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/cocoa_main.o",
+      "sha256": "00c1b82b6e8a095eee6f8bfc91f6efbb59a8c7a28d7107ab8f311612d2e7aab9"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/cocoa_opengl.o",
+      "sha256": "8fa4c0523dd841c187786a523a4e96a27a86c263ed126f56a44830acb260eff3"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/cocoa_status_item.o",
+      "sha256": "6e869f8e1d7deb3d3532d39ac516d3430899d3e277c3701cec4ffb2c745aa6da"
+    },
+    {
+      "path": "out/steam-bugs-20261113/steam-login-spaces-v1/cocoa_window.o",
+      "sha256": "d075efa4fe15dd1ecef758df8b6ed6f7e84f09e3f630ed1a14351dc2ca7de0f1"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/display.o",
+      "sha256": "4340d6b00cec6b23be03a18cc68d81e1a0f66bbf9317d1f04d00326861229f11"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/event.o",
+      "sha256": "f5c87d08770d6a9d6a1fe466753de6b5e3e7cac3656078e909cbb2ee25f646e8"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/gdi.o",
+      "sha256": "9ae83d927e0e192dfba101825cb860d90b3ad2af54c3832d5172c0c56f704996"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/image.o",
+      "sha256": "977045ba922ba395bf66fc10bd7f4a324e35f7d0ac84b6d492ea49cd97fcb33c"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/keyboard.o",
+      "sha256": "e18b580fd89a120263331646ec04917dcea8575f4cad875a8f73bab4867f0537"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/legacy_surface.o",
+      "sha256": "82b8196ee7f95c075af7eb5b926f31047da5fbaa6f576ff6a262f00993be7354"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/legacy_table.o",
+      "sha256": "da81460af8fce8682745e810bc1226006fdf2ecdd2c2c378c8d193c37eafb827"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/legacy_objects.o",
+      "sha256": "cf4636ea77fc43b964b78cd878a1e5f83661f8202e9dd5bab9e7eb5dccd18f4d"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/legacy_registry_unix.o",
+      "sha256": "db5524aa9d52dd0b08fe5bde3406bebc70d7a1ddfc19030ad6ee4887117fc5b1"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/macdrv_main.o",
+      "sha256": "78eb3b12d6556d39ce1773fb5b5c32ac5ff249215d6f22a680aeb460fec3705a"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/mouse.o",
+      "sha256": "a1ccbbde69f74e70ae7e7cee7ebd3de7faa66b493b689e2a2b47d9a6013797fb"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/opengl.o",
+      "sha256": "0628e99ce6d2871d1ab3f6fa81d7f5a398a22fdcb316a03ae5f9579782ba42b6"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/remote_geometry.o",
+      "sha256": "84622430ab612b54055ad9591ba1052e79446f705c2a00864832f2c7b9676af0"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/remote_coordinator.o",
+      "sha256": "28211ef596b3c2f66e17547390a95dce037a81359313a5e64522b9822042748a"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/remote_client.o",
+      "sha256": "7c015cd9dbac4f056e8a20c09922e3375f50234352bccd049c0b1172a4c50b3c"
+    },
+    {
+      "path": "out/engine-r-v1-clean-build-20261102-v2/build/dlls/winemac.drv/status_cell.o",
+      "sha256": "b92b13da96d014de549c7ff424b5beda4e78676f9e2c58e9ce05ef57fc52a14f"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/surface.o",
+      "sha256": "0ef3494c71604728f948f3009a39d5a7b332cd2b18d22e7d6c2dd01e2884e09b"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/systray.o",
+      "sha256": "f2d477be093bfcd30589c20e6283ea337fa123bd9429273f76001c5ba5c1d5e0"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/winemac.drv/vulkan.o",
+      "sha256": "b15f6003acbfe504560e0546d757a24b5d8accf679c12dce3602047bb8f0c559"
+    },
+    {
+      "path": "out/steam-bugs-20261113/steam-login-spaces-v1/final/window.o",
+      "sha256": "4968703466199d9462b85c686434efd086f136949201596d74991ca018d845cf"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/ntdll/ntdll.so",
+      "sha256": "e34c262e67cfd216f4d5c5c5af98cb04537e016c76e3d8a761a7f8cd93f0a680"
+    },
+    {
+      "path": "out/steam-bugs-20261113/root-dispatch-source-v1/matched-native-build-v3/dlls/win32u/win32u.so",
+      "sha256": "f6fee97446ebd19eaacfd52bb97bd0da7e00fa09cf8047b5b9f0714b4d0ae75b"
+    }
+  ],
+  "currentComponentSHA256": {
+    "engine/bin/wineserver": "e30ff2bb05af2d8c523e015095dadc140636efcb274f09ce5288a9880f33e50f",
+    "engine/lib/wine/i386-windows/d3d11.dll": "01aa7c236be223517e002f41545b47e14f1418c3194f0de641ebc153214fa115",
+    "engine/lib/wine/i386-windows/ntoskrnl.exe": "d0bb1a8c39d99fc2d1f5823e31b4c99c03fee1474b7d09f5352e68bde47d22c9",
+    "engine/lib/wine/x86_64-unix/nsiproxy.so": "01f83e3f0d8ce532d9722b8b664464c595c2f0a20513a8b5d57750b5dc11d8b0",
+    "engine/lib/wine/x86_64-unix/ntdll.so": "27efd0accc5192de0e98b5296fb93413688de2508cfd7e85905fbf08e0190c4b",
+    "engine/lib/wine/x86_64-unix/win32u.so": "0a0352e4418a4e406940fbca3ed32e9e19b0b838e5901004fcff60924bbc03be",
+    "engine/lib/wine/x86_64-unix/winemac.so": "e19a72e1eca8a552122f124ad90a75ec805f8bf8fefd9cd7cad19e3fd22063c7",
+    "engine/lib/wine/x86_64-windows/d3d11.dll": "de4d0312ae1868b1d16f436132c3617fccfb695389ab56211418b92c50d13bd6",
+    "engine/lib/wine/x86_64-windows/ntoskrnl.exe": "4564c0217b2175ff1dfea1759867b155cb01af5deeeaf88a6cd77f2e69f59422"
+  },
+  "signedDriverVerified": true,
+  "relinked": true,
+  "fullCandidateRebuildVerified": false,
+  "liveRuntimeChanged": false,
+  "relinkResult": {
+    "exitCode": 0,
+    "output": {
+      "path": "out/r-v1-space-provenance-20261114/relinked-winemac.so",
+      "sha256": "cef85cb10963618d89360e001f006b936e475277eb02298cffb100a9defc6413"
+    },
+    "comparisonCopyAfterRemovingSignature": {
+      "path": "out/r-v1-space-provenance-20261114/installed-copy-unsigned.so",
+      "sha256": "b8144e5758fe5ff170ffcb55a83170cf456157c76e5f69572344a18d84743730"
+    },
+    "signedInputUnchanged": true,
+    "unsignedExactByteMatch": false,
+    "differentBytes": 1,
+    "differenceField": "LC_SEGMENT_64 __LINKEDIT vmsize",
+    "installedCopyVmsize": 245760,
+    "relinkedVmsize": 208896,
+    "stdout": {
+      "path": "out/r-v1-space-provenance-20261114/relink.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "path": "out/r-v1-space-provenance-20261114/relink.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "isolatedSignedOutput": {
+      "path": "out/r-v1-space-provenance-20261114/signed/winemac.so",
+      "sha256": "e19a72e1eca8a552122f124ad90a75ec805f8bf8fefd9cd7cad19e3fd22063c7"
+    },
+    "signCommand": [
+      "codesign",
+      "--force",
+      "--sign",
+      "-",
+      "--timestamp=none",
+      "out/r-v1-space-provenance-20261114/signed/winemac.so"
+    ],
+    "signedExactByteMatch": true,
+    "signedBytes": 657552
+  },
+  "incrementalRecompileResult": {
+    "objects": [
+      {
+        "source": "cocoa_window.m",
+        "retainedObjectSHA256": "d075efa4fe15dd1ecef758df8b6ed6f7e84f09e3f630ed1a14351dc2ca7de0f1",
+        "rebuiltObjectSHA256": "d075efa4fe15dd1ecef758df8b6ed6f7e84f09e3f630ed1a14351dc2ca7de0f1",
+        "exactObjectMatch": true,
+        "isolatedObject": {
+          "path": "out/r-v1-space-provenance-20261114/recompiled/cocoa_window.o",
+          "sha256": "d075efa4fe15dd1ecef758df8b6ed6f7e84f09e3f630ed1a14351dc2ca7de0f1"
+        },
+        "compilerStderr": {
+          "path": "out/r-v1-space-provenance-20261114/recompiled/cocoa_window.o.stderr",
+          "sha256": "3ba695de98c5a4fc7f965196804b50a18542db814d1875705680c52f643db5a6"
+        }
+      },
+      {
+        "source": "window.c",
+        "retainedObjectSHA256": "4968703466199d9462b85c686434efd086f136949201596d74991ca018d845cf",
+        "rebuiltObjectSHA256": "4968703466199d9462b85c686434efd086f136949201596d74991ca018d845cf",
+        "exactObjectMatch": true,
+        "isolatedObject": {
+          "path": "out/r-v1-space-provenance-20261114/recompiled/window.o",
+          "sha256": "4968703466199d9462b85c686434efd086f136949201596d74991ca018d845cf"
+        },
+        "compilerStderr": {
+          "path": "out/r-v1-space-provenance-20261114/recompiled/window.o.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "isolatedSignedOutput": {
+      "path": "out/r-v1-space-provenance-20261114/recompiled/winemac.so",
+      "sha256": "79eef40a90389858e4a6e25dc5c0847dfe5f46dccad05ccde56fc8bcbff2ef16"
+    },
+    "signedExactByteMatch": false,
+    "signedInputUnchanged": true,
+    "reusedOtherDirectLinkInputs": 30,
+    "linkerObjectPathObservations": [
+      {
+        "path": "out/r-v1-space-provenance-20261114/signed-oso.txt",
+        "sha256": "61cfe71eb9cb6813d275994e229385c03156da88b0684d243a5ca8623733653a"
+      },
+      {
+        "path": "out/r-v1-space-provenance-20261114/recompiled-oso.txt",
+        "sha256": "ae0f57d023e6d6505ed9548bf1fc0cc2605b9ae95e6465d487f066a1d4469358"
+      }
+    ],
+    "observedObjectPathsAndTimestampsDiffer": true
+  }
+}

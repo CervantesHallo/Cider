@@ -4,7 +4,7 @@
 
 HYP 窗口判定已用 149 和 152 的原始清点结果复跑。两份历史观察分别在启动后 75.459 和 75.629 秒。前者的启动进程仅采到初始化和对话窗，后者存在 1280×720 主窗，当时离屏。独立审查发现标题缺失可能触发误判，已修正并复核。新一轮拟在 75–80 秒内采一次窗口清单，核对同一启动进程身份。采集失败，或未确认主窗且存在未归类窗口时，判为不确定。真实启动当前仍待空间及控制器现场准入。[离线结果](/Users/cervantes/Cider/out/hyp119-real-role-20261114/window-decision-offline-v2.json)
 
-HYP 新会话校验已对照 149／152 的两份历史 `session.json`。独立审查发现 loader 环境、路径类型和过期 PID 可绕过部分校验，已修正并复跑。新轮拟保留官方入口、渲染变量和日志选项，省略 CDP 参数。本轮因此只比较主窗是否出现，旧 CDP 四域超时仍是独立证据。真实 PID、会话文件和窗口采样的前后绑定，以及定域收尾仍需接入控制器。[会话复跑](/Users/cervantes/Cider/out/hyp119-real-role-20261114/session-binding-offline-v3.json)
+HYP 新会话校验已对照 149／152 的两份历史 `session.json`。独立审查发现 loader 环境、路径类型和过期 PID 可绕过部分校验，已修正并复跑。新控制器已接入真实 PID、会话与窗口前后核对，以及限定角色握手和定域收尾。共享 Steam 通过只读进程探针核对。15 项离线检查通过，目标瓶实测空闲，24 GiB 预检在提交前因空间不足拒绝。新轮省略 CDP 参数，因此只比较主窗是否出现，旧 CDP 四域超时仍是独立证据。真实启动、角色观测和收尾继续待运行验证。[会话复跑](/Users/cervantes/Cider/out/hyp119-real-role-20261114/session-binding-offline-v3.json) · [控制器预检](/Users/cervantes/Cider/out/hyp119-real-role-20261114/launcher-preflight-v2.json)
 
 2026-11-14 用户复测前：主版的已有 Steam 窗口召回已实现、实测并发布到本机。主 Steam 官方更新到 1794536281，恢复登录并接收到打开控制台的请求。主窗已在屏，桌面工具仍未连接 Steam 控件，库内启动和安装待现场验证。试用版原会话保留。先继续主版按钮取证，再做 HYP 专用瓶的单次启动器观测。HYP 实测空间仍低于 20 GiB 保留量。详见 [170](../research/170-main-steam-install-action-20261114.md)。
 
