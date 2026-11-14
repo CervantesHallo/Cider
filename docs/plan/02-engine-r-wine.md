@@ -1,5 +1,9 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 按等待前与释放前 QPC 标记的先后重析原分段诊断，各模式仍为 4,096 个样本。等待前标记较晚时，server 有 2,516 个样本，其中 13 个交接至少 100 微秒；其余 1,580 个中有 1 个。msync 对应为 1,608 个中 5 个、2,488 个中 0 个。此分组只反映调用前标记。下一组诊断增加接收端已到达阻塞等待的正向宿主观察，单列其观察开销与结果，再判断是否需要改引擎路径。现有事件等待提示的适用范围保留为自动及手动事件。[标记顺序重析](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/thread-counter-cost-v1/marker-order-v1.json)
+
+2026-11-14 在同一 Mac 分别以 arm64 和 Rosetta x86-64 运行自有线程的采样成本夹具，各 64 批、每批 128 次。x86-64 的批均值中位数，Mach `THREAD_BASIC_INFO` 为 570 ns，libproc `PROC_PIDTHREADID64INFO` 为 299 ns；arm64 分别为 1,145 ns 与 497 ns。计时包含循环、内核调用和可能的调度停顿，不含 Wine 跨边界开销。本次未测计数精度，正式交接测量采用外部阶段采样。[宿主取样成本](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/thread-counter-cost-v1/cost-result-v1.json)
+
 2026-11-14 用已重编并核对摘要的 30 个窗口驱动对象，在两个新私有目录独立链接。两次均匹配此前重编后链接的 654,528 字节产物，完整签名文件的 SHA-256 同为 `7c37c0c0f79d086fe2a2d1610ba292b69d5e88959f6af56b45ddbc28fe2c277d`，严格签名校验通过。链接继续复用两份已冻结共享库，现装驱动和先前只重编两项的参考产物各自保留。整包源码重建、安装与运行仍待验收。[重复链接回执](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/winemac-rebuilt-reproducibility-v1/result.json)
 
 2026-11-14 查明当前 Wine 源码中 `GetThreadTimes` 经 wineserver 请求。macOS 分支缺少对应宿主线程计数实现，当前线程伪句柄会退回进程累计时间，普通句柄在此分支保持零值。`QueryThreadCycleTime` 返回未实现。后续同步归因继续用已验证的宿主线程 ID 与外部 CPU 采样覆盖工作阶段，逐轮可运行、实际运行与阻塞时间仍需独立调度证据。暂不往每个信号量样本加入这些 Windows API。
