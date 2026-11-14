@@ -1,5 +1,9 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 从 BASE 归档流式核对 5,309 项，并逐项核对当前 Space 安装树的 5,326 项。安装树有 5,298 项与 BASE 完全一致，16 项需从保留文件补入，12 项属于安装后生成的宿主状态。16 项均找到与当前树不同 inode 的来源，逐项核对文件大小、模式和摘要。该输入清单覆盖未来二进制组装，Space 归档、独立安装及完整源码重建仍待执行。[成员清单](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/package-delta-v2.json) · [差异来源](/Users/cervantes/Cider/out/r-v1-space-provenance-20261114/space-retained-byte-sources-v1.json)
+
+2026-11-14 U 组线程计量前置实验在 arm64 和 Rosetta x86-64 实际运行。自有子进程分别创建忙线程和休眠线程，父进程用唯一名称和内核线程 ID 在工作前后找到同一线程，并核对 pthread 和 Mach ID。两种架构均能区分两种线程的 CPU 时间，旧线程句柄误用对照均被拒绝。Win32 命名夹具与宿主采样器已编译。采样器在自有原生进程上两次读到相同的线程 ID，并拒绝错误出生时间、路径和名称。Wine 宿主映射、正式采样和 U 组 ±3% 归因仍待实测。[计量证据](/Users/cervantes/Cider/out/r-v1-thread-binding-20261114/binding-evidence-v1.json)
+
 2026-11-14 补录当前 Steam Space 候选最终窗口驱动的来源。安装清单保留的是早期 `winemac.so`，本机发布回执记录了后续替换。已复核当前九个组件摘要，并从早期源码精确重放最终补丁，两个修改文件重编出的对象均与原件一致。按历史命令链接原路径的 32 个输入并签名，得到与已安装驱动逐字节一致的产物。使用隔离路径的两个重编对象链接时，输出的调试对象路径和时间不同，签名产物摘要也不同。整包从源码重建和运行验收继续分别执行。[构建证据](../research/evidence/r-v1-space-final-provenance-20261114.json)
 
 2026-11-14 补齐 M1 单对象尾延迟的测量工具。手动事件、信号量、互斥锁的独立测试已编译 PE32 和 PE64。每个模式以 QPC 留存 4,096 个从发信号前到对端等待返回后的样本，计算 p50、p99、p99.9。首轮拟在原有两只隔离 LatePark 瓶做 x64 信号量的 server／msync 对照。两瓶空闲、同步设置和冻结引擎文件已核对。新运行器按原保留量加 128 MiB 预算，实测低空间时在提交前拒绝。空间满足后仍须验证实际样本和收尾。既有 auto-event 队列及验收门槛保留。[计时工具](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/README.md) · [首轮预检](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/pair-preflight-v2.json)
