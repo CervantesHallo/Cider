@@ -1,5 +1,7 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 原生 arm64 和 Rosetta x86-64 的正负夹具确认了接收线程状态的观测方法。宿主先以同一内核线程 ID 连续两次读到 WAITING，再对该线程和零计数 Mach 信号量定向唤醒；两种架构均成功，接收线程从限时等待返回并完成 join。只发布标记并自旋的对照未观察到 WAITING，定向唤醒返回 KERN_NOT_WAITING。此结果仅为自有原生夹具，不能外推到 Wine 的具体等待对象或连续阻塞时长。下一轮接入隔离 Wine 瓶时，需保留精确线程身份和采样窗口，标记与宿主状态观察分别统计。[原生正负夹具回执](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/native-wait-state-v1.json)
+
 2026-11-14 按等待前与释放前 QPC 标记的先后重析原分段诊断，各模式仍为 4,096 个样本。等待前标记较晚时，server 有 2,516 个样本，其中 13 个交接至少 100 微秒；其余 1,580 个中有 1 个。msync 对应为 1,608 个中 5 个、2,488 个中 0 个。此分组只反映调用前标记。下一组诊断增加接收端已到达阻塞等待的正向宿主观察，单列其观察开销与结果，再判断是否需要改引擎路径。现有事件等待提示的适用范围保留为自动及手动事件。[标记顺序重析](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/thread-counter-cost-v1/marker-order-v1.json)
 
 2026-11-14 在同一 Mac 分别以 arm64 和 Rosetta x86-64 运行自有线程的采样成本夹具，各 64 批、每批 128 次。x86-64 的批均值中位数，Mach `THREAD_BASIC_INFO` 为 570 ns，libproc `PROC_PIDTHREADID64INFO` 为 299 ns；arm64 分别为 1,145 ns 与 497 ns。计时包含循环、内核调用和可能的调度停顿，不含 Wine 跨边界开销。本次未测计数精度，正式交接测量采用外部阶段采样。[宿主取样成本](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/thread-counter-cost-v1/cost-result-v1.json)
