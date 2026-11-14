@@ -1,5 +1,11 @@
 # 02 Engine R：自建 Wine 引擎、补丁队列与性能
 
+2026-11-14 已完成 F27 私有信号量路径诊断模块的增量编译。探针限定带 nonce 的夹具进程和接收线程，为同一个共享槽位记录等待、唤醒和许可获取，两个工作线程退出后的零超时检查才输出记录。编译重用 24 个链接对象，原 F27 源、已测组件与引擎保持原样。首轮编译误取通用头文件，修正后绑定 F27 构建回执、对应头文件和复用对象。模块保持非默认。[模块构建回执](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-payload-v1/build-v3.json)
+
+arm64 和 Rosetta x86-64 的共享 ulock 正例分别在接收方处于 WAITING 时完成唤醒及单许可消费。早唤醒对照先得到 `ENOENT`，随后发布许可，接收方的等待仍返回 0 并消费许可。等待返回 0 无法单独证明阻塞。原生夹具先前失败保留，显式触页及提前返回检测加入后四次均通过，单项因果未分别验证。解析器同样拒绝缺行、错槽位与截断记录，按每个线程分别核对时序。该证据覆盖原生夹具，Wine 实际路径与宿主调度仍待对应运行。[四轮原始输出复核](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-payload-v1/native-validation-v5.json) · [Darwin ulock 实现](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/sys_ulock.c#L933-L989)
+
+诊断包已在同一 APFS 卷完成写时复制暂存及私有 GUI／XPC 安装，安装命令退出 0。5,220 个载荷成员全部读回，与暂存一致。相对原 F27 暂存，只有 manifest 与诊断 `ntdll.so` 内容变化。首轮 App 打包使用了无效的签名显示输出，提取签名内的 XML 权限后复用现成链接产物签名，严格校验通过。只读 EngineStore 探针对实际安装确认默认选择拒绝、显式查找和精确子进程预检通过。父方及独立终末核对宿主链接、空闲锁、私有进程退出和 XPC 注销，资料区仍无瓶及 Wine 启动审计。接下来用无账号实验前缀和已编译的 sender TID 夹具做一次 Wine 路径取证。[安装终末](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-payload-v1/install-terminal-v1.json) · [选择探针](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-payload-v1/default-engine-probe-v1.json)
+
 2026-11-14 已在隔离 LatePark `msync` 瓶实际运行 x64 零计数信号量夹具并通过独立终末复核。接收方和自旋对照各自的宿主内核线程 ID 保持稳定，两次释放前采样分别读到 WAITING 和 RUNNING。接收方两次样本相隔 2.222 毫秒，最后一次采样结束后，释放令牌在 1.384 至 2.964 毫秒内发布。夹具核对释放前计数为零、单个许可被消耗、两个线程均退出，CLI 退出 0。主方另行在实验室锁下取得两次空进程清点及两瓶 wineserver 锁空闲。采样只验证两个离散时点的宿主线程状态。实际等待对象、长尾归因和完整 M1 仍待测。[状态记录](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-binding-run-once/state-observations.json) · [终末读回](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-wait-state-parent-terminal-v1.json)
 
 随后同一夹具及采样器在隔离 LatePark `server` 瓶实测一次。两次分别读到同一接收线程 WAITING、同一自旋线程 RUNNING，接收方采样相隔 2.357 毫秒，令牌在末次采样结束后 1.071 至 2.780 毫秒内发布。来宾和 CLI 退出 0，两瓶锁及实验室终态再次核对为空闲。两模式都能取得此状态信号，单次观测不用于比较性能。[server 状态记录](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-binding-server-once/state-observations.json) · [终末读回](/Users/cervantes/Cider/out/r-v1-single-object-ping-20261114/semaphore-scheduler-v1/wine-wait-state-server-parent-terminal-v1.json)
