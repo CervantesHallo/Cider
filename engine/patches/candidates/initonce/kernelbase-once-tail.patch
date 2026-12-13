@@ -1,0 +1,21 @@
+--- a/dlls/kernelbase/sync.c
++++ b/dlls/kernelbase/sync.c
+@@ -1775,4 +1775,11 @@
+ 
+ 
++static BOOL WINAPI DECLSPEC_NOINLINE execute_once_unfinished( INIT_ONCE *once, PINIT_ONCE_FN func,
++                                                            void *param, void **context )
++{
++    return !RtlRunOnceExecuteOnce( once, (PRTL_RUN_ONCE_INIT_FN)func, param, context );
++}
++
++
+ /***********************************************************************
+  *           InitOnceExecuteOnce    (kernelbase.@)
+@@ -1789,5 +1796,5 @@
+     }
+ 
+-    return !RtlRunOnceExecuteOnce( once, (PRTL_RUN_ONCE_INIT_FN)func, param, context );
++    return execute_once_unfinished( once, func, param, context );
+ }
+ 

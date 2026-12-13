@@ -1,0 +1,55 @@
+--- a/server/thread.c
++++ b/server/thread.c
+@@ -432,7 +432,7 @@
+     if (context->sync) release_object( context->sync );
+ }
+ 
+-static struct context *create_thread_context( struct thread *thread )
++static struct context *create_thread_context( int initially_signaled )
+ {
+     struct context *context;
+     if (!(context = alloc_object( &context_ops ))) return NULL;
+@@ -442,7 +442,7 @@
+     memset( &context->regs, 0, sizeof(context->regs) );
+     context->regs[CTX_NATIVE].machine = native_machine;
+ 
+-    if (!(context->sync = create_internal_sync( 1, 0 )))
++    if (!(context->sync = create_internal_sync( 1, initially_signaled )))
+     {
+         release_object( context );
+         return NULL;
+@@ -909,7 +909,7 @@
+ void stop_thread( struct thread *thread )
+ {
+     if (thread->context) return;  /* already suspended, no need for a signal */
+-    if (!(thread->context = create_thread_context( thread ))) return;
++    if (!(thread->context = create_thread_context( 0 ))) return;
+     /* can't stop a thread while initialisation is in progress */
+     if (is_process_init_done(thread->process)) send_thread_signal( thread, SIGUSR1 );
+ }
+@@ -1938,6 +1938,7 @@
+     {
+         const struct context_data *native_context = (const struct context_data *)((const char *)(result + 1) + req->size);
+         const struct context_data *wow_context = (ctx_count > 1) ? native_context + 1 : NULL;
++        const int initially_signaled = !current->context && do_msync();
+ 
+         if (native_context->machine == native_machine)
+         {
+@@ -1958,7 +1959,7 @@
+             if (wow_context) ctx->regs[CTX_NATIVE].flags &= ~ctx->regs[CTX_WOW].flags;
+             else ctx->regs[CTX_WOW].flags = ctx->regs[CTX_WOW].machine = 0;
+         }
+-        else if (!(current->context = create_thread_context( current ))) return;
++        else if (!(current->context = create_thread_context( initially_signaled ))) return;
+ 
+         ctx = current->context;
+         if (native_context)
+@@ -1974,7 +1975,7 @@
+         ctx->status = STATUS_SUCCESS;
+         ctx->cooperative = 0;
+         current->suspend_cookie = req->cookie;
+-        signal_sync( ctx->sync );
++        if (!initially_signaled) signal_sync( ctx->sync );
+     }
+ 
+     if (!req->cookie) goto invalid_param;

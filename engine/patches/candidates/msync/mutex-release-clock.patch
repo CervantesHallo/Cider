@@ -1,0 +1,82 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -1176,4 +1176,43 @@
+ }
+ 
++struct msync_release_clock
++{
++    uint64_t sequence;
++    uint64_t before;
++    uint32_t slot;
++};
++
++enum { MSYNC_RELEASE_CLOCK_OFFSET = 8192, MSYNC_RELEASE_CLOCK_SIZE = 2048 };
++_Static_assert( MSYNC_STATS_OFFSET + sizeof(struct msync_coord_statistics) <= MSYNC_RELEASE_CLOCK_OFFSET,
++                "release clocks overlap statistics" );
++_Static_assert( MSYNC_RELEASE_CLOCK_OFFSET % _Alignof(struct msync_release_clock) == 0, "release clock alignment" );
++_Static_assert( MSYNC_RELEASE_CLOCK_OFFSET + MSYNC_RELEASE_CLOCK_SIZE * sizeof(struct msync_release_clock)
++                <= MSYNC_COORD_HEADER_SIZE, "release clocks overlap epochs" );
++
++static inline struct msync_release_clock *mutex_release_clock( struct msync_coord_header *header, unsigned int obj )
++{
++    struct msync_release_clock *clocks = (void *)((char *)header + MSYNC_RELEASE_CLOCK_OFFSET);
++    return &clocks[obj % MSYNC_RELEASE_CLOCK_SIZE];
++}
++
++static inline void publish_mutex_release_time( struct msync_coord_header *header, unsigned int obj, uint64_t before )
++{
++    struct msync_release_clock *clock = mutex_release_clock( header, obj );
++    __atomic_store_n( &clock->sequence, 0, __ATOMIC_SEQ_CST );
++    clock->before = before;
++    clock->slot = obj;
++    __atomic_store_n( &clock->sequence, header->sequence, __ATOMIC_RELEASE );
++}
++
++static inline int mutex_release_expired( struct msync_coord_header *header, unsigned int obj,
++                                         uint64_t blocked_at, uint64_t end )
++{
++    struct msync_release_clock *clock = mutex_release_clock( header, obj );
++    uint64_t sequence = __atomic_load_n( &clock->sequence, __ATOMIC_ACQUIRE );
++    if (sequence <= blocked_at || sequence > header->sequence || clock->slot != obj || clock->before < end)
++        return 0;
++    return !update_timeout( end );
++}
++
+ NTSTATUS msync_release_mutex_obj( int obj, LONG *prev_count )
+ {
+@@ -1182,4 +1221,5 @@
+     struct msync_coord_entry entry;
+     ULONG current;
++    LARGE_INTEGER before = {0};
+     if (coord_retired) return STATUS_THREAD_IS_TERMINATING;
+     mutex = get_shm( obj );
+@@ -1193,5 +1233,7 @@
+     entry = (struct msync_coord_entry){ obj, current == 1 || current == UINT_MAX,
+                          msync_coord_value( current == 1 ? 0 : mutex->tid, current - 1 ) };
++    if (current == 1 && msync_coord_event_waiters( &coord, obj )) NtQuerySystemTime( &before );
+     msync_coord_commit( &coord, &entry, 1 );
++    if (before.QuadPart > 0) publish_mutex_release_time( coord.header, obj, before.QuadPart );
+     coord_finish( &guard );
+     if (prev_count) *prev_count = (LONG)(1u - current);
+@@ -1514,4 +1556,5 @@
+     LARGE_INTEGER now;
+     ULONGLONG end = 0;
++    uint64_t blocked_at = UINT64_MAX;
+     NTSTATUS ret;
+     unsigned int i, j, blocked;
+@@ -1554,4 +1597,15 @@
+         {
+             ready = prepare_acquire( objs[i], objs_shm[i], tid, &entries[i], &abandoned );
++            if (count == 1 && !alert_obj && timeout && timeout->QuadPart &&
++                ((struct mutex *)objs_shm[i])->msync_type == MSYNC_MUTEX)
++            {
++                if (!ready) blocked_at = coord.header->sequence;
++                else if (blocked_at != UINT64_MAX && !((struct mutex *)objs_shm[i])->tid &&
++                         mutex_release_expired( coord.header, objs[i], blocked_at, end ))
++                {
++                    msync_coord_leave( &guard );
++                    return STATUS_TIMEOUT;
++                }
++            }
+             if (wait_any && ready)
+             {

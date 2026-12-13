@@ -1,0 +1,19 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -365,6 +365,16 @@
+ 
+         /* Budget is consumed once per helper call, never renewed after an
+          * interrupted raw wait. Readiness only retries original acquisition. */
++        while (spins >= 4)
++        {
++            spins -= 4;
++            for (unsigned int i = 0; i < 4; ++i)
++            {
++                YieldProcessor();
++                if (__atomic_load_n( (int *)obj_shm, __ATOMIC_ACQUIRE ) != val)
++                    return STATUS_PENDING;
++            }
++        }
+         while (spins)
+         {
+             --spins;

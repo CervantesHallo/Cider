@@ -261,20 +261,65 @@ public struct BottleStore: Sendable {
 
     @discardableResult
     public func switchEngine(_ bottle: Bottle, to engineID: String) throws -> Bottle {
-        try withOperation(bottle) { current in
-            let engine = try engines.engine(engineID)
+        if let selected = try withOperation(bottle, { $0.config.engine.id == engineID ? $0 : nil }) {
+            return selected
+        }
+        let engine = try engines.engine(engineID)
+        try EnginePolicy.requireChildPreflight(engine)
+        let media = try MediaRuntimePreparation.prepare(engine: engine, paths: paths)
+        if engineID == EnginePolicy.performancePreviewID && media == .unmanaged {
+            throw CiderError.invalid("性能候选缺少媒体组件。")
+        }
+        return try withOperation(bottle) { current in
             guard engine.manifest.id != current.config.engine.id else { return current }
+            guard !BottleActivity.isRunning(prefix: current.prefix),
+                  !PrefixServer.hasProcesses(prefix: current.prefix, bottleID: current.config.id) else {
+                throw CiderError.invalid("请先退出此瓶中的游戏和程序，再切换引擎。")
+            }
+            try EnginePolicy.requireChildPreflight(engine)
+            if media != .unmanaged { try MediaRuntimePreparation.requirePrepared(engine: engine, paths: paths) }
             let stamp = try snapshot(current, reason: "switch engine \(current.config.engine.id) → \(engineID)")
             let updated = try update(current) { config in
                 config.engineHistory.append(.init(from: config.engine.id, to: engineID, at: Identifiers.timestamp(), snapshot: stamp))
                 config.engine = .init(id: engineID, pin: config.engine.pin)
             }
-            let runner = try runner(for: updated)
-            let result = try runner.runToCompletion(runner.plan(program: "wineboot", arguments: ["-u"], label: "wineboot-update"))
-            try runner.killAll()
-            try PrefixSetup.isolateShellFolders(in: updated.driveC)
-            guard result.code == 0 else { throw CiderError.commandFailed(command: "wineboot -u", status: result.code, output: "see session log") }
-            return updated
+            do {
+                let runner = try runner(for: updated).forEngineSwitch()
+                let observation = CommandObservation()
+                let timeout = DispatchWorkItem { observation.detach() }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 60, execute: timeout)
+                defer { timeout.cancel() }
+                let plan = runner.plan(program: "wineboot", arguments: ["-u", "-r"], label: "wineboot-update")
+                let result = try runner.runToCompletion(plan, observation: observation)
+                try runner.killAll()
+                guard result.code == 0 else { throw CiderError.commandFailed(command: "wineboot -u -r", status: result.code, output: "see session log") }
+                if engineID == EnginePolicy.performancePreviewID {
+                    let names = ["ntdll.dll", "kernel32.dll", "kernelbase.dll", "win32u.dll", "dsound.dll", "winmm.dll",
+                                 "wmadmod.dll", "d3d11.dll", "dxgi.dll", "winegstreamer.dll", "ntoskrnl.exe"]
+                    for (folder, arch) in [("system32", "x86_64"), ("syswow64", "i386")] {
+                        for name in names + (arch == "x86_64" ? ["wineboot.exe"] : []) {
+                            let installed = try FileSafety.child("windows/\(folder)/\(name)", in: updated.driveC, rejectSymlinks: true)
+                            let source = try FileSafety.child("lib/wine/\(arch)-windows/\(name)", in: engine.wineRoot, rejectSymlinks: true)
+                            guard try EngineStore.sha256(of: installed) == EngineStore.sha256(of: source) else {
+                                throw CiderError.invalid("引擎组件未更新：\(folder)/\(name)")
+                            }
+                        }
+                    }
+                    let check = runner.plan(program: "cmd", arguments: ["/d", "/c", "ver"], label: "engine-switch-check")
+                    let smoke = try runner.runToCompletion(check, observation: observation)
+                    try runner.killAll()
+                    guard smoke.code == 0 else { throw CiderError.commandFailed(command: "cmd /d /c ver", status: smoke.code, output: "see session log") }
+                }
+                try PrefixSetup.isolateShellFolders(in: updated.driveC)
+                return updated
+            } catch let failure {
+                guard let saved = snapshots(of: updated).first(where: { $0.id == stamp }) else {
+                    throw CiderError.invalid("切换引擎失败（\(failure)），找不到恢复快照 \(stamp)。")
+                }
+                do { try restore(updated, to: saved) }
+                catch { throw CiderError.invalid("切换引擎失败（\(failure)），恢复快照 \(stamp) 也失败（\(error)）。") }
+                throw failure
+            }
         }
     }
 

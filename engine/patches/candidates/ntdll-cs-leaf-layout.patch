@@ -1,0 +1,125 @@
+--- a/dlls/ntdll/sync.c
++++ b/dlls/ntdll/sync.c
+@@ -346,4 +346,47 @@
+ 
+ 
++static inline NTSTATUS acquire_critical_section_owner( RTL_CRITICAL_SECTION *crit )
++{
++    crit->OwningThread = ULongToHandle(GetCurrentThreadId());
++    crit->RecursionCount = 1;
++    return STATUS_SUCCESS;
++}
++
++static __attribute__((noipa)) NTSTATUS WINAPI enter_critical_section_busy( RTL_CRITICAL_SECTION *crit )
++{
++    NTSTATUS status;
++
++    if (crit->OwningThread == ULongToHandle(GetCurrentThreadId()))
++    {
++        crit->RecursionCount++;
++        return STATUS_SUCCESS;
++    }
++    if ((status = RtlpWaitForCriticalSection( crit ))) RtlRaiseStatus( status );
++    return acquire_critical_section_owner( crit );
++}
++
++static inline NTSTATUS enter_critical_section_once( RTL_CRITICAL_SECTION *crit )
++{
++    if (__builtin_expect( InterlockedIncrement( &crit->LockCount ) != 0, 0 ))
++        return enter_critical_section_busy( crit );
++    return acquire_critical_section_owner( crit );
++}
++
++static __attribute__((noipa)) NTSTATUS WINAPI enter_critical_section_spin( RTL_CRITICAL_SECTION *crit )
++{
++    ULONG count;
++
++    if (RtlTryEnterCriticalSection( crit )) return STATUS_SUCCESS;
++    for (count = crit->SpinCount; count > 0; count--)
++    {
++        if (crit->LockCount > 0) break;
++        if (crit->LockCount == -1 && InterlockedCompareExchange( &crit->LockCount, 0, -1 ) == -1)
++            return acquire_critical_section_owner( crit );
++        YieldProcessor();
++    }
++    return enter_critical_section_once( crit );
++}
++
++
+ /******************************************************************************
+  *      RtlEnterCriticalSection   (NTDLL.@)
+@@ -351,37 +394,6 @@
+ NTSTATUS WINAPI RtlEnterCriticalSection( RTL_CRITICAL_SECTION *crit )
+ {
+-    if (crit->SpinCount)
+-    {
+-        ULONG count;
+-
+-        if (RtlTryEnterCriticalSection( crit )) return STATUS_SUCCESS;
+-        for (count = crit->SpinCount; count > 0; count--)
+-        {
+-            if (crit->LockCount > 0) break;  /* more than one waiter, don't bother spinning */
+-            if (crit->LockCount == -1)       /* try again */
+-            {
+-                if (InterlockedCompareExchange( &crit->LockCount, 0, -1 ) == -1) goto done;
+-            }
+-            YieldProcessor();
+-        }
+-    }
+-
+-    if (InterlockedIncrement( &crit->LockCount ))
+-    {
+-        NTSTATUS status;
+-
+-        if (crit->OwningThread == ULongToHandle(GetCurrentThreadId()))
+-        {
+-            crit->RecursionCount++;
+-            return STATUS_SUCCESS;
+-        }
+-
+-        /* Now wait for it */
+-        if ((status = RtlpWaitForCriticalSection( crit ))) RtlRaiseStatus( status );
+-    }
+-done:
+-    crit->OwningThread   = ULongToHandle(GetCurrentThreadId());
+-    crit->RecursionCount = 1;
+-    return STATUS_SUCCESS;
++    if (__builtin_expect( crit->SpinCount != 0, 0 )) return enter_critical_section_spin( crit );
++    return enter_critical_section_once( crit );
+ }
+ 
+@@ -428,4 +440,12 @@
+ 
+ 
++static __attribute__((noipa)) NTSTATUS WINAPI leave_critical_section_nested( RTL_CRITICAL_SECTION *crit )
++{
++    if (crit->RecursionCount > 0) InterlockedDecrement( &crit->LockCount );
++    else ERR( "section %p %s is not acquired\n", crit, debugstr_a( crit_section_get_name( crit )));
++    return STATUS_SUCCESS;
++}
++
++
+ /******************************************************************************
+  *      RtlLeaveCriticalSection   (NTDLL.@)
+@@ -433,18 +453,7 @@
+ NTSTATUS WINAPI RtlLeaveCriticalSection( RTL_CRITICAL_SECTION *crit )
+ {
+-    if (--crit->RecursionCount)
+-    {
+-        if (crit->RecursionCount > 0) InterlockedDecrement( &crit->LockCount );
+-        else ERR( "section %p %s is not acquired\n", crit, debugstr_a( crit_section_get_name( crit )));
+-    }
+-    else
+-    {
+-        crit->OwningThread = 0;
+-        if (InterlockedDecrement( &crit->LockCount ) >= 0)
+-        {
+-            /* someone is waiting */
+-            RtlpUnWaitCriticalSection( crit );
+-        }
+-    }
++    if (__builtin_expect( --crit->RecursionCount != 0, 0 )) return leave_critical_section_nested( crit );
++    crit->OwningThread = 0;
++    if (__builtin_expect( InterlockedDecrement( &crit->LockCount ) >= 0, 0 )) RtlpUnWaitCriticalSection( crit );
+     return STATUS_SUCCESS;
+ }

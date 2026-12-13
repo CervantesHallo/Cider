@@ -88,6 +88,13 @@ public struct WineRunner: Sendable {
     public let compat: CompatDB?
     private var launchCheck: @Sendable () throws -> Void = {}
     private var mediaPrepared = false
+    private var isSwitchingEngine = false
+
+    public func forEngineSwitch() -> WineRunner {
+        var copy = self
+        copy.isSwitchingEngine = true
+        return copy
+    }
 
 
 
@@ -121,7 +128,7 @@ public struct WineRunner: Sendable {
             let expected = ["GST_PLUGIN_SYSTEM_PATH": gst.appendingPathComponent("lib/gstreamer-1.0").path,
                             "GST_PLUGIN_SCANNER": gst.appendingPathComponent("libexec/gstreamer-1.0/gst-plugin-scanner").path,
                             "GST_REGISTRY": paths.caches.appendingPathComponent("gstreamer/\(engine.manifest.id)/registry.bin").path]
-            let actual = environment(extra: plan.env)
+            let actual = environment(debug: .default, extra: plan.env, blocksSteam: validated.config.settings["cloneSteamBlocked"] == "1")
             if expected.contains(where: { actual[$0.key] != $0.value })
                 || actual.contains(where: { $0.key.hasPrefix("GST_") && !expected.keys.contains($0.key)
                     && !["GST_DEBUG", "GST_DEBUG_NO_COLOR"].contains($0.key) && !$0.value.isEmpty }) {
@@ -156,6 +163,10 @@ public struct WineRunner: Sendable {
     public static let gstreamerFramework = "/Library/Frameworks/GStreamer.framework"
 
     public func environment(debug: DebugPreset = .default, extra: [String: String] = [:]) -> [String: String] {
+        environment(debug: debug, extra: extra, blocksSteam: cloneBlocksSteam)
+    }
+
+    private func environment(debug: DebugPreset, extra: [String: String], blocksSteam: Bool) -> [String: String] {
         let host = ProcessInfo.processInfo.environment
         var env: [String: String] = [
             "HOME": host["HOME"] ?? NSHomeDirectory(),
@@ -205,7 +216,7 @@ public struct WineRunner: Sendable {
 
 
         var denied = Set(Preflight.gatedExecutables.keys)
-        if cloneBlocksSteam { denied.insert("steam.exe") }
+        if blocksSteam || isSwitchingEngine { denied.insert("steam.exe") }
         env["CIDER_PREFLIGHT_DENY"] = denied.sorted().joined(separator: ";")
         for (key, value) in locale.environment { env[key] = value }
         return env
@@ -218,7 +229,12 @@ public struct WineRunner: Sendable {
         let profileProgram = program.hasPrefix("/")
             ? WinePathMapping.windowsPath(forHostPath: program, prefix: prefix) : program
         let profileEnv = compat?.profile(exe: profileProgram)?.actions.env ?? [:]
-        let effectiveEnvironment = environment(debug: debug, extra: profileEnv.merging(extraEnv) { _, explicit in explicit })
+        var effectiveEnvironment = environment(debug: debug, extra: profileEnv.merging(extraEnv) { _, explicit in explicit })
+        if engine.manifest.id == EnginePolicy.performancePreviewID, Preflight.imageName(of: program) == "steam.exe" {
+            for key in ["DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN", "WINEMAC_EXPERIMENTAL_REMOTE_RENDERER", "WINEMAC_STEAM_LOGIN_ACTIVE_SPACE"] {
+                if effectiveEnvironment[key] == nil { effectiveEnvironment[key] = "1" }
+            }
+        }
         return LaunchPlan(
             bottleID: bottleID,
             engineID: engine.manifest.id,
@@ -307,7 +323,7 @@ public struct WineRunner: Sendable {
 
         guard plan.loader == engine.bin.appendingPathComponent("wine").path || plan.loader == engine.wine.path,
               plan.bottleID == bottleID, plan.engineID == engine.manifest.id else { throw CiderError.invalid("启动计划与瓶子引擎不一致。") }
-        plan.env = environment(extra: plan.env)
+        plan.env = environment(debug: .default, extra: plan.env, blocksSteam: current.settings["cloneSteamBlocked"] == "1")
         if plan.loader == engine.bin.appendingPathComponent("wine").path {
             plan.loader = engine.wine.path
             plan.env["WINELOADER"] = engine.wine.path

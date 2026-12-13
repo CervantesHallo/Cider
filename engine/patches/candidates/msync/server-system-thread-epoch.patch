@@ -1,0 +1,18 @@
+--- a/server/thread.c
++++ b/server/thread.c
+@@ -1769,6 +1769,15 @@
+ {
+     if (!init_thread( current, req->reply_fd, req->wait_fd )) return;
+ 
++#ifdef __APPLE__
++    if (current->is_system && !req->teb && !req->entry && do_msync())
++    {
++        reply->suspend = (is_thread_suspended( current ) || current->context != NULL);
++        reply->msync_epoch = msync_new_thread_epoch( current->id );
++        return;
++    }
++#endif
++
+     if (!is_valid_address(req->teb))
+     {
+         set_error( STATUS_INVALID_PARAMETER );

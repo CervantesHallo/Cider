@@ -1,0 +1,17 @@
+--- a/dlls/kernelbase/sync.c
++++ b/dlls/kernelbase/sync.c
+@@ -1780,6 +1780,14 @@
+ BOOL WINAPI DECLSPEC_HOTPATCH InitOnceExecuteOnce( INIT_ONCE *once, PINIT_ONCE_FN func,
+                                                    void *param, void **context )
+ {
++    ULONG_PTR value = (ULONG_PTR)ReadPointerAcquire( &once->Ptr );
++
++    if ((value & 3) == 2)
++    {
++        if (context) *context = (void *)(value & ~(ULONG_PTR)3);
++        return TRUE;
++    }
++
+     return !RtlRunOnceExecuteOnce( once, (PRTL_RUN_ONCE_INIT_FN)func, param, context );
+ }
+ 

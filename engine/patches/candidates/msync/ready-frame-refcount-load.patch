@@ -1,0 +1,11 @@
+--- a/dlls/ntdll/unix/sync.c
++++ b/dlls/ntdll/unix/sync.c
+@@ -915,7 +915,7 @@
+         {
+             /* Only a nonterminal decrement is CP-free. Do not touch sync after
+              * a successful CAS; another thread may release the surviving ref. */
+-            old = InterlockedCompareExchange( &sync->refcount, 0, 0 );
++            old = __atomic_load_n( &sync->refcount, __ATOMIC_SEQ_CST );
+             for (attempts = 0; old > 1 && attempts < 8; ++attempts)
+             {
+                 LONG actual = InterlockedCompareExchange( &sync->refcount, old - 1, old );

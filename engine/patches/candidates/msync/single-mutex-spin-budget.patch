@@ -1,0 +1,12 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -1439,7 +1439,8 @@
+                 park.publish_event_waiter = event->msync_type == MSYNC_AUTO_EVENT ||
+                                             event->msync_type == MSYNC_MANUAL_EVENT;
+                 if (park.publish_event_waiter) park.spin_budget = count == 1 ? 2048 : 64;
+-                else if (count == 1 && event->msync_type == MSYNC_SEMAPHORE) park.spin_budget = 2048;
++                else if (count == 1 && (event->msync_type == MSYNC_SEMAPHORE ||
++                                       event->msync_type == MSYNC_MUTEX)) park.spin_budget = 2048;
+             }
+         }
+         msync_coord_leave( &guard );

@@ -1,0 +1,78 @@
+--- a/server/msync.h
++++ b/server/msync.h
+@@ -52,6 +52,9 @@
+ extern void msync_destroy( struct msync *msync );
+ extern void msync_set_event( struct msync *msync );
+ extern void msync_reset_event( struct msync *msync );
++struct object;
++extern int msync_read_timer( struct msync *msync );
++extern int get_timer_sync_state( struct object *obj );
+ extern void msync_abandon_mutexes( thread_id_t tid );
+ 
+ #endif /* __APPLE__ */
+--- a/server/msync.c
++++ b/server/msync.c
+@@ -1155,6 +1155,19 @@
+     int multiple_waiters;
+ };
+ 
++int msync_read_timer( struct msync *msync )
++{
++    struct msync_coord_guard guard;
++    struct msync_event *event = get_shm( msync->shm_idx );
++    int signaled;
++
++    if (!event) fatal_error( "msync: timer slot is unavailable\n" );
++    coord_enter( &guard );
++    signaled = __atomic_load_n( &event->signaled, __ATOMIC_ACQUIRE );
++    msync_coord_leave( &guard );
++    return signaled;
++}
++
+ void msync_set_event( struct msync *msync )
+ {
+     struct msync_coord_guard guard;
+--- a/server/inproc_sync.c
++++ b/server/inproc_sync.c
+@@ -254,6 +254,17 @@
+     .destroy = inproc_sync_destroy,
+ };
+ 
++int get_timer_sync_state( struct object *obj )
++{
++    if (obj->ops == &inproc_sync_ops)
++    {
++        struct inproc_sync *sync = (struct inproc_sync *)obj;
++        assert( sync->type == INPROC_SYNC_INTERNAL );
++        return msync_read_timer( sync->msync );
++    }
++    return obj->ops->signaled( obj, NULL );
++}
++
+ int get_inproc_sync_fd( struct inproc_sync *sync )
+ {
+     if (!sync) return -1;
+--- a/server/timer.c
++++ b/server/timer.c
+@@ -34,6 +34,9 @@
+ #include "file.h"
+ #include "handle.h"
+ #include "request.h"
++#ifdef __APPLE__
++#include "msync.h"
++#endif
+ 
+ static const WCHAR timer_name[] = {'T','i','m','e','r'};
+ 
+@@ -256,7 +259,11 @@
+                                                  TIMER_QUERY_STATE, &timer_ops )))
+     {
+         reply->when      = timer->when;
++#ifdef __APPLE__
++        reply->signaled  = get_timer_sync_state( timer->sync );
++#else
+         reply->signaled  = timer->signaled;
++#endif
+         release_object( timer );
+     }
+ }

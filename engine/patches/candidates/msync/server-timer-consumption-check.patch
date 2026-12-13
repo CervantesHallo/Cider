@@ -1,0 +1,12 @@
+--- a/server/timer.c
++++ b/server/timer.c
+@@ -260,7 +260,8 @@
+     {
+         reply->when      = timer->when;
+ #ifdef __APPLE__
+-        reply->signaled  = get_timer_sync_state( timer->sync );
++        reply->signaled  = timer->manual || !timer->signaled ? timer->signaled
++                                                             : get_timer_sync_state( timer->sync );
+ #else
+         reply->signaled  = timer->signaled;
+ #endif

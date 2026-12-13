@@ -1,0 +1,166 @@
+--- a/sync-wait-clock.c
++++ b/sync-wait-clock.c
+@@ -7,7 +7,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-enum { LANES = 8, GROUPS = 3, SHAPES = 8, ROUNDS = 1024, WARMUP = 64, LIMIT = 15000 };
++enum { LANES = 8, GROUPS = 1, SHAPES = 8, ROUNDS = 16384, STRIDE = 8, WARMUP = 64, LIMIT = 15000 };
+ static const unsigned width[SHAPES] = {2,2,8,8,64,2,2,2};
+ static const unsigned any[SHAPES] = {1,0,1,0,1,1,1,1};
+ static const unsigned answer[SHAPES] = {258,258,7,0,258,1,1,1};
+@@ -118,7 +118,7 @@
+ 
+ struct series {
+     int64_t first, last;
+-    uint32_t ticks[ROUNDS];
++    uint32_t ticks[ROUNDS / STRIDE];
+ };
+ struct lane {
+     DWORD tid;
+@@ -128,7 +128,7 @@
+ };
+ static struct lane workers[LANES];
+ static unsigned group, shape;
+-static HANDLE shutdown_event;
++static HANDLE shutdown_event, release_lane[SHAPES];
+ 
+ static void measure(HANDLE **sets, unsigned k, struct series *out)
+ {
+@@ -143,7 +143,7 @@
+         int64_t b = qpc();
+         require(status == (LONG)answer[k], "poll result");
+         require(b >= a && b-a <= UINT32_MAX, "poll counter");
+-        if (out) out->ticks[r] = (uint32_t)(b-a);
++        if (out && (r+1)%STRIDE==0) out->ticks[r/STRIDE] = (uint32_t)(b-a);
+     }
+     if (out) out->last = qpc();
+ }
+@@ -178,13 +178,14 @@
+         DWORD next = WaitForMultipleObjects(2, control, FALSE, 45000);
+         if (next == WAIT_OBJECT_0) break;
+         unsigned g = group, k = shape;
+-        require(next == WAIT_OBJECT_0+1 && g<GROUPS && k<SHAPES && l->index<(2u<<g), "phase");
+-        require(finished/SHAPES+(l->index<2 ? 0 : l->index<4 ? 1 : 2)==g && finished%SHAPES==k, "order");
++        require(next == WAIT_OBJECT_0+1 && g<GROUPS && k<SHAPES && l->index<LANES, "phase");
++        require(g==0 && finished==k, "order");
++        require(SetEvent(l->created) && WaitForSingleObject(release_lane[k],LIMIT)==WAIT_OBJECT_0, "common gate");
+         measure(sets,k,&l->samples[g][k]);
+         ++finished;
+         require(SetEvent(l->done), "stage done");
+     }
+-    require(finished==(l->index<2 ? 3u : l->index<4 ? 2u : 1u)*SHAPES, "all phases");
++    require(finished==SHAPES, "all phases");
+     require(WaitForSingleObject(partial[0],0)==WAIT_OBJECT_0 &&
+             WaitForSingleObject(partial[0],0)==WAIT_TIMEOUT, "final permit");
+     require(WaitForMultipleObjects(64,empty,FALSE,0)==WAIT_TIMEOUT &&
+@@ -200,6 +201,7 @@
+     HANDLE ids[LANES], created[LANES], done[LANES];
+     int64_t begin[GROUPS][SHAPES], end[GROUPS][SHAPES];
+     shutdown_event=gate(1,0);
++    for (unsigned k=0; k<SHAPES; ++k) release_lane[k]=gate(1,0);
+     for (unsigned i=0; i<LANES; ++i) {
+         struct lane *l=&workers[i];
+         l->index=i;
+@@ -218,9 +220,11 @@
+         for (unsigned k=0; k<SHAPES; ++k) {
+             group=g;
+             shape=k;
++            for (unsigned i=0; i<LANES; ++i) require(SetEvent(workers[i].go), "arm group");
++            require(WaitForMultipleObjects(LANES,created,TRUE,LIMIT)==WAIT_OBJECT_0, "all armed");
+             begin[g][k]=qpc();
+-            for (unsigned i=0; i<(2u<<g); ++i) require(SetEvent(workers[i].go), "start group");
+-            require(WaitForMultipleObjects(2u<<g,done,TRUE,LIMIT)==WAIT_OBJECT_0, "phase join");
++            require(SetEvent(release_lane[k]), "release group");
++            require(WaitForMultipleObjects(LANES,done,TRUE,LIMIT)==WAIT_OBJECT_0, "phase join");
+             end[g][k]=qpc();
+         }
+     }
+@@ -235,20 +239,21 @@
+         closed(ids[i]);
+     }
+     closed(shutdown_event);
++    for (unsigned k=0; k<SHAPES; ++k) closed(release_lane[k]);
+     for (unsigned g=0; g<GROUPS; ++g) {
+         for (unsigned k=0; k<SHAPES; ++k) {
+             require(printf("{\"n\":%u,\"shape\":%u,\"begin\":%" PRId64 ",\"end\":%" PRId64 "}\n",
+-                           2u<<g,k,begin[g][k],end[g][k])>0, "group");
+-            for (unsigned i=0; i<(2u<<g); ++i) {
++                           LANES,k,begin[g][k],end[g][k])>0, "group");
++            for (unsigned i=0; i<LANES; ++i) {
+                 struct series *s=&workers[i].samples[g][k];
+                 require(printf("{\"tid\":%lu,\"first\":%" PRId64 ",\"last\":%" PRId64 ",\"ticks\":[",
+                                workers[i].tid,s->first,s->last)>0, "worker bounds");
+-                for (unsigned j=0;j<ROUNDS;++j) require(printf("%s%" PRIu32,j ? "," : "",s->ticks[j])>0, "ticks");
++                for (unsigned j=0;j<ROUNDS/STRIDE;++j) require(printf("%s%" PRIu32,j ? "," : "",s->ticks[j])>0, "ticks");
+                 require(puts("]}")>=0, "end ticks");
+             }
+         }
+     }
+-    require(printf("{\"joined\":8,\"waits\":%u,\"warmup\":%u}\n",14*ROUNDS*SHAPES,8*WARMUP*SHAPES)>0, "footer");
++    require(printf("{\"joined\":8,\"waits\":%u,\"warmup\":%u}\n",8*ROUNDS*SHAPES,8*WARMUP*SHAPES)>0, "footer");
+ }
+ 
+ int main(int argc,char **argv)
+@@ -268,7 +273,7 @@
+         memcpy(&label_thread,&fn,sizeof(fn));
+     }
+     require(printf("{\"type\":\"%s\",\"bits\":%u,\"frequency\":10000000,\"nonce\":\"%s\"}\n",
+-                   bench ? "bench" : "verify",(unsigned)(sizeof(void*)*8),nonce)>0 && !fflush(stdout), "start");
++                   bench ? "wide" : "verify",(unsigned)(sizeof(void*)*8),nonce)>0 && !fflush(stdout), "start");
+     if (bench) benchmark();
+     else verify();
+     require(!fflush(stdout) && !ferror(stdout), "complete");
+--- a/wait_clock_validation.py
++++ b/wait_clock_validation.py
+@@ -6,7 +6,7 @@
+ 
+ _NAMES = ("any2Empty", "all2Partial", "any8Last", "all8Ready", "any64Empty",
+           "any2Relative", "any2Absolute", "any2Infinite")
+-_COUNT = 1024
++_COUNT = 2048
+ _HZ = 10_000_000
+ 
+ 
+@@ -36,18 +36,18 @@
+ 
+ 
+ def _validate_bench(rows, nonce):
+-    _require(len(rows) == 4 + len(_NAMES) * 17 + 1, "clock stream length")
+-    _check(rows[-1], dict(joined=8, waits=14 * _COUNT * len(_NAMES), warmup=8 * 64 * len(_NAMES)))
++    _require(len(rows) == 2 + len(_NAMES) * 9 + 1, "clock stream length")
++    _check(rows[-1], dict(joined=8, waits=8 * 8 * _COUNT * len(_NAMES), warmup=8 * 64 * len(_NAMES)))
+     edges = []
+-    for index, mark in enumerate(rows[:4]):
++    for index, mark in enumerate(rows[:2]):
+         stamp = mark.get("stamp")
+         _require(_positive(stamp) and (not edges or edges[-1] < stamp), "invalid marker clock")
+         _check(mark, dict(edge=index, nonce=nonce, stamp=stamp))
+         edges.append(stamp)
+-    cursor = 4
++    cursor = 2
+     phases = []
+     ids = {}
+-    for group, n in enumerate((2, 4, 8)):
++    for group, n in enumerate((8,)):
+         measures = []
+         previous = edges[group]
+         for idx, name in enumerate(_NAMES):
+@@ -76,7 +76,7 @@
+             hi = max(x[1] for x in spans)
+             overlap = max(0, min(x[1] for x in spans) - max(x[0] for x in spans))
+             measures.append(dict(name=name, begin=begin, end=end, first=lo, last=hi,
+-                                 overlapNS=overlap * 100, rate=len(samples) * _HZ / (hi - lo),
++                                 overlapNS=overlap * 100, rate=8 * len(samples) * _HZ / (hi - lo),
+                                  **_percentiles(samples, _HZ)))
+         phases.append(dict(n=n, begin=measures[0]["begin"], end=measures[-1]["end"], measures=measures))
+     _require(cursor == len(rows) - 1 and len(set(ids.values())) == 8, "duplicate worker")
+@@ -86,7 +86,7 @@
+ def read_clock(payload, bits, mode, nonce):
+     _require(type(payload) is bytes and 0 < len(payload) <= 2_097_152 and payload.endswith(b"\n"),
+              "clock log length")
+-    _require(type(bits) is int and bits in (32, 64) and mode in ("bench", "verify")
++    _require(type(bits) is int and bits in (32, 64) and mode == "wide"
+              and type(nonce) is str and re.fullmatch("[0-9a-f]{32}", nonce), "clock request")
+     rows = [json.loads(line, object_pairs_hook=_fields) for line in payload.splitlines()]
+     _require(bool(rows) and all(type(r) is dict for r in rows), "clock schema")

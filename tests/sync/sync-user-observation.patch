@@ -1,0 +1,117 @@
+--- a/sync-user-bench.c
++++ b/sync-user-bench.c
+@@ -391,12 +391,47 @@
+     g->phase_callbacks[phase] = atomic_read(&g->callback_count);
+ }
+ 
++static struct {
++    HANDLE measure, release;
++    volatile LONG arrived;
++    unsigned batch;
++    DWORD ids[MAX_THREADS];
++    int64_t ends[MAX_THREADS];
++    char nonce[17];
++    HRESULT (WINAPI *name)(HANDLE, PCWSTR);
++} observe;
++
++static void label_worker(unsigned index)
++{
++    char name[40];
++    WCHAR wide[40];
++    int n = snprintf(name, sizeof(name), "cider-bind-%.14s%02x-%u", observe.nonce, observe.batch, index);
++    if (n <= 0 || (size_t)n >= sizeof(name)) fatal(126);
++    for (int i = 0; i <= n; ++i) wide[i] = (unsigned char)name[i];
++    if (FAILED(observe.name(GetCurrentThread(), wide))) fatal(126);
++    observe.ids[index] = GetCurrentThreadId();
++}
++
++static void bracket(struct group *g, unsigned edge)
++{
++    LARGE_INTEGER now;
++    if (!QueryPerformanceCounter(&now)) fatal(126);
++    if (printf("{\"type\":\"u-edge\",\"nonce\":\"%s\",\"batch\":%u,\"edge\":%u,\"stamp\":%" PRId64 ",\"workers\":[",
++               observe.nonce, observe.batch, edge, now.QuadPart) < 0) fatal(126);
++    for (unsigned i = 0; i < g->threads; ++i) {
++        if (printf("%s[%lu,%" PRId64 "]", i ? "," : "", observe.ids[i], edge ? observe.ends[i] : 0) < 0) fatal(126);
++    }
++    if (puts("]}") < 0 || fflush(stdout) || ferror(stdout)) fatal(126);
++    Sleep(1100);
++}
++
+ static DWORD WINAPI worker_main(void *opaque)
+ {
+     struct worker *w = opaque;
+     struct group *g = w->group;
+     unsigned spins = 0;
+     LONG go;
++    label_worker(w->index);
+     if (WaitForSingleObject(g->gate, remaining(g->deadline)) != WAIT_OBJECT_0) fatal(122);
+     worker_interval(w, 0);
+     __atomic_add_fetch(&g->published, 1, __ATOMIC_ACQ_REL);
+@@ -405,6 +440,7 @@
+ 
+         barrier(&g->published, g->threads, g->deadline);
+         capture_phase(g, 0);
++        bracket(g, 0);
+         if (!g->phase_abort[0] && g->phase_end[0] < g->deadline) {
+             reset_work(g);
+             g->iterations = g->phase_iterations[1];
+@@ -412,14 +448,24 @@
+             g->measured = remaining(g->deadline) != 0;
+         }
+         __atomic_store_n(&g->second_go, g->measured ? 1 : -1, __ATOMIC_RELEASE);
+-    }
++        if (!SetEvent(observe.measure)) fatal(126);
++    } else if (WaitForSingleObject(observe.measure, PHASE_MS) != WAIT_OBJECT_0) fatal(126);
+     while ((go = atomic_read(&g->second_go)) == 0) {
+         YieldProcessor();
+         if ((++spins & 4095u) == 0 && !remaining(process_deadline - JOIN_MS)) fatal(122);
+     }
+     if (go < 0) return 1;
+     worker_interval(w, 1);
+-    if (w->index == 0) capture_phase(g, 1);
++    LARGE_INTEGER end_mark;
++    if (!QueryPerformanceCounter(&end_mark)) fatal(126);
++    observe.ends[w->index] = end_mark.QuadPart;
++    __atomic_add_fetch(&observe.arrived, 1, __ATOMIC_ACQ_REL);
++    if (w->index == 0) {
++        capture_phase(g, 1);
++        barrier(&observe.arrived, g->threads, g->deadline);
++        bracket(g, 1);
++        if (!SetEvent(observe.release)) fatal(126);
++    } else if (WaitForSingleObject(observe.release, PHASE_MS) != WAIT_OBJECT_0) fatal(126);
+     return w->samples[0].counts.stage || w->samples[1].counts.stage ? 1 : 0;
+ }
+ 
+@@ -560,6 +606,11 @@
+     HANDLE handles[MAX_THREADS - 1] = {0};
+     unsigned i;
+     int valid = 1, warmup_ok, measurement_ok;
++    observe.batch = batch;
++    observe.arrived = 0;
++    observe.measure = CreateEventW(NULL, TRUE, FALSE, NULL);
++    observe.release = CreateEventW(NULL, TRUE, FALSE, NULL);
++    if (!observe.measure || !observe.release) fatal(126);
+     reset_work(g);
+     g->iterations = warmup;
+     g->phase_iterations[0] = warmup; g->phase_iterations[1] = iterations;
+@@ -582,6 +633,7 @@
+         if (!check("worker.exit", code == 0, code, 0)) valid = 0;
+         if (!CloseHandle(handles[i - 1])) fatal(122);
+     }
++    if (!CloseHandle(observe.measure) || !CloseHandle(observe.release)) fatal(126);
+     if (!CloseHandle(g->gate)) fatal(122);
+     g->gate = NULL;
+     warmup_ok = validate_phase(g, batch, 0, ticks, units, api_calls);
+@@ -639,6 +691,11 @@
+     LONGLONG total_ticks = 0;
+     uint64_t total_units = 0, total_calls = 0;
+     int ok = 1;
++    FARPROC proc = GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetThreadDescription");
++    if (!proc || sizeof(proc) != sizeof(observe.name) ||
++        GetEnvironmentVariableA("WAITALL_RUN_ID", observe.nonce, sizeof(observe.nonce)) != 16 ||
++        strspn(observe.nonce, "0123456789abcdef") != 16) return 126;
++    memcpy(&observe.name, &proc, sizeof(proc));
+     process_start = GetTickCount64();
+     process_deadline = process_start + WATCHDOG_MS;
+     guard.deadline = process_deadline;

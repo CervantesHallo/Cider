@@ -1,0 +1,63 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -1386,10 +1386,26 @@
+     return STATUS_PENDING;
+ }
+ 
++static inline unsigned int event_gate_budget( struct event *event, unsigned int budget, int observe )
++{
++    if (observe && budget == MSYNC_COORD_TRY_SPINS &&
++        __atomic_load_n( &event->msync_type, __ATOMIC_ACQUIRE ) == MSYNC_AUTO_EVENT &&
++        !__atomic_load_n( &event->signaled, __ATOMIC_ACQUIRE ))
++    {
++        while (budget > MSYNC_COORD_TRY_SPINS / 2)
++        {
++            --budget;
++            YieldProcessor();
++            if (__atomic_load_n( &event->signaled, __ATOMIC_ACQUIRE )) break;
++        }
++    }
++    return budget;
++}
++
+ /* Caller has a pinned cached event and holds its short Wine control guard.
+  * No slow descriptor/TLV initialization, mapping, kernel wait, recovery or notification
+  * may occur. Anything outside this closed CPU path retries under the old mask. */
+-NTSTATUS msync_try_wait_ready_event( int obj, unsigned int max_spins )
++NTSTATUS msync_try_wait_ready_event( int obj, unsigned int max_spins, int observe )
+ {
+     struct coord_fd_record *record;
+     struct thread_data *data = get_thread_data();
+@@ -1410,7 +1426,8 @@
+         !(event = coord_slot( obj, 0 ))) return STATUS_PENDING;
+     __atomic_store_n( &data->msync_in_transaction, 1, __ATOMIC_SEQ_CST );
+     if (!__atomic_load_n( &coord_forking, __ATOMIC_SEQ_CST ) &&
+-        msync_coord_try_clean_bounded( &coord, record->fd, record->token, &guard, max_spins ))
++        msync_coord_try_clean_bounded( &coord, record->fd, record->token, &guard,
++                                       event_gate_budget( event, max_spins, observe ) ))
+     {
+         /* The server can retire an epoch before this attempt acquires owner.
+          * Validate again inside owner, exactly like the ordinary entry path. */
+--- a/dlls/ntdll/unix/msync.h
++++ b/dlls/ntdll/unix/msync.h
+@@ -61,7 +61,7 @@
+ extern NTSTATUS msync_query_mutex_obj( int obj, MUTANT_BASIC_INFORMATION *info );
+ extern void inproc_prepare_kernel(void);
+ #define MSYNC_READY_TRY_SPINS 512u
+-extern NTSTATUS msync_try_wait_ready_event( int obj, unsigned int max_spins );
++extern NTSTATUS msync_try_wait_ready_event( int obj, unsigned int max_spins, int observe );
+ extern NTSTATUS msync_try_wait_ready_semaphore( int obj, unsigned int max_spins );
+ extern NTSTATUS msync_try_wait_ready_mutex( int obj, unsigned int max_spins );
+ extern NTSTATUS msync_wait_objs( const DWORD count, const int *objs, BOOLEAN wait_any,
+--- a/dlls/ntdll/unix/sync.c
++++ b/dlls/ntdll/unix/sync.c
+@@ -1243,7 +1243,8 @@
+             if (!sync->closed && sync->type == INPROC_SYNC_EVENT &&
+                 (sync->access & SYNCHRONIZE) &&
+                 (ret = msync_try_wait_ready_event( sync->fd,
+-                    timeout && !local_timeout.QuadPart ? 1 : MSYNC_READY_TRY_SPINS )) != STATUS_PENDING) goto done;
++                    timeout && !local_timeout.QuadPart ? 1 : MSYNC_READY_TRY_SPINS,
++                    !timeout || local_timeout.QuadPart <= -10000 )) != STATUS_PENDING) goto done;
+             if (!sync->closed && sync->type == INPROC_SYNC_SEMAPHORE &&
+                 (sync->access & SYNCHRONIZE) &&
+                 (ret = msync_try_wait_ready_semaphore( sync->fd,

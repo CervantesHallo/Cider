@@ -1,0 +1,15 @@
+--- a/server/timer.c
++++ b/server/timer.c
+@@ -146,9 +146,9 @@
+                       client_ptr_t callback, client_ptr_t arg )
+ {
+     int signaled = cancel_timer( timer );
+-    if (timer->manual)
+-    {
+-        period = 0;  /* period doesn't make any sense for a manual timer */
++    if (timer->manual) period = 0;
++    if (timer->manual || signaled)
++    {
+         timer->signaled = 0;
+         reset_sync( timer->sync );
+     }

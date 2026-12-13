@@ -1,0 +1,109 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -1321,6 +1321,62 @@
+     return STATUS_PENDING;
+ }
+ 
++NTSTATUS msync_try_release_semaphore_obj( int obj, ULONG count, ULONG *prev_count )
++{
++    struct coord_fd_record *record;
++    struct thread_data *data = get_thread_data();
++    struct msync_coord_guard guard;
++    struct msync_coord_entry entry;
++    struct semaphore *semaphore;
++    unsigned int tid = GetCurrentThreadId();
++    ULONG current;
++    if (!ready_event_wake || !ready_event_yield ||
++        !__atomic_load_n( &coord_fd_key_ready, __ATOMIC_ACQUIRE ) ||
++        !(record = pthread_getspecific( coord_fd_key ))) return STATUS_PENDING;
++    if (record->retired || !data->msync_private_frames || !data->msync_control_depth ||
++        record->thread_data != data || !data->msync_epoch || (data->msync_epoch & 1) ||
++        tid >= MSYNC_COORD_TIDS ||
++        __atomic_load_n( &msync_coord_epochs( &coord )[tid], __ATOMIC_ACQUIRE ) != data->msync_epoch ||
++        !(semaphore = coord_slot( obj, 0 ))) return STATUS_PENDING;
++    __atomic_store_n( &data->msync_in_transaction, 1, __ATOMIC_SEQ_CST );
++    if (!__atomic_load_n( &coord_forking, __ATOMIC_SEQ_CST ) &&
++        msync_coord_try_clean_bounded( &coord, record->fd, record->token, &guard, MSYNC_COORD_TRY_SPINS ))
++    {
++        if (__atomic_load_n( &msync_coord_epochs( &coord )[tid], __ATOMIC_ACQUIRE ) == data->msync_epoch &&
++            semaphore->msync_type == MSYNC_SEMAPHORE &&
++            !msync_coord_event_waiters( &coord, obj ) &&
++            !__atomic_load_n( &semaphore->multiple_waiters, __ATOMIC_SEQ_CST ))
++        {
++            current = semaphore->count;
++            if (count > (ULONG)semaphore->max - current)
++            {
++                msync_coord_give( &guard );
++                coord_depart( data );
++                return STATUS_SEMAPHORE_LIMIT_EXCEEDED;
++            }
++            entry = (struct msync_coord_entry){ obj, 1, msync_coord_value( current + count, semaphore->max ) };
++            msync_coord_commit( &coord, &entry, 1 );
++            if (coord.header->state != MSYNC_COORD_CLEAN)
++            {
++                inproc_prepare_kernel();
++                msync_control_end_data( data );
++                coord_finish( &guard );
++                msync_control_begin_data( data );
++            }
++            else
++            {
++                msync_coord_give( &guard );
++                coord_depart( data );
++            }
++            if (prev_count) *prev_count = current; 
++            return STATUS_SUCCESS;
++        }
++        msync_coord_give( &guard );
++    }
++    coord_depart( data );
++    return STATUS_PENDING;
++}
++
+ /* Caller has a pinned cached event and holds its short Wine control guard.
+  * No slow descriptor/TLV initialization, mapping, kernel wait, recovery or notification
+  * may occur. Anything outside this closed CPU path retries under the old mask. */
+--- a/dlls/ntdll/unix/sync.c
++++ b/dlls/ntdll/unix/sync.c
+@@ -978,7 +978,7 @@
+     NTSTATUS ret;
+ 
+     if (inproc_device_fd < 0) return STATUS_NOT_IMPLEMENTED;
+-    if (op == INPROC_SET_EVENT && do_msync())
++    if ((op == INPROC_SET_EVENT || op == INPROC_RELEASE_SEMAPHORE) && do_msync())
+     {
+         unsigned int entry, idx = inproc_sync_handle_to_index( handle, &entry );
+         inproc_frame_enter_ready( &frame );
+@@ -989,12 +989,17 @@
+             interlocked_inc_if_nonzero( &sync->refcount ))
+         {
+             frame.pins[frame.count++] = sync;
+-            if (!sync->closed && sync->type == INPROC_SYNC_EVENT &&
+-                (sync->access & EVENT_MODIFY_STATE) &&
+-                (ret = msync_try_set_event_obj( sync->fd, &result->previous )) != STATUS_PENDING)
++            if (!sync->closed && sync->type == types[op] && (sync->access & access[op]))
+             {
+-                inproc_frame_leave( &frame );
+-                return ret;
++                if (op == INPROC_SET_EVENT)
++                    ret = msync_try_set_event_obj( sync->fd, &result->previous );
++                else
++                    ret = msync_try_release_semaphore_obj( sync->fd, count, (ULONG *)&result->previous );
++                if (ret != STATUS_PENDING)
++                {
++                    inproc_frame_leave( &frame );
++                    return ret;
++                }
+             }
+         }
+         inproc_frame_promote( &frame );
+--- a/dlls/ntdll/unix/msync.h
++++ b/dlls/ntdll/unix/msync.h
+@@ -50,6 +50,7 @@
+ };
+ 
+ extern NTSTATUS msync_release_semaphore_obj( int obj, ULONG count, ULONG *prev_count );
++extern NTSTATUS msync_try_release_semaphore_obj( int obj, ULONG count, ULONG *prev_count );
+ extern NTSTATUS msync_query_semaphore_obj( int obj, SEMAPHORE_BASIC_INFORMATION *info );
+ extern NTSTATUS msync_set_event_obj( int obj, LONG *prev_state );
+ extern NTSTATUS msync_try_set_event_obj( int obj, LONG *prev_state );

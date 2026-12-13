@@ -1,0 +1,137 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -336,10 +336,12 @@
+ };
+ static inline int uses_payload_waiter_hint( unsigned int type )
+ {
+-    return type == MSYNC_AUTO_EVENT || type == MSYNC_MANUAL_EVENT || type == MSYNC_SEMAPHORE;
+-}
+-
+-static int prepare_payload_park( struct msync_payload_park *park, int obj, void *shm );
++    return type == MSYNC_AUTO_EVENT || type == MSYNC_MANUAL_EVENT || type == MSYNC_SEMAPHORE || type == MSYNC_MUTEX;
++}
++
++static int prepare_acquire( int obj, void *shm, unsigned int tid,
++                            struct msync_coord_entry *entry, int *abandoned );
++static int prepare_payload_park( struct msync_payload_park *park, int obj, void *shm, unsigned int tid );
+ static void verify_single_wait( int obj, void *obj_shm );
+ 
+ static inline NTSTATUS msync_wait_single( int obj, void *obj_shm,
+@@ -372,7 +374,7 @@
+         }
+         if (park && park->hint_type && !park->waiter->counter)
+         {
+-            if (!prepare_payload_park( park, obj, obj_shm )) return STATUS_PENDING;
++            if (!prepare_payload_park( park, obj, obj_shm, tid )) return STATUS_PENDING;
+             /* Publication is before this final check and before kernel entry. */
+             if (__atomic_load_n( (int *)obj_shm, __ATOMIC_ACQUIRE ) != val)
+                 return STATUS_PENDING;
+@@ -878,7 +880,7 @@
+ /* Ordinary path only: cancellation is fully masked and pins remain live.
+  * Do not hold an extra short control guard across coord_enter's fork admission.
+  * Owner/admission protect publication; leaving reaches the original replay point. */
+-static int prepare_payload_park( struct msync_payload_park *park, int obj, void *shm )
++static int prepare_payload_park( struct msync_payload_park *park, int obj, void *shm, unsigned int tid )
+ {
+     struct msync_coord_guard guard;
+     struct event *event = shm;
+@@ -888,7 +890,14 @@
+         !uses_payload_waiter_hint( event->msync_type ))
+         msync_coord_fatal( "late park eligibility" );
+     msync_coord_single_publish( &guard, park->head, park->waiter, obj );
+-    ready = event->msync_type == MSYNC_SEMAPHORE ? !!((struct semaphore *)shm)->count : !!event->signaled;
++    if (park->hint_type == MSYNC_MUTEX)
++    {
++        struct msync_coord_entry entry;
++        int abandoned = 0;
++        ready = prepare_acquire( obj, shm, tid, &entry, &abandoned );
++    }
++    else if (park->hint_type == MSYNC_SEMAPHORE) ready = !!((struct semaphore *)shm)->count;
++    else ready = !!event->signaled;
+     msync_coord_leave( &guard );
+     return !ready;
+ }
+@@ -1456,6 +1465,42 @@
+     return status;
+ }
+ 
++NTSTATUS msync_try_wait_ready_mutex( int obj, unsigned int max_spins )
++{
++    struct coord_fd_record *record;
++    struct thread_data *data = get_thread_data();
++    struct msync_coord_guard guard;
++    struct msync_coord_entry entry;
++    struct mutex *mutex;
++    int owner, abandoned = 0;
++    unsigned int tid = GetCurrentThreadId();
++    NTSTATUS status = STATUS_PENDING;
++    if (!__atomic_load_n( &coord_fd_key_ready, __ATOMIC_ACQUIRE ) ||
++        !(record = pthread_getspecific( coord_fd_key ))) return STATUS_PENDING;
++    if (record->retired || !data->msync_private_frames || !data->msync_control_depth ||
++        record->thread_data != data || !data->msync_epoch || (data->msync_epoch & 1) ||
++        tid >= MSYNC_COORD_TIDS ||
++        __atomic_load_n( &msync_coord_epochs( &coord )[tid], __ATOMIC_ACQUIRE ) != data->msync_epoch ||
++        !(mutex = coord_slot( obj, 0 ))) return STATUS_PENDING;
++    owner = __atomic_load_n( &mutex->tid, __ATOMIC_ACQUIRE );
++    if (owner && owner != -1 && (unsigned int)owner != tid) return STATUS_PENDING;
++    __atomic_store_n( &data->msync_in_transaction, 1, __ATOMIC_SEQ_CST );
++    if (!__atomic_load_n( &coord_forking, __ATOMIC_SEQ_CST ) &&
++        msync_coord_try_clean_bounded( &coord, record->fd, record->token, &guard, max_spins ))
++    {
++        if (__atomic_load_n( &msync_coord_epochs( &coord )[tid], __ATOMIC_ACQUIRE ) == data->msync_epoch &&
++            mutex->msync_type == MSYNC_MUTEX &&
++            prepare_acquire( obj, mutex, tid, &entry, &abandoned ))
++        {
++            msync_coord_commit( &coord, &entry, 1 );
++            status = abandoned ? STATUS_ABANDONED_WAIT_0 : STATUS_SUCCESS;
++        }
++        msync_coord_give( &guard );
++    }
++    coord_depart( data );
++    return status;
++}
++
+ NTSTATUS msync_wait_objs( const DWORD count, const int *objs, BOOLEAN wait_any,
+                           int alert_obj, const LARGE_INTEGER *timeout )
+ {
+@@ -1535,7 +1580,7 @@
+                 {
+                     park.hint_type = event->msync_type;
+                     if (count == 1) park.spin_budget = 2048;
+-                    else if (park.hint_type != MSYNC_SEMAPHORE) park.spin_budget = 64;
++                    else if (park.hint_type != MSYNC_SEMAPHORE && park.hint_type != MSYNC_MUTEX) park.spin_budget = 64;
+                 }
+             }
+         }
+@@ -1548,7 +1593,7 @@
+             ULONGLONG remaining = timeout->QuadPart ? update_timeout( end ) : 0;
+             if (!remaining) return STATUS_TIMEOUT;
+             if (remaining < 10000 && park.spin_budget > 64)
+-                park.spin_budget = park.hint_type == MSYNC_SEMAPHORE ? 0 : 64;
++                park.spin_budget = park.hint_type == MSYNC_SEMAPHORE || park.hint_type == MSYNC_MUTEX ? 0 : 64;
+         }
+         if (!wait_any && blocked < count)
+             ret = do_single_wait( objs[blocked], objs_shm[blocked], alert_obj, alert_obj_shm,
+--- a/dlls/ntdll/unix/sync.c
++++ b/dlls/ntdll/unix/sync.c
+@@ -1248,6 +1248,10 @@
+                 (sync->access & SYNCHRONIZE) &&
+                 (ret = msync_try_wait_ready_semaphore( sync->fd,
+                     timeout && !local_timeout.QuadPart ? 1 : MSYNC_READY_TRY_SPINS )) != STATUS_PENDING) goto done;
++            if (!sync->closed && sync->type == INPROC_SYNC_MUTEX &&
++                (sync->access & SYNCHRONIZE) &&
++                (ret = msync_try_wait_ready_mutex( sync->fd,
++                    timeout && !local_timeout.QuadPart ? 1 : MSYNC_READY_TRY_SPINS )) != STATUS_PENDING) goto done;
+         }
+         /* Retain the frame and disable state BEFORE restoring type, releasing
+          * any speculative pin, enabling controls or entering the original path. */
+--- a/dlls/ntdll/unix/msync.h
++++ b/dlls/ntdll/unix/msync.h
+@@ -63,6 +63,7 @@
+ #define MSYNC_READY_TRY_SPINS 512u
+ extern NTSTATUS msync_try_wait_ready_event( int obj, unsigned int max_spins );
+ extern NTSTATUS msync_try_wait_ready_semaphore( int obj, unsigned int max_spins );
++extern NTSTATUS msync_try_wait_ready_mutex( int obj, unsigned int max_spins );
+ extern NTSTATUS msync_wait_objs( const DWORD count, const int *objs, BOOLEAN wait_any,
+                                  int alert_obj, const LARGE_INTEGER *timeout );
+ 

@@ -1,0 +1,30 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -1511,7 +1511,6 @@
+     struct msync_payload_park park = { &single, single_head, 0, 0 };
+     void *objs_shm[MAXIMUM_WAIT_OBJECTS], *alert_obj_shm = NULL;
+     unsigned int tid = GetCurrentThreadId();
+-    LARGE_INTEGER now;
+     ULONGLONG end = 0;
+     NTSTATUS ret;
+     unsigned int i, j, blocked;
+@@ -1528,12 +1527,16 @@
+             for (j = 0; j < i; ++j)
+                 if (objs[i] == objs[j]) return STATUS_INVALID_PARAMETER_MIX;
+     }
+-    NtQuerySystemTime( &now );
+     if (timeout)
+     {
+         if (timeout->QuadPart == TIMEOUT_INFINITE) timeout = NULL;
+-        else if (timeout->QuadPart > 0) end = timeout->QuadPart;
+-        else end = now.QuadPart - timeout->QuadPart;
++        else if (timeout->QuadPart >= 0) end = timeout->QuadPart;
++        else
++        {
++            LARGE_INTEGER now;
++            NtQuerySystemTime( &now );
++            end = now.QuadPart - timeout->QuadPart;
++        }
+     }
+ 
+     for (;;)

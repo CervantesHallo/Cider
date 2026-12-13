@@ -1,0 +1,68 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -332,6 +332,7 @@
+     struct msync_single_waiter *waiter;
+     struct msync_single_waiter **head;
+     unsigned int spin_budget;
++    int publish_event_waiter;
+ };
+ static int prepare_payload_park( struct msync_payload_park *park, int obj, void *shm );
+ static void verify_single_wait( int obj, void *obj_shm );
+@@ -364,7 +365,7 @@
+             if (__atomic_load_n( (int *)obj_shm, __ATOMIC_ACQUIRE ) != val)
+                 return STATUS_PENDING;
+         }
+-        if (park && park->spin_budget && !park->waiter->counter)
++        if (park && park->publish_event_waiter && !park->waiter->counter)
+         {
+             if (!prepare_payload_park( park, obj, obj_shm )) return STATUS_PENDING;
+             /* Publication is before this final check and before kernel entry. */
+@@ -878,7 +879,7 @@
+     struct event *event = shm;
+     int ready;
+     coord_enter( &guard ); /* fresh epoch/fork validation, never stale entries */
+-    if (!park->spin_budget || park->waiter->counter ||
++    if (!park->publish_event_waiter || park->waiter->counter ||
+         (event->msync_type != MSYNC_AUTO_EVENT && event->msync_type != MSYNC_MANUAL_EVENT))
+         msync_coord_fatal( "late park eligibility" );
+     msync_coord_single_publish( &guard, park->head, park->waiter, obj );
+@@ -1367,7 +1368,7 @@
+     struct msync_coord_guard guard;
+     struct msync_single_waiter single = {0};
+     struct msync_single_waiter **single_head = &single_waiters;
+-    struct msync_payload_park park = { &single, single_head, 0 };
++    struct msync_payload_park park = { &single, single_head, 0, 0 };
+     void *objs_shm[MAXIMUM_WAIT_OBJECTS], *alert_obj_shm = NULL;
+     unsigned int tid = GetCurrentThreadId();
+     LARGE_INTEGER now;
+@@ -1400,6 +1401,7 @@
+         abandoned = 0;
+         blocked = count;
+         park.spin_budget = 0;
++        park.publish_event_waiter = 0;
+         if (single.counter) msync_coord_fatal( "late waiter before retry" );
+         coord_enter( &guard );
+         /* APC priority is decided with the same state view as acquisition. */
+@@ -1434,8 +1436,10 @@
+             {
+                 unsigned int index = !wait_any ? blocked : 0;
+                 struct event *event = objs_shm[index];
+-                if (event->msync_type == MSYNC_AUTO_EVENT) park.spin_budget = count == 1 ? 2048 : 64;
+-                else if (event->msync_type == MSYNC_MANUAL_EVENT) park.spin_budget = count == 1 ? 2048 : 64;
++                park.publish_event_waiter = event->msync_type == MSYNC_AUTO_EVENT ||
++                                            event->msync_type == MSYNC_MANUAL_EVENT;
++                if (park.publish_event_waiter) park.spin_budget = count == 1 ? 2048 : 64;
++                else if (count == 1 && event->msync_type == MSYNC_SEMAPHORE) park.spin_budget = 2048;
+             }
+         }
+         msync_coord_leave( &guard );
+@@ -1446,7 +1450,8 @@
+         {
+             ULONGLONG remaining = timeout->QuadPart ? update_timeout( end ) : 0;
+             if (!remaining) return STATUS_TIMEOUT;
+-            if (remaining < 10000 && park.spin_budget > 64) park.spin_budget = 64;
++            if (remaining < 10000 && park.spin_budget > 64)
++                park.spin_budget = park.publish_event_waiter ? 64 : 0;
+         }
+         if (!wait_any && blocked < count)
+             ret = do_single_wait( objs[blocked], objs_shm[blocked], alert_obj, alert_obj_shm,

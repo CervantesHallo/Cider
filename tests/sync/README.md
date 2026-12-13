@@ -303,3 +303,192 @@ engine in its session manifest. This binds the log even if the interrupted
 `--wait` client never printed its final log path. Partial client output and
 failure markers remain available; a missing end marker is explicitly recorded
 as an incomplete diagnostic capture.
+
+## IOCP packet benchmark
+
+Build `sync-iocp-bench.c` for i686 and x86_64 with the same MinGW toolchain
+and flags `-std=c11 -O2 -Wall -Wextra -Werror`. The guest takes
+`--threads 2`, `--threads 4` or `--threads 8` and requires a fresh
+`WAITALL_RUN_ID` of 16 lowercase hexadecimal digits. Use the packaged CLI
+in an owned bottle with its configured sync mode and an external deadline.
+Require successful guest exit and a matching session and launch receipt.
+
+Each worker pair exchanges requests and replies on two dedicated completion
+ports, each with a concurrency limit of one. It checks every completion key,
+sequence and token, joins the workers and verifies that every queue is empty.
+After 256 warmup rounds each pair records 4,096 round trips. Each trip saves
+the QPC readings before posting the request, after dequeue, before posting
+the reply and after receiving it. The single-packet distribution combines
+both directions. Throughput divides the measured packet count by the span
+from the earliest worker start to the latest finish. The gate interval
+and any external CPU samples have wider boundaries.
+
+Pass the JSON lines after separately checking the bottle's startup messages
+to `read_iocp_bench(payload, bits, threads, nonce)` in
+`iocp_bench_validation.py`. Run `python3 -B tests/sync/test_iocp_bench_validation.py`
+from the repository root to check parsing, clock order and incomplete logs.
+This measures software-posted packets. Shared-port contention, file or pipe
+I/O and mixed waits require separate fixtures.
+
+## Overlapped pipe benchmark
+
+Build `sync-pipe-bench.c` with the compiler, flags, thread counts and
+`WAITALL_RUN_ID` rules used above. Each worker pair uses two one-way
+message pipes. All reads must start pending. Every 64-byte payload encodes
+its sender and sequence number. Check the return status and byte count of
+every transfer, wait for worker exit and verify that no unread bytes remain.
+
+The default receive wait uses `WaitForMultipleObjects` on an auto-reset
+event, a synchronization timer and the manual read-completion event.
+Only index 2 can win during the packet exchange. The event and timer
+are exercised independently before warmup and after the measured batch.
+Append `--completion-only` to `--threads N` to wait on the same read
+completion event alone, at index 0, using the same API and binary.
+The per-packet clock starts immediately before the write and stops after
+the receiving wait returns. Validation and preparation for the next read
+can contribute to the round-trip clock. Pending write counts include warmup.
+
+Use `read_pipe_bench(payload, bits, threads, nonce, completion_only=False)`
+from `paired_bench_validation.py` on the guest JSON stream. Set the final
+argument explicitly for the single-handle control. The same test command
+as above covers both protocols, including mixed-up labels, timing bounds
+and incomplete reads. The IOCP entry point remains available through
+`iocp_bench_validation.py`.
+
+## Suspended thread contexts
+
+Build `sync-thread-context.c` for i686 and x86_64 with the flags above.
+Use `--exercise`, a fresh 16-character lowercase hexadecimal
+`WAITALL_RUN_ID`, an owned test bottle and a bounded launcher. Each of
+two workers starts suspended and performs 16 rounds of nested suspension.
+The fixture gets the thread context, writes the original control and
+integer state back, then compares the instruction and stack pointers and
+selected integer registers. The inner resume must leave the counter
+stationary. The outer resume must restore progress except in the last
+round of the second worker, which exits by termination while suspended.
+
+Require matching nonce, bitness, step sequence and worker ID, normal
+exit code 71, suspended termination code 83, both joins and a complete
+log. The same-value round trip leaves changed register values, vector and
+debug registers and competing context observers for separate tests.
+
+## Mixed waitable timers
+
+Build `sync-timer-bench.c` for i686 and x86_64 with the same MinGW flags as
+the IOCP fixture. Pass `--threads 2`, `--threads 4` or `--threads 8` plus a fresh
+`WAITALL_RUN_ID` in the environment. Use the packaged CLI with an outer deadline
+and check its launch and session receipts.
+
+Each worker owns an auto-reset event, a synchronization timer and a manual
+timer. It alternates timers, offset by worker index. Each iteration arms a
+one-shot 1 ms relative timer, then waits for either the event or the timer.
+The ordinary event remains idle during measurement. Checks before warmup and
+after the final gate cover both indices, consumption, manual state retention
+and cancellation after expiry. There are 64 warmup and 2,048 measured waits
+per worker. Results from the two reset types can be inspected separately.
+
+The four QPC readings are taken before and after setting the timer and before
+and after waiting. `read_timer_bench(payload, bits, threads, nonce)` in
+`timer_bench_validation.py` consumes the guest JSON after verified startup
+lines have been removed. The two nominal deadline differences use the start
+and return of the setting call as separate origins. They retain negative
+values. They do not directly measure the server's timer firing time or its
+wake delivery latency. Throughput uses the earliest worker start through
+the latest finish. Run `python3 -B -m unittest discover -s tests/sync -p 'test*.py'`
+from the repository root for the validation tests.
+
+## Timer state transitions
+
+Build `sync-timer-state.c` for both guest architectures using the MinGW flags
+above. Pass `--observe` and a fresh `WAITALL_RUN_ID` through the packaged CLI.
+The fixture creates a fresh timer for each trial and queries expiry without
+waiting on the timer. It exercises fresh setup, expiry, cancellation after
+expiry, rearming before and after signal consumption and rearming after the
+first expiry of a timer requested with a period. It does not test recurrence.
+
+After checking session identity and startup lines, use
+`read_timer_state(payload, bits, nonce)` in `timer_state_validation.py`.
+Reject malformed records and ambiguous observation windows. Require no
+`waitErrors` for the mixed wait contract. Inspect `queryDifferences`
+separately for inconsistent query results. A successful guest exit means
+the probe completed and does not by itself establish correct behavior.
+
+## Cross-thread timer queries
+
+Build `sync-timer-query.c` for i686 and x86_64 with the same MinGW flags.
+Use `--query` and a fresh `WAITALL_RUN_ID` in an owned bottle. Check the
+guest exit status, request identity and all 64 rounds per reset type.
+The main thread uses a query-only handle. A second thread waits on a
+synchronize-only handle, which must reject a timer query with access denied.
+
+Repeated reads before releasing the waiter must preserve the signal.
+Between release and acknowledgment either state is possible for an
+auto-reset timer. Once the waiter acknowledges consumption, queries and
+polls must both report an unsignaled auto-reset timer. A manual timer
+must remain signaled throughout these checks, including after cancellation.
+Rearming to a distant deadline must clear the signal. A completed log from
+an older engine can still show an incorrect query value after consumption.
+
+Pass the verified guest JSON stream to `read_timer_query(payload, bits, nonce)`
+in `timer_state_validation.py`. Check `queryDifferences` for mismatches.
+For a valid auto-reset timer either observation during the handoff is allowed.
+The manual timer must stay signaled even before the acknowledgment.
+
+## Thread and process handles in mixed waits
+
+Build `sync-handle-bench.c` with the MinGW settings above for each guest
+architecture. Use `--thread` or `--process` through the packaged CLI in a
+private bottle with a fresh 16-digit lowercase hexadecimal `WAITALL_RUN_ID`.
+The parent creates the child command internally. The test uses a suspended
+target, a ready gate and a separate release event. The first element in
+each wait set is a private auto-reset event. The target must return at
+index one. Once both are ready, index zero must win and the target must
+still be signaled on a subsequent wait.
+
+Each session has eight persistent workers with 2, 4 and 8 active waiters
+in that order. Each phase uses 512 threads or 16 processes as successive
+targets. Target IDs can repeat across generations. Validate the exit code,
+session identity and bootstrap first. Pass the remaining JSON lines to
+`read_handle_bench(payload, bits, kind, nonce)` in `handle_bench_validation.py`.
+
+`createdToEntry` starts when creation returns. It includes assignment to the
+job for a process. `fromLeave` begins before the target publishes its ticket
+and exits. A waiter signals readiness before it timestamps the actual wait.
+Keep the counts of late starts. This interval includes exit and scheduling.
+`verify` includes the workers' event checks and the parent's exit checks.
+`close` covers all three handles for a child. Inspect the number of targets
+and sample counts alongside the nearest-rank percentiles. In a process
+phase the 99.9th percentile of the return intervals is always the maximum.
+
+## NT multi-object deadlines and polling
+
+Build `sync-wait-clock.c` for i686 and x86_64 with the MinGW settings above.
+Use the packaged CLI, a private bottle and a fresh 32-character lowercase
+hexadecimal `WAITALL_RUN_ID`. Verify startup lines, the session and exit
+status, then pass the JSON bytes to
+`read_clock(payload, bits, mode, nonce)` in `wait_clock_validation.py`.
+
+- `--verify` uses mode `verify`. It checks WaitAll and WaitAny timeout
+  results, ready indices, consumption and preservation of a semaphore
+  after an unsuccessful WaitAll. Inspect each measured duration against
+  its nominal request separately. The return status alone cannot establish
+  timeout accuracy. The delayed signaler can run before the wait begins.
+- `--bench` uses mode `bench`. Eight persistent workers run in groups of
+  two, four and eight. Each shape measures 1,024 calls per active worker.
+  The result includes the intersection of the workers' intervals in
+  `overlapNS`. Keep missing intersections in the raw results and report
+  their frequency. They do not demonstrate simultaneous execution.
+- For the independent eight-worker run, copy `sync-wait-clock.c`,
+  `wait_clock_validation.py` and `paired_bench_validation.py` into a new
+  temporary directory. Apply `sync-wait-clock-wide.patch` there with
+  `patch -p1 -F0` reading the patch on standard input. Build the patched
+  source as `sync-clock-wide-<arch>.exe`, pass `--bench` and use mode
+  `wide` with the patched parser. Each shape uses a common release event.
+  Each worker performs 16,384 waits and stores every eighth timing.
+  Rates use all calls. Percentiles use the 2,048 retained samples per
+  worker. Keep this run separate from the three short stages.
+
+For external thread accounting, bind the complete nonce to the session
+and use only the first 16 digits in the native worker names. Confirm the
+same process generation and kernel thread IDs at both ends. CPU spans
+cover all eight shapes and control events in the stage.

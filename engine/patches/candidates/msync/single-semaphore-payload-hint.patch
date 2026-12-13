@@ -1,0 +1,99 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -332,8 +332,13 @@
+     struct msync_single_waiter *waiter;
+     struct msync_single_waiter **head;
+     unsigned int spin_budget;
+-    int publish_event_waiter;
++    unsigned int hint_type;
+ };
++static inline int uses_payload_waiter_hint( unsigned int type )
++{
++    return type == MSYNC_AUTO_EVENT || type == MSYNC_MANUAL_EVENT || type == MSYNC_SEMAPHORE;
++}
++
+ static int prepare_payload_park( struct msync_payload_park *park, int obj, void *shm );
+ static void verify_single_wait( int obj, void *obj_shm );
+ 
+@@ -365,7 +370,7 @@
+             if (__atomic_load_n( (int *)obj_shm, __ATOMIC_ACQUIRE ) != val)
+                 return STATUS_PENDING;
+         }
+-        if (park && park->publish_event_waiter && !park->waiter->counter)
++        if (park && park->hint_type && !park->waiter->counter)
+         {
+             if (!prepare_payload_park( park, obj, obj_shm )) return STATUS_PENDING;
+             /* Publication is before this final check and before kernel entry. */
+@@ -619,10 +624,10 @@
+ static void verify_single_wait( int obj, void *obj_shm )
+ {
+     struct event *event = obj_shm;
+-    if ((event->msync_type == MSYNC_AUTO_EVENT || event->msync_type == MSYNC_MANUAL_EVENT) &&
++    if (uses_payload_waiter_hint( event->msync_type ) &&
+         (!single_waiters || single_waiters->idx != (unsigned int)obj) &&
+         __atomic_load_n( msync_coord_hint( &coord, obj ), __ATOMIC_SEQ_CST ) != UINT32_MAX)
+-        msync_coord_fatal( "unregistered event ulock wait" );
++        msync_coord_fatal( "unregistered payload ulock wait" );
+ }
+ 
+ static __thread int coord_retired;
+@@ -879,11 +884,11 @@
+     struct event *event = shm;
+     int ready;
+     coord_enter( &guard ); /* fresh epoch/fork validation, never stale entries */
+-    if (!park->publish_event_waiter || park->waiter->counter ||
+-        (event->msync_type != MSYNC_AUTO_EVENT && event->msync_type != MSYNC_MANUAL_EVENT))
++    if (park->hint_type != event->msync_type || park->waiter->counter ||
++        !uses_payload_waiter_hint( event->msync_type ))
+         msync_coord_fatal( "late park eligibility" );
+     msync_coord_single_publish( &guard, park->head, park->waiter, obj );
+-    ready = !!event->signaled;
++    ready = event->msync_type == MSYNC_SEMAPHORE ? !!((struct semaphore *)shm)->count : !!event->signaled;
+     msync_coord_leave( &guard );
+     return !ready;
+ }
+@@ -1024,8 +1029,7 @@
+     struct event *event_obj = (struct event *)shm;
+     mach_msg_return_t result;
+ 
+-    if (blocking || (event_obj->msync_type != MSYNC_AUTO_EVENT &&
+-                     event_obj->msync_type != MSYNC_MANUAL_EVENT) ||
++    if (blocking || !uses_payload_waiter_hint( event_obj->msync_type ) ||
+         msync_coord_event_waiters( &coord, shm_idx ))
+     {
+         if (ready_event_wake)
+@@ -1401,7 +1405,7 @@
+         abandoned = 0;
+         blocked = count;
+         park.spin_budget = 0;
+-        park.publish_event_waiter = 0;
++        park.hint_type = 0;
+         if (single.counter) msync_coord_fatal( "late waiter before retry" );
+         coord_enter( &guard );
+         /* APC priority is decided with the same state view as acquisition. */
+@@ -1436,10 +1440,12 @@
+             {
+                 unsigned int index = !wait_any ? blocked : 0;
+                 struct event *event = objs_shm[index];
+-                park.publish_event_waiter = event->msync_type == MSYNC_AUTO_EVENT ||
+-                                            event->msync_type == MSYNC_MANUAL_EVENT;
+-                if (park.publish_event_waiter) park.spin_budget = count == 1 ? 2048 : 64;
+-                else if (count == 1 && event->msync_type == MSYNC_SEMAPHORE) park.spin_budget = 2048;
++                if (uses_payload_waiter_hint( event->msync_type ))
++                {
++                    park.hint_type = event->msync_type;
++                    if (count == 1) park.spin_budget = 2048;
++                    else if (park.hint_type != MSYNC_SEMAPHORE) park.spin_budget = 64;
++                }
+             }
+         }
+         msync_coord_leave( &guard );
+@@ -1451,7 +1457,7 @@
+             ULONGLONG remaining = timeout->QuadPart ? update_timeout( end ) : 0;
+             if (!remaining) return STATUS_TIMEOUT;
+             if (remaining < 10000 && park.spin_budget > 64)
+-                park.spin_budget = park.publish_event_waiter ? 64 : 0;
++                park.spin_budget = park.hint_type == MSYNC_SEMAPHORE ? 0 : 64;
+         }
+         if (!wait_any && blocked < count)
+             ret = do_single_wait( objs[blocked], objs_shm[blocked], alert_obj, alert_obj_shm,

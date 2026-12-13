@@ -1,0 +1,11 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -1435,7 +1435,7 @@
+                 unsigned int index = !wait_any ? blocked : 0;
+                 struct event *event = objs_shm[index];
+                 if (event->msync_type == MSYNC_AUTO_EVENT) park.spin_budget = count == 1 ? 2048 : 64;
+-                else if (event->msync_type == MSYNC_MANUAL_EVENT) park.spin_budget = 64;
++                else if (event->msync_type == MSYNC_MANUAL_EVENT) park.spin_budget = count == 1 ? 2048 : 64;
+             }
+         }
+         msync_coord_leave( &guard );

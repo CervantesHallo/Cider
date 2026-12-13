@@ -40,6 +40,59 @@ private final class ManagementStopRecorder: @unchecked Sendable {
         try? String(contentsOf: bottle.driveC.appendingPathComponent("save.dat"), encoding: .utf8)
     }
 
+    private func installFixture(_ id: String) throws {
+        let manifest = EngineManifest(id: id, channel: "experimental", wine: .init(version: "fixture", tree: "fixture"),
+                                      root: "engine", requires: .init(macos: "14", rosetta: true),
+                                      source: .init(origin: "fixture", sha256: String(repeating: "0", count: 64)),
+                                      defaultEligible: false)
+        let dir = paths.engines.appendingPathComponent(id)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try JSONFile.write(manifest, to: dir.appendingPathComponent("manifest.json"))
+    }
+
+    @Test func reselectUsesLiveSettingsAndInvalidCandidateLeavesPrefixAlone() throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        let recorder = ManagementStopRecorder()
+        let store = BottleStore(paths: paths, stopOperation: { try recorder.stop($0, $1) })
+        let bottle = try makeBottle(store)
+        let changed = try store.update(bottle) { $0.name = "Current" }
+        let before = try tree(bottle.directory)
+        let result = try store.switchEngine(bottle, to: changed.config.engine.id)
+        #expect(result.config.name == "Current")
+        try installFixture(EnginePolicy.performancePreviewID)
+        #expect(throws: CiderError.self) { try store.switchEngine(bottle, to: EnginePolicy.performancePreviewID) }
+        #expect(try tree(bottle.directory) == before)
+        #expect(recorder.calls.isEmpty)
+    }
+
+    @Test func previewSteamFlagsAndUpgradeDenialsAreScoped() throws {
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = BottleStore(paths: paths)
+        let bottle = try makeBottle(store)
+        try installFixture(bottle.config.engine.id)
+        try installFixture(EnginePolicy.performancePreviewID)
+        let steam = #"C:\Program Files (x86)\Steam\Steam.EXE"#
+        let previous = try store.runner(for: bottle).plan(program: steam)
+        let preview = try store.update(bottle) { $0.engine = .init(id: EnginePolicy.performancePreviewID) }
+        let runner = try store.runner(for: preview)
+        let remote = "WINEMAC_EXPERIMENTAL_REMOTE_RENDERER"
+        let space = "WINEMAC_STEAM_LOGIN_ACTIVE_SPACE"
+        let plan = runner.plan(program: steam, arguments: ["-silent", "-applaunch", "1"])
+        #expect(previous.env[remote] == nil)
+        #expect(plan.env[remote] == "1" && plan.env[space] == "1")
+        #expect(plan.env["DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN"] == "1")
+        #expect(plan.argv == [steam, "-silent", "-applaunch", "1"])
+        #expect(runner.plan(program: steam, extraEnv: [remote: "0"]).env[remote] == "0")
+        #expect(runner.plan(program: "game.exe").env[space] == nil)
+        let maintenance = runner.forEngineSwitch().plan(program: "cmd", extraEnv: ["CIDER_PREFLIGHT_DENY": ""])
+        let denied = Set((maintenance.env["CIDER_PREFLIGHT_DENY"] ?? "").split(separator: ";").map(String.init))
+        #expect(denied == Set(Preflight.gatedExecutables.keys).union(["steam.exe"]))
+        #expect(runner.environment()["CIDER_PREFLIGHT_DENY"] == plan.env["CIDER_PREFLIGHT_DENY"])
+        #expect(plan.env["CIDER_PREFLIGHT_DENY"]?.contains("steam.exe") == false)
+        let clone = try store.update(preview) { $0.settings["cloneSteamBlocked"] = "1" }
+        #expect(try store.runner(for: clone).environment()["CIDER_PREFLIGHT_DENY"] == maintenance.env["CIDER_PREFLIGHT_DENY"])
+    }
+
     private func tree(_ directory: URL) throws -> [String: Data] {
         let base = directory.standardizedFileURL.pathComponents
         let entries = try #require(FileManager.default.enumerator(at: directory, includingPropertiesForKeys: [.isDirectoryKey]))

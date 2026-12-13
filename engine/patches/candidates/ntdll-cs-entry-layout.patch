@@ -1,0 +1,16 @@
+--- a/dlls/ntdll/sync.c
++++ b/dlls/ntdll/sync.c
+@@ -351,5 +351,5 @@
+ NTSTATUS WINAPI RtlEnterCriticalSection( RTL_CRITICAL_SECTION *crit )
+ {
+-    if (crit->SpinCount)
++    if (__builtin_expect( crit->SpinCount != 0, 0 ))
+     {
+         ULONG count;
+@@ -367,5 +367,5 @@
+     }
+ 
+-    if (InterlockedIncrement( &crit->LockCount ))
++    if (__builtin_expect( InterlockedIncrement( &crit->LockCount ) != 0, 0 ))
+     {
+         NTSTATUS status;

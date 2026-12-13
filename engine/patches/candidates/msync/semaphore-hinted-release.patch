@@ -1,0 +1,14 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -1354,5 +1354,4 @@
+         if (__atomic_load_n( &msync_coord_epochs( &coord )[tid], __ATOMIC_ACQUIRE ) == data->msync_epoch &&
+             semaphore->msync_type == MSYNC_SEMAPHORE &&
+-            !msync_coord_event_waiters( &coord, obj ) &&
+             !__atomic_load_n( &semaphore->multiple_waiters, __ATOMIC_SEQ_CST ))
+         {
+@@ -1364,4 +1363,5 @@
+                 return STATUS_SEMAPHORE_LIMIT_EXCEEDED;
+             }
++            if (msync_coord_event_waiters( &coord, obj )) inproc_prepare_kernel();
+             entry = (struct msync_coord_entry){ obj, 1, msync_coord_value( current + count, semaphore->max ) };
+             msync_coord_commit( &coord, &entry, 1 );

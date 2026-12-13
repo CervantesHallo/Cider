@@ -1,0 +1,101 @@
+--- a/dlls/winemac.drv/cocoa_window.m
++++ b/dlls/winemac.drv/cocoa_window.m
+@@ -24,7 +24,10 @@
+ #import <Metal/Metal.h>
+ #import <QuartzCore/QuartzCore.h>
+ #include <dlfcn.h>
++#include <libproc.h>
+ #include <math.h>
++#include <time.h>
++#include <sys/proc_info.h>
+ 
+ #import "cocoa_window.h"
+ 
+@@ -420,6 +423,7 @@
+ 
+ @property (nonatomic) BOOL steamLoginSpaceRequested;
+ @property (nonatomic) BOOL steamLoginSpaceEnabled;
++@property (nonatomic) NSUInteger steamWindowObservation;
+ @property (nonatomic) NSWindowCollectionBehavior steamLoginPriorSpaceBits;
+ 
+ - (void) updateSteamLoginSpaces;
+@@ -3578,6 +3582,63 @@
+     });
+ }
+ 
++static BOOL is_steam_window_state_root(WineWindow *window)
++{
++    NSString *title = [window title];
++
++    return !window.closing && ![window parentWindow] && !window.latentParentWindow &&
++           ([title isEqualToString:@"登录 Steam"] || [title isEqualToString:@"Sign in to Steam"]);
++}
++
++static void sample_steam_window_state(NSInteger number, void *hwnd, NSUInteger observation, uint64_t birth, uint64_t deadline)
++{
++    uint64_t begin = clock_gettime_nsec_np(CLOCK_UPTIME_RAW), end;
++    NSWindow *candidate;
++    WineWindow *window;
++    BOOL visible, active_space, hidden, miniaturized, active;
++
++    if (begin >= deadline) return;
++    candidate = [NSApp windowWithWindowNumber:number];
++    if (![candidate isKindOfClass:[WineWindow class]]) return;
++    window = (WineWindow *)candidate;
++    if (window.hwnd != hwnd || window.steamWindowObservation != observation || !is_steam_window_state_root(window)) return;
++
++    visible = [window isVisible];
++    active_space = [window isOnActiveSpace];
++    hidden = [NSApp isHidden];
++    miniaturized = [window isMiniaturized];
++    active = [NSApp isActive];
++    end = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
++    if (end >= deadline) return;
++    fprintf(stderr, "cider-steam-window-state pid=%d birth-us=%llu hwnd=%p cg=%ld observation=%lu begin-ns=%llu end-ns=%llu visible=%d active-space=%d hidden=%d miniaturized=%d app-active=%d\n",
++            getpid(), (unsigned long long)birth, hwnd, (long)number, (unsigned long)observation,
++            (unsigned long long)begin, (unsigned long long)end,
++            visible, active_space, hidden, miniaturized, active);
++    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 200 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
++        sample_steam_window_state(number, hwnd, observation, birth, deadline);
++    });
++}
++
++static void observe_steam_window_state(WineWindow *window)
++{
++    static NSUInteger next_observation;
++    const char *option = getenv("WINEMAC_OBSERVE_STEAM_WINDOW_STATE");
++    struct proc_bsdinfo process;
++    uint64_t birth;
++    NSInteger number;
++
++    if (!option || strcmp(option, "1") || window.steamWindowObservation || !is_steam_window_state_root(window)) return;
++    number = [window windowNumber];
++    if (number <= 0 || !window.hwnd) return;
++    if ([NSApp windowWithWindowNumber:number] != window) return;
++
++    if (proc_pidinfo(getpid(), PROC_PIDTBSDINFO, 0, &process, sizeof(process)) != sizeof(process) || !process.pbi_start_tvsec) return;
++    birth = process.pbi_start_tvsec * 1000000ULL + process.pbi_start_tvusec;
++    window.steamWindowObservation = ++next_observation;
++    sample_steam_window_state(number, window.hwnd, window.steamWindowObservation, birth,
++                              clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + 120 * NSEC_PER_SEC);
++}
++
+ /***********************************************************************
+  *              macdrv_set_cocoa_window_title
+  *
+@@ -3597,6 +3658,7 @@
+     OnMainThreadAsync(^{
+         [window setTitle:titleString];
+         [window updateSteamLoginSpaces];
++        observe_steam_window_state(window);
+         if ([window isOrderedIn] && ![window isExcludedFromWindowsMenu])
+             [NSApp changeWindowsItem:window title:titleString filename:NO];
+     });
+@@ -3620,6 +3682,7 @@
+                    orAbove:next
+                   activate:activate];
+         [window updateSteamLoginSpaces];
++        observe_steam_window_state(window);
+         const char *observe = getenv("WINEMAC_OBSERVE_WINDOW_ORDER");
+         if (observe && !strcmp(observe, "1") && [window windowNumber] > 0)
+         {

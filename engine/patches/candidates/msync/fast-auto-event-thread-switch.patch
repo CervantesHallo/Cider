@@ -1,0 +1,45 @@
+--- a/dlls/ntdll/unix/msync.c
++++ b/dlls/ntdll/unix/msync.c
+@@ -47,6 +47,7 @@
+ #include <mach/task.h>
+ #include <mach/semaphore.h>
+ #include <mach/mach_error.h>
++#include <mach/thread_switch.h>
+ #include <servers/bootstrap.h>
+ #include <AvailabilityMacros.h>
+ #include <dlfcn.h>
+@@ -849,7 +850,7 @@
+ }
+ 
+ static int (*ready_event_wake)( uint32_t, void *, uint64_t );
+-static int (*ready_event_yield)(void);
++static kern_return_t (*ready_event_yield)( mach_port_t, int, mach_msg_timeout_t );
+ 
+ static int coord_notify( unsigned int idx, void *shm, int blocking );
+ 
+@@ -958,14 +959,14 @@
+     }
+ 
+     ready_event_wake = (void *)dlsym( dlhandle, "__ulock_wake" );
+-    ready_event_yield = (void *)dlsym( dlhandle, "sched_yield" );
++    ready_event_yield = (void *)dlsym( dlhandle, "thread_switch" );
+     if (ready_event_wake && ready_event_yield)
+     {
+         unsigned int warmup = 0;
+         /* No guest obligations here. Resolve the error return and scheduler
+          * callees before either can run inside the short native guard. */
+         ready_event_wake( UL_COMPARE_AND_WAIT_SHARED | ULF_WAKE_ALL, &warmup, 0 );
+-        ready_event_yield();
++        ready_event_yield( MACH_PORT_NULL, SWITCH_OPTION_NONE, 0 );
+     }
+ 
+     /* Bootstrap mach wineserver communication */
+@@ -1305,7 +1306,7 @@
+                 coord_depart( data );
+             }
+             /* Keep Highball's existing 0-to-1 auto-event scheduling hint. */
+-            if (yield) ready_event_yield();
++            if (yield) ready_event_yield( MACH_PORT_NULL, SWITCH_OPTION_NONE, 0 );
+             if (prev_state) *prev_state = current; /* native result, never guest */
+             return STATUS_SUCCESS;
+         }
