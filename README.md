@@ -1,82 +1,103 @@
-# Cider
+<p align="center">
+  <img src="App/Resources/icon-1024.png" width="108" alt="Cider 应用图标">
+</p>
 
-**在 Apple 芯片的 Mac 上，畅玩 Windows 游戏、运行 Windows 软件。**
+<h1 align="center">Cider</h1>
 
-我们非常自豪地宣布：**Cider 正式开源了！**
+<p align="center">
+  在 Apple 芯片的 Mac 上安装 Windows 版 Steam、玩游戏、运行 Windows 软件。
+</p>
 
-Cider 是一个从零打造的 Mac 兼容层。它基于 Wine，配有一套原生 SwiftUI 界面，目标很明确：达到 CrossOver 的水准，并在中文用户真正在意的地方做得更好。
+<p align="center">
+  <a href="#安装-cider">安装 Cider</a> ·
+  <a href="#开始玩游戏">开始玩游戏</a> ·
+  <a href="#常见问题">常见问题</a> ·
+  <a href="README.en.md">English</a>
+</p>
 
-我们的最终游戏目标包括柚子社全系，以及**原神、星穹铁道、绝区零的 Windows 国服本地适配**。三款逐一以登录、进入可操作场景、图形、音视频、输入、更新与重新启动的实测结果验收。目前仍在开发，启动器可用和下载完成分别记录为中间进度；详见 [`米哈游适配计划`](docs/plan/09-hoyoverse-games.md)。
+Cider 用 Wine 运行 Windows 程序，无需安装 Windows。你可以在 Mac 上用熟悉的 Steam 客户端下载游戏，之后直接从 Cider 的「资料库」启动。对于独立发行的游戏，也可以拖入安装包，为它单独选择语言和运行环境。
 
-在 Mac 上玩 Windows 游戏，不该是一件需要折腾的事。你只要在 Cider 里装好 Steam，下载的游戏就会自动出现在资料库里：真实封面、实时运行状态，点一下就能开始。galgame 的补丁拖进去就能装好，不想要了一键撤销。日文游戏自动建议合适的区域，中文界面和字体开箱即用。背后的 Wine 引擎也由我们自己构建：每一个补丁都有来历，每一次性能优化都有测量数据。
+> **开发预览版** · 支持 Apple 芯片的 Mac，要求 macOS 14 或更高版本和 Rosetta。游戏兼容性因版本、图形接口和运行库而异。建议先试一款已有的游戏，确认画面、声音和存读档都正常。
 
-这是 Cider 的第一个开发预览版。它已经能在 M3 MacBook 上流畅运行 Steam，也能畅玩《千恋＊万花》。我们把代码、计划和研究资料全部公开，欢迎一起把它做好。
+## 安装 Cider
 
-> 当前版本 0.0.x（开发预览）。完整计划见 [`docs/plan/`](docs/plan/)（从 `00-strategy-and-decisions.md` 读起），进度见 [`docs/plan/13-roadmap.md`](docs/plan/13-roadmap.md)，研究资料见 [`docs/research/`](docs/research/)。
+**已有 Cider.app？** 直接跳到[首次打开](#首次打开)。如果想保留已有游戏，请继续使用原来的瓶子。
 
-## 现在能做什么
+目前需要从源码构建 Mac 应用。[Releases 中的引擎压缩包](https://github.com/CervantesHallo/Cider/releases/tag/engine-cider-cx26.3-r1)供 Cider 导入，不能直接作为 Mac 应用打开。构建应用后，可以在首次打开时下载引擎，无需自行编译 Wine。
 
-- **资料库**：Steam 里安装的游戏、开始菜单里的程序、自建启动器会自动出现，显示真实图标和封面；实时运行状态，每个程序单独停止。
-- **Steam**：在瓶子里运行 Windows 版 Steam（登录、中文商店、下载、云存档），从 Cider 直接启动 Steam 游戏。已验证：千恋＊万花。
-- **galgame**：补丁拖放安装（自动备份、可撤销）；日文安装程序会被识别，提示你新建日文区域的瓶子。
-- **瓶子管理**：新建、复制、改名、删除；APFS 快照与一键回滚；导出/导入 `.ciderbottle`；从 CrossOver / Whisky 迁移；Windows 工具（winecfg、注册表、任务管理器等）；运行命令和自建启动器；模拟重启；高分辨率模式；诊断包（会自动去掉用户名）。
-- **应用目录**：一键安装 Steam、VC++ 运行库（均已实测），以及 EA app、战网（尚未实测）。米哈游启动器已验证安装和界面渲染，登录与下载更新流程仍需完整验收。下载有 sha256 校验和内容寻址缓存。不做 Epic Games Store（见 [`docs/plan/00-strategy-and-decisions.md`](docs/plan/00-strategy-and-decisions.md) 的“不做清单”）。
-- **自建引擎**：`cider-cx26.3`，基于 CrossOver 26.3 源码，加上 Highball 补丁和 Cider 自己的补丁；自带 GStreamer（开场动画）和 DXMT（DirectX 10/11 → Metal）；msync。
-- **米哈游**：国服三款游戏在反作弊问题有如实的解决方案之前不会在本机启动，而是提供官方云游戏入口，所以不会弹出反作弊报错。
-
-## 开始使用
-
-构建出 `Cider.app`（见下文）并打开，首次运行引导会检查 Rosetta，然后从本仓库的 [Releases](https://github.com/CervantesHallo/Cider/releases) 下载引擎（约 250 MB，下载后校验 sha256），再一键装好 Steam。命令行用户可以执行 `ciderctl engine download`。
-
-## 构建
-
-需要 Apple 芯片的 Mac、macOS 14+、Xcode（单元测试要用 Xcode 自带的 Testing 模块），以及 Rosetta。
+1. 安装支持 Swift 6 的完整 Xcode，打开一次并完成初始设置。准备好 [Homebrew](https://brew.sh/zh-cn/)，下方第一条命令会用它安装 MinGW 编译器。
+2. 打开「终端」，在准备存放源码的目录运行以下命令。
 
 ```sh
-# App 与命令行
-./scripts/build-app.sh                  # → out/Cider.app
-cd Tools/ciderctl && swift build        # → .build/debug/ciderctl
-cd Packages/CiderKit && swift test      # 单元测试
-
-# 引擎（第一次需要几个小时：先构建工具链，再编译 Wine）
-engine/toolchain.sh                     # bison、gettext、mingw-w64 gcc …（缓存在 ~/Library/Caches/Cider/toolchain）
-engine/deps.sh                          # x86_64 的 freetype、gnutls、SDL2、MoltenVK、GStreamer 头文件
-engine/build.sh engine/recipes/cider-cx26.json   # → out/engines/<id>
-scripts/smoke.sh out/engines/<id>       # 冒烟测试
-.build/debug/ciderctl engine install out/engines/<id>
+brew install mingw-w64
+git clone https://github.com/CervantesHallo/Cider.git
+cd Cider
+./scripts/build-app.sh
+open out/Cider.app
 ```
 
-引擎必须用 macOS 15 SDK 构建（Command Line Tools 里的 `MacOSX15.x.sdk`，可用 `CIDER_SDK` 指定）。原因见 `docs/plan/02-engine-r-wine.md`。
+3. 构建完成的应用在 `out/Cider.app`。想从「应用程序」打开，可以退出 Cider 后将它拖进去。
 
-常用命令：
+### 首次打开
 
-```sh
-ciderctl bottle create "Galgame" --locale ja
-ciderctl run -b Galgame /path/to/setup.exe
-ciderctl install --list                 # 应用目录
-ciderctl inspect setup.exe              # 安装程序类型与语言
-ciderctl diag Galgame                   # 诊断包
-```
+按欢迎页的提示**安装 Rosetta**，然后点**下载引擎**。下载量约 249 MB，Cider 会先校验文件再安装。以后可以在侧栏的「运行环境」重新检查。
 
-## 目录
+当前公开下载的是 **CX 26.3** 系列引擎。**Engine R v1** 仍在测试，暂未提供公开下载。更新应用源码不会把已有游戏自动切换到测试引擎。
 
-| 路径 | 内容 |
-|---|---|
-| `App/` | SwiftUI 应用 |
-| `Packages/CiderKit/` | 全部业务逻辑（引擎、瓶子、运行、兼容库、配方、PE 解析） |
-| `Tools/ciderctl/` | 命令行工具 |
-| `engine/` | 引擎配方、补丁、构建脚本 |
-| `data/` | 兼容库（游戏、Profile、Recipe） |
-| `scripts/` | 打包、冒烟测试、性能分析 |
+## 开始玩游戏
 
-## 原则
+### 在 Steam 上买的游戏
 
-- 只做 64 位（新 WoW64）瓶子，32 位程序在其中运行。
-- Apple 的 D3DMetal 不随 Cider 分发，由用户从 Game Porting Toolkit 导入。
-- 不篡改、伪装、隐藏或绕过任何反作弊；Wine 始终可被识别；不支持的游戏给出明确说明而不是启动。
+1. 在欢迎页点「安装 Steam」。如果已经跳过欢迎页，打开「安装软件」，在「应用目录」找到 Steam，选择新瓶子并点「安装」。
+2. 打开 Windows 版 Steam，等待客户端更新，登录自己的账号，然后在 Steam 库中安装游戏。
+3. 下载完成后回到 Cider 的「资料库」，选择游戏并启动。没看到新游戏时，在 Cider 中按 **⌘R** 刷新。
 
-## English
+### 手里有 .exe 或 .msi 安装包
 
-We're proud to open-source **Cider**, a Wine-based compatibility layer for Apple silicon Macs with a native SwiftUI interface, aiming for CrossOver-level quality with a Chinese-first experience. Today it runs the Windows Steam client (login, store, downloads, cloud saves) and launches Steam games straight from its library; *Senren＊Banka* is verified. It ships its own Wine engine (CrossOver 26.3 sources plus the Highball and Cider patches, bundled GStreamer and DXMT). Bottle management covers snapshots with rollback, import from CrossOver/Whisky, an app directory with one-click installs, and diagnostics bundles. This is an early developer preview; see `docs/plan/` for the roadmap.
+Cider 把一套单独的 Windows 环境叫作**瓶子**。每个瓶子都有自己的 C 盘、注册表、区域和运行库。比如，你可以把中文 Steam 游戏留在同一个瓶子里，给日文原版游戏另建一个日语瓶子。
 
-Our final game goals include the full Yuzusoft catalog and local compatibility for the official China-server Windows clients of *Genshin Impact*, *Honkai: Star Rail*, and *Zenless Zone Zero*. Each title needs its own evidence for login, interactive gameplay, graphics, audio, input, updates, and reliable relaunch. Local gameplay for these three titles remains unverified; see [the adaptation plan](docs/plan/09-hoyoverse-games.md).
+1. 打开「瓶子」，点「新建瓶子」，填写名称并选择区域。老式日文游戏建议在安装前选「日本語」。
+2. 打开「安装软件」，在「安装到」选中刚建的瓶子，拖入 `.exe` 或 `.msi`，按照安装程序的提示完成安装。
+3. 在「资料库」找安装好的程序。如果安装器没有创建快捷方式，在对应瓶子的「运行」区域点「选择程序…」，找到安装好的 `.exe`，再点「另存为启动器…」。
+
+### 给游戏装补丁
+
+保存进度并退出同一瓶子里的所有程序，包括后台运行的 Steam。打开游戏详情页，找到「游戏目录与补丁」。
+
+- **文件或 ZIP 补丁**可以直接拖入。Cider 会备份被覆盖的原文件，之后可以点「撤销」。
+- **安装程序形式的补丁**会在瓶子里运行。建议先创建快照，再单独拖入一个 `.exe` 或 `.msi`，不要和其他文件混在一起。
+
+## 保护存档和设置
+
+| 想做什么 | 怎么操作 |
+| --- | --- |
+| 试用补丁或更改设置 | 退出瓶子里的程序，到「瓶子」选中对应环境，在「快照」点「立即快照」。 |
+| 切换已安装的引擎 | 退出游戏和 Steam，在对应瓶子的「设置」里更改「引擎」。Cider 会在切换前自动创建快照。 |
+| 回到之前能玩的状态 | 先另存最近的存档，再选中之前的快照并点「恢复」。瓶内文件、注册表和引擎选择都会回到当时的状态。 |
+| 想用另一套 Steam 环境 | 新建瓶子并重新安装 Steam。为保护原登录，Cider 会阻止在复制或导入的瓶子里启动 Steam。 |
+
+快照和瓶子保存在同一台 Mac 上。重要存档请另存一份，尤其是在删除瓶子或迁移到新电脑之前。
+
+## 常见问题
+
+**安装程序或游戏里出现乱码怎么办？**
+
+先检查「瓶子 → 设置 → 区域」。有些旧安装器会按当时的区域写入文件名，改区域后仍然乱码时，建议保留原瓶，在区域匹配的新瓶里重新安装。
+
+**提示缺少 Visual C++ 运行库怎么办？**
+
+打开「安装软件」，找到「VC++ 2015–2022 运行库」卡片。在卡片内用「安装」按钮左边的下拉菜单选中游戏所在的瓶子，再点「安装」。页面下方的「安装到」只用于手动安装包。
+
+**Steam 显示正在运行，却找不到窗口怎么办？**
+
+从 Cider 直接启动游戏时，Steam 可能只在后台运行。要打开商店或管理下载，回到「资料库」点 Steam 卡片，并检查其他桌面和全屏空间。如果窗口仍未出现，先保存游戏进度，确认没有下载或更新，再退出 Steam 并重新打开。
+
+**哪些游戏可能无法运行？**
+
+需要特定 Windows 驱动或不兼容反作弊组件的游戏可能无法启动。DirectX 12 游戏还可能需要单独导入 Apple 的 D3DMetal。安装成功、启动器能打开，都不能保证游戏本体可玩。
+
+## 反馈问题
+
+请到 [GitHub Issues](https://github.com/CervantesHallo/Cider/issues) 提交游戏或软件名称、版本、Mac 芯片、macOS 版本、瓶子里的引擎名称，以及从哪一步开始出现问题。比如遇到卡音，可以补充当时的场景、音乐和语音是否一起停顿，以及用的是扬声器还是蓝牙耳机。
+
+需要日志时，在对应瓶子点「生成诊断包」。分享前请检查内容，遮住账号、个人路径和其他私人信息。无需上传整个瓶子、游戏文件或存档。
